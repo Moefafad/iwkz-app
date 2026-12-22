@@ -3,7 +3,7 @@ import * as SQLite from 'expo-sqlite';
 import { BUNDLED_QURAN_DB_FILENAME, getBundledQuranDbAssetId } from './quranAsset';
 import { settingsStorage } from './storage';
 
-export const QURAN_DB_SCHEMA_VERSION = 1;
+export const QURAN_DB_SCHEMA_VERSION = 2;
 export const QURAN_DB_FILENAME = `quran_v${QURAN_DB_SCHEMA_VERSION}.db`;
 export const USER_DB_FILENAME = 'user.db';
 export const EXPECTED_SURAH_COUNT = 114;
@@ -108,6 +108,14 @@ async function validateQuranDatabase(
     throw new Error(
       `Invalid quran DB ayah count: expected ${EXPECTED_AYAH_COUNT}, got ${ayahRow?.count ?? 'missing'}`,
     );
+  }
+  if (expectedSchemaVersion >= 2) {
+    for (const table of ['topics', 'topic_ayahs']) {
+      const row = await db.getFirstAsync<{ count: number }>(`SELECT COUNT(*) AS count FROM ${table}`);
+      if (!row || row.count <= 0) {
+        throw new Error(`Invalid quran DB: ${table} is empty`);
+      }
+    }
   }
 }
 

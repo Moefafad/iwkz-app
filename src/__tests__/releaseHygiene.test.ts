@@ -499,9 +499,10 @@ describe('release hygiene invariants', () => {
     expect(audioStat.size).toBeGreaterThanOrEqual(1);
     expect(audioStat.size).toBeLessThanOrEqual(1_048_576);
 
-    const dbStat = fs.statSync(path.join(ROOT, 'assets/db/quran_v1.db'));
+    const dbStat = fs.statSync(path.join(ROOT, 'assets/db/quran_v2.db'));
     expect(dbStat.isFile()).toBe(true);
     expect(dbStat.size).toBeLessThanOrEqual(14 * 1024 * 1024);
+    expect(fs.existsSync(path.join(ROOT, 'assets/db/quran_v1.db'))).toBe(false);
 
     const prayerData = readJson<{ schemaVersion: number; tables?: { normal?: object; leap?: object } }>(
       'assets/data/iwkz-prayer-berlin.json',

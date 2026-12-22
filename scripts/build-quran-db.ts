@@ -424,6 +424,72 @@ function validateLocalizedSurahNames(): void {
   assert.equal(Object.keys(SURAH_NAMES_LOCALIZED).length, 114);
 }
 
+const TOPIC_CATEGORIES = ['prophets', 'rulings', 'character', 'dua', 'faith'] as const;
+const TOPIC_LOCALES = ['id', 'en', 'de'] as const;
+const TOPICS_FILE = path.join(__dirname, 'data', 'quran-topics.json');
+const MIN_TOPICS = 60;
+const MAX_TOPICS = 80;
+
+export interface RawTopicEntry {
+  id: string;
+  category: (typeof TOPIC_CATEGORIES)[number];
+  reviewStatus: 'ai-draft' | 'verified';
+  featured: boolean;
+  title: Record<(typeof TOPIC_LOCALES)[number], string>;
+  keywords: Record<(typeof TOPIC_LOCALES)[number], string[]>;
+  ayahs: [number, number][];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNonBlank(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+export function validateTopicsFile(raw: unknown, validAyahKeys: ReadonlySet<string>): RawTopicEntry[] {
+  assert.ok(
+    Array.isArray(raw) && raw.length >= MIN_TOPICS && raw.length <= MAX_TOPICS,
+    `Expected ${MIN_TOPICS}..${MAX_TOPICS} topics`,
+  );
+
+  const entries: unknown[] = raw;
+  const ids = new Set<string>();
+  for (const [index, topic] of entries.entries()) {
+    assert.ok(isRecord(topic), `Invalid topic at index ${index}`);
+    const { id, category, reviewStatus, featured, title, keywords, ayahs } = topic;
+    assert.ok(typeof id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id), `Invalid topic id at index ${index}`);
+    assert.ok(!ids.has(id), `Duplicate topic id: ${id}`);
+    ids.add(id);
+    assert.ok(TOPIC_CATEGORIES.some((value) => value === category), `Invalid category for topic ${id}`);
+    assert.ok(reviewStatus === 'ai-draft' || reviewStatus === 'verified', `Invalid reviewStatus for topic ${id}`);
+    assert.equal(typeof featured, 'boolean', `Invalid featured flag for topic ${id}`);
+    assert.ok(isRecord(title) && isRecord(keywords), `Missing localized titles or keywords for topic ${id}`);
+
+    for (const locale of TOPIC_LOCALES) {
+      const terms: unknown = keywords[locale];
+      assert.ok(isNonBlank(title[locale]), `Invalid ${locale} title for topic ${id}`);
+      assert.ok(
+        Array.isArray(terms) && terms.length > 0 && terms.every(isNonBlank),
+        `Invalid ${locale} keywords for topic ${id}`,
+      );
+    }
+
+    assert.ok(Array.isArray(ayahs) && ayahs.length >= 2, `Expected at least two ayahs for topic ${id}`);
+    const seenAyahs = new Set<string>();
+    for (const pair of ayahs) {
+      assert.ok(Array.isArray(pair) && pair.length === 2 && pair.every(Number.isInteger), `Invalid ayah pair for topic ${id}`);
+      const key = pair.join(':');
+      assert.ok(validAyahKeys.has(key), `Invalid ayah ${key} for topic ${id}`);
+      assert.ok(!seenAyahs.has(key), `Duplicate ayah ${key} for topic ${id}`);
+      seenAyahs.add(key);
+    }
+  }
+
+  return raw as RawTopicEntry[];
+}
+
 export interface BuildQuranDbInput {
   uthmaniXml: Buffer;
   metadataXml: Buffer;
@@ -432,6 +498,7 @@ export interface BuildQuranDbInput {
   transDe: Buffer;
   outPath: string;
   schemaVersion?: number;
+  topicsJson?: Buffer;
   expectedSha256?: Partial<Record<keyof typeof EXPECTED_TANZIL_SHA256, string>> | null;
 }
 
@@ -478,7 +545,7 @@ export function verifySourceHashes(
 
 export function buildQuranDatabase(input: BuildQuranDbInput): BuildQuranDbResult {
   validateLocalizedSurahNames();
-  const schemaVersion = input.schemaVersion ?? 1;
+  const schemaVersion = input.schemaVersion ?? 2;
 
   const sha256 = {
     uthmaniXml: sha256Hex(input.uthmaniXml),
@@ -492,6 +559,11 @@ export function buildQuranDatabase(input: BuildQuranDbInput): BuildQuranDbResult
   verifySourceHashes(sha256, input.expectedSha256);
 
   const parsedText = parseQuranUthmaniXml(input.uthmaniXml.toString('utf8'));
+  const topicsJson = schemaVersion >= 2 ? input.topicsJson ?? fs.readFileSync(TOPICS_FILE) : undefined;
+  const topics = topicsJson && validateTopicsFile(
+    JSON.parse(topicsJson.toString('utf8')),
+    new Set(parsedText.surahs.flatMap(({ id, ayahs }) => ayahs.map(({ ayahNumber }) => `${id}:${ayahNumber}`))),
+  );
   const metadata = parseQuranMetadataXml(input.metadataXml.toString('utf8'));
   const transId = parseTanzilTranslation(input.transId.toString('utf8'), 'id.indonesian');
   const transEn = parseTanzilTranslation(input.transEn.toString('utf8'), 'en.sahih');
@@ -507,6 +579,7 @@ export function buildQuranDatabase(input: BuildQuranDbInput): BuildQuranDbResult
   try {
     db.exec(`
       PRAGMA journal_mode = DELETE;
+      PRAGMA foreign_keys = ON;
       PRAGMA page_size = 4096;
 
       CREATE TABLE surahs (
@@ -553,6 +626,38 @@ export function buildQuranDatabase(input: BuildQuranDbInput): BuildQuranDbResult
         value TEXT NOT NULL
       );
     `);
+
+    if (topics) {
+      db.exec(`
+        CREATE INDEX idx_ayahs_page ON ayahs (page, surah_id, ayah_number);
+
+        CREATE TABLE topics (
+          id TEXT PRIMARY KEY,
+          category TEXT NOT NULL CHECK (category IN ('prophets', 'rulings', 'character', 'dua', 'faith')),
+          review_status TEXT NOT NULL CHECK (review_status IN ('ai-draft', 'verified')),
+          featured INTEGER NOT NULL DEFAULT 0 CHECK (featured IN (0, 1)),
+          title_id TEXT NOT NULL,
+          title_en TEXT NOT NULL,
+          title_de TEXT NOT NULL,
+          keywords_id TEXT NOT NULL,
+          keywords_en TEXT NOT NULL,
+          keywords_de TEXT NOT NULL,
+          sort_order INTEGER NOT NULL
+        );
+
+        CREATE TABLE topic_ayahs (
+          topic_id TEXT NOT NULL,
+          surah_id INTEGER NOT NULL,
+          ayah_number INTEGER NOT NULL,
+          sort_order INTEGER NOT NULL,
+          PRIMARY KEY (topic_id, surah_id, ayah_number),
+          FOREIGN KEY (topic_id) REFERENCES topics(id),
+          FOREIGN KEY (surah_id, ayah_number) REFERENCES ayahs(surah_id, ayah_number)
+        );
+
+        CREATE INDEX idx_topic_ayahs_topic ON topic_ayahs (topic_id, sort_order);
+      `);
+    }
 
     const insertSurah = db.prepare(`
       INSERT INTO surahs (
@@ -644,6 +749,33 @@ export function buildQuranDatabase(input: BuildQuranDbInput): BuildQuranDbResult
       ['ayah_count', '6236'],
       ['bismillah_count', String(parsedText.matchedBismillahCount)],
     ];
+    if (topics && topicsJson) {
+      const insertTopic = db.prepare(`
+        INSERT INTO topics (
+          id, category, review_status, featured, title_id, title_en, title_de,
+          keywords_id, keywords_en, keywords_de, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const insertTopicAyah = db.prepare(`
+        INSERT INTO topic_ayahs (topic_id, surah_id, ayah_number, sort_order)
+        VALUES (?, ?, ?, ?)
+      `);
+      for (const [sortOrder, { id, category, reviewStatus, featured, title, keywords, ayahs }] of topics.entries()) {
+        insertTopic.run(
+          id, category, reviewStatus, Number(featured), title.id, title.en, title.de,
+          JSON.stringify(keywords.id), JSON.stringify(keywords.en), JSON.stringify(keywords.de), sortOrder,
+        );
+        for (const [ayahOrder, [surahId, ayahNumber]] of ayahs.entries()) {
+          insertTopicAyah.run(id, surahId, ayahNumber, ayahOrder);
+        }
+      }
+      metaEntries.push(
+        ['topics_version', '1'],
+        ['topics_count', String(topics.length)],
+        ['topics_sha256', sha256Hex(topicsJson)],
+      );
+    }
+
     for (const [k, v] of metaEntries) {
       insertMeta.run(k, v);
     }
@@ -668,6 +800,14 @@ export function buildQuranDatabase(input: BuildQuranDbInput): BuildQuranDbResult
     const ayahCount = (db.prepare('SELECT COUNT(*) AS c FROM ayahs').get() as { c: number }).c;
     assert.equal(surahCount, 114);
     assert.equal(ayahCount, 6236);
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+
+    if (topics) {
+      const topicsCount = (db.prepare('SELECT COUNT(*) AS c FROM topics').get() as { c: number }).c;
+      const topicAyahCount = (db.prepare('SELECT COUNT(*) AS c FROM topic_ayahs').get() as { c: number }).c;
+      assert.ok(topicsCount >= MIN_TOPICS && topicsCount <= MAX_TOPICS, 'Invalid compiled topic count');
+      assert.ok(topicAyahCount > 0, 'No compiled topic ayahs');
+    }
 
     const sabarId = (
       db
@@ -760,7 +900,7 @@ async function main(): Promise<void> {
   const rootDir = process.cwd();
   const cacheDir = path.resolve(rootDir, getArg(args, '--cache-dir') ?? '.cache/tanzil');
   const schemaVersionRaw = getArg(args, '--schema-version');
-  const schemaVersion = schemaVersionRaw ? Number(schemaVersionRaw) : 1;
+  const schemaVersion = schemaVersionRaw ? Number(schemaVersionRaw) : 2;
   const forceDownload = args.includes('--force-download');
   const allowUnverifiedSources = args.includes('--allow-unverified-sources');
 
@@ -810,6 +950,7 @@ async function main(): Promise<void> {
     transDe,
     outPath,
     schemaVersion,
+    topicsJson: schemaVersion >= 2 ? fs.readFileSync(TOPICS_FILE) : undefined,
     expectedSha256: allowUnverifiedSources ? null : EXPECTED_TANZIL_SHA256,
   });
 

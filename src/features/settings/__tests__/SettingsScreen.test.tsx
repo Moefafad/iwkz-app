@@ -75,6 +75,30 @@ it('renders the Impressum, full Tanzil copyright, pressable tanzil.net link, and
   expect(autoGpsBtn.props.accessibilityState?.disabled).toBe(false);
 });
 
+it('sanitizes malformed Wave 2A fields and preserves valid defaults', () => {
+  const hydrated = sanitizePersistedSettings(
+    {
+      quranReaderMode: 'invalid',
+      quranDailyPageGoal: 7,
+      quranReminderTime: '25:99',
+      quranShareStyle: 'bad',
+      homeMomentsBannerEnabled: false,
+      quranStreakPaused: true,
+    },
+    useSettingsStore.getState(),
+  );
+  expect(hydrated).toMatchObject({
+    quranReaderMode: 'cards',
+    quranDailyPageGoal: 2,
+    quranReminderTime: '20:00',
+    quranShareStyle: 'progress',
+    homeMomentsBannerEnabled: false,
+    quranStreakPaused: true,
+    quranTrackerEnabled: true,
+    quranReminderEnabled: false,
+  });
+});
+
 it('sanitizes malformed persisted Syuruq alert mode and fills missing keys on hydration', () => {
   const current = useSettingsStore.getState();
   const hydrated = sanitizePersistedSettings(

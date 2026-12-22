@@ -24,6 +24,10 @@ export type QuranTranslation = 'id' | 'en' | 'de' | 'none';
 
 export type QuranFontSize = 'S' | 'M' | 'L' | 'XL';
 
+export type QuranReaderMode = 'cards' | 'mushaf';
+export type QuranDailyPageGoal = 1 | 2 | 4 | 10 | 20;
+export type QuranShareStyle = 'progress' | 'invite';
+
 export interface LastKnownLocation {
   lat: number;
   lon: number;
@@ -51,6 +55,14 @@ export interface SettingsState {
   notificationPermissionPrompted: boolean;
   quranTranslation: QuranTranslation;
   quranFontSize: QuranFontSize;
+  homeMomentsBannerEnabled: boolean;
+  quranReaderMode: QuranReaderMode;
+  quranTrackerEnabled: boolean;
+  quranDailyPageGoal: QuranDailyPageGoal;
+  quranStreakPaused: boolean;
+  quranReminderEnabled: boolean;
+  quranReminderTime: string;
+  quranShareStyle: QuranShareStyle;
 }
 
 export interface SettingsActions {
@@ -67,5 +79,13 @@ export interface SettingsActions {
   setNotificationPermissionPrompted: (prompted: boolean) => void;
   setQuranTranslation: (translation: QuranTranslation) => void;
   setQuranFontSize: (fontSize: QuranFontSize) => void;
+  setHomeMomentsBannerEnabled: (homeMomentsBannerEnabled: boolean) => void;
+  setQuranReaderMode: (quranReaderMode: QuranReaderMode) => void;
+  setQuranTrackerEnabled: (quranTrackerEnabled: boolean) => void;
+  setQuranDailyPageGoal: (quranDailyPageGoal: QuranDailyPageGoal) => void;
+  setQuranStreakPaused: (quranStreakPaused: boolean) => void;
+  setQuranReminderEnabled: (quranReminderEnabled: boolean) => void;
+  setQuranReminderTime: (quranReminderTime: string) => void;
+  setQuranShareStyle: (quranShareStyle: QuranShareStyle) => void;
   resetSettings: () => void;
 }

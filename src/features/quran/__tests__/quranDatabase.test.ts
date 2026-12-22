@@ -1,12 +1,14 @@
 /**
  * Real SQLite integration tests powered by Node's built-in `node:sqlite`.
- * Validates the bundled `assets/db/quran_v1.db` asset, FTS5 queries, read-only enforcement,
+ * Validates the bundled `assets/db/quran_v2.db` asset, FTS5 queries, read-only enforcement,
  * WAL-backed `user.db`, and safe `quran_v1.db -> quran_v2.db` upgrades.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+
+import { validateTopicsFile } from '../../../../scripts/build-quran-db';
 
 import {
   EXPECTED_AYAH_COUNT,
@@ -39,8 +41,28 @@ import {
   toggleBookmark,
 } from '../userQuranRepository';
 
-const QURAN_DB_PATH = path.resolve(process.cwd(), 'assets/db/quran_v1.db');
+const QURAN_DB_PATH = path.resolve(process.cwd(), 'assets/db/quran_v2.db');
 const MAX_SIZE_BYTES = 14 * 1024 * 1024;
+
+it('validateTopicsFile rejects out-of-range ayah refs and enforces 60..80 range rules', () => {
+  const topics = Array.from({ length: 60 }, (_, i) => ({
+    id: `topic-${i}`,
+    category: 'faith',
+    reviewStatus: 'ai-draft',
+    featured: false,
+    title: { id: 'Iman', en: 'Faith', de: 'Glaube' },
+    keywords: { id: ['iman'], en: ['faith'], de: ['glaube'] },
+    ayahs: [[1, 1], [1, 2]],
+  }));
+  const keys = new Set(['1:1', '1:2']);
+  expect(validateTopicsFile(topics, keys)).toEqual(topics);
+  expect(() => validateTopicsFile(topics.slice(1), keys)).toThrow(/60.*80/);
+  expect(() => validateTopicsFile([...topics, ...topics.slice(0, 21)], keys)).toThrow(/60.*80/);
+  expect(() => validateTopicsFile(
+    [{ ...topics[0], ayahs: [[1, 1], [114, 99]] }, ...topics.slice(1)], keys,
+  )).toThrow(/114:99|invalid ayah/i);
+  expect(() => validateTopicsFile([topics[1], ...topics.slice(1)], keys)).toThrow(/duplicate.*id/i);
+});
 
 function wrapNodeDatabase(raw: DatabaseSync): SqlDatabase {
   return {
@@ -109,7 +131,7 @@ function createMemoryStore(): KeyValueStore {
   };
 }
 
-describe('quran_v1.db integrity & FTS5 queries', () => {
+describe('quran_v2.db integrity & FTS5 queries', () => {
   let db: SqlDatabase;
 
   beforeAll(async () => {
@@ -269,9 +291,22 @@ describe('quran_v1.db integrity & FTS5 queries', () => {
 
 describe('dual SQLite lifecycle & safe upgrade quran_v1 -> quran_v2', () => {
   let tmpDir: string;
+  let v1SourcePath: string;
 
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'iwkz-quran-upgrade-'));
+    v1SourcePath = path.join(tmpDir, 'source_v1.db');
+    fs.copyFileSync(QURAN_DB_PATH, v1SourcePath);
+    const v1Raw = new DatabaseSync(v1SourcePath);
+    v1Raw.exec(`
+      UPDATE meta SET value = '1' WHERE key = 'schema_version';
+      UPDATE meta SET value = 'v1' WHERE key = 'db_version';
+      DELETE FROM meta WHERE key LIKE 'topics_%';
+      DROP TABLE topic_ayahs;
+      DROP TABLE topics;
+      DROP INDEX idx_ayahs_page;
+    `);
+    v1Raw.close();
   });
 
   afterEach(() => {
@@ -279,15 +314,9 @@ describe('dual SQLite lifecycle & safe upgrade quran_v1 -> quran_v2', () => {
   });
 
   it('preserves WAL user.db bookmarks & reading_progress across upgrade and removes old v1 DB', async () => {
-    const v2SourcePath = path.join(tmpDir, 'source_v2.db');
-    fs.copyFileSync(QURAN_DB_PATH, v2SourcePath);
-    const v2Raw = new DatabaseSync(v2SourcePath);
-    v2Raw.prepare("UPDATE meta SET value = '2' WHERE key = 'schema_version'").run();
-    v2Raw.close();
-
     const driver = createFileSystemDriver({
-      1: QURAN_DB_PATH,
-      2: v2SourcePath,
+      1: v1SourcePath,
+      2: QURAN_DB_PATH,
     });
     const storage = createMemoryStore();
 
@@ -348,10 +377,10 @@ describe('dual SQLite lifecycle & safe upgrade quran_v1 -> quran_v2', () => {
 
   it('keeps quran_v1.db intact on failed upgrade and recovers on retry with the same manager', async () => {
     const v2Path = path.join(tmpDir, 'candidate_v2.db');
-    fs.copyFileSync(QURAN_DB_PATH, v2Path);
+    fs.copyFileSync(v1SourcePath, v2Path);
 
     const driver = createFileSystemDriver({
-      1: QURAN_DB_PATH,
+      1: v1SourcePath,
       2: v2Path,
     });
     const storage = createMemoryStore();
@@ -378,9 +407,7 @@ describe('dual SQLite lifecycle & safe upgrade quran_v1 -> quran_v2', () => {
     expect(fs.existsSync(path.join(tmpDir, 'quran_v1.db'))).toBe(true);
 
     // Replace invalid candidate asset with a valid schema_version=2 DB and retry the same manager.
-    const fixRaw = new DatabaseSync(v2Path);
-    fixRaw.prepare("UPDATE meta SET value = '2' WHERE key = 'schema_version'").run();
-    fixRaw.close();
+    fs.copyFileSync(QURAN_DB_PATH, v2Path);
 
     const recovered = await managerV2.getQuranDatabase();
     const row = await recovered.getFirstAsync<{ value: string }>(

@@ -28,7 +28,7 @@ Derived from official `https://iwkz.de` brand assets, refined for modern mobile 
 - **Primary IWKZ emblem source:** `https://res.cloudinary.com/iwkz/image/upload/v1753358833/iwkz_logo_3f7a592b9a.svg` (hidden `Layer_2` raster reference stripped; 4-petal red/white interlocking emblem + 4 batik corner leaves + italic geometric `i`/`w`/`k`/`z` refined with crimson `#D91F26`, charcoal `#111827`, zero seams, and IWKZ Emerald `#007956 → #005A40` gradient) → `assets/icon.png` (`1024×1024`), `assets/android-icon-background.png` (`512×512`), `assets/android-icon-foreground.png` (`512×512` transparent RGBA, `60%` safe zone), `assets/splash-icon.png` (`1024×1024` transparent RGBA, wired via `expo-splash-screen` `image` & `dark.image` in `app.json`), and `assets/favicon.png` (`48×48`).
 - **Monochrome notification / themed icon source:** `https://res.cloudinary.com/iwkz/image/upload/v1773067691/alfalah_black_300x300_72a697a69f.png` (official Masjid Al-Falah Kufic diamond mark) converted to pure `#FFFFFF` on transparent RGBA (`coverage: 19%`, `cornerA=0`) → `assets/android-icon-monochrome.png` (`432×432`, also used by `react-native-notify-kit` for `ic_notification`).
 
-## Al-Qur'an offline database (`assets/db/quran_v1.db`)
+## Al-Qur'an offline database (`assets/db/quran_v2.db`)
 
 Rebuild from the project root with:
 
@@ -46,7 +46,10 @@ Raw source files are cached locally under `.cache/tanzil/` (gitignored), verifie
 | `en.sahih` | Saheeh International (`en.sahih`, Last Update: April 24, 2011) — `https://tanzil.net/trans/en.sahih` | Tanzil non-commercial distribution; confirm publisher redistribution permission before commercial use | `a1778a1a56695d9b59ae910809ec46d9f4a55f05961de51cd56e6ebcf9040883` |
 | `de.bubenheim` | A. S. F. Bubenheim and N. Elyas (`de.bubenheim`, Last Update: July 17, 2011) — `https://tanzil.net/trans/de.bubenheim` | Tanzil non-commercial distribution; confirm publisher redistribution permission before commercial use | `3c3c12c0189280e83eb52a2bbfd9d685bef16ffa9f4a307037367fe6dd00b958` |
 | `scripts/data/surah-names-localized.ts` | Standard Indonesian (Kemenag) & German surah name meanings (Surahs 1–114) | Project-authored (MIT) | — |
-| `assets/db/quran_v1.db` | Compiled output (`7,331,840` bytes / `6.99 MiB`, `<= 14 MiB` target) | Contains the above sources | `66588e90ecbeb93efc00fa71fe1bb60e4f9b937e7c2e398e0a09f472191c074f` |
+| `scripts/data/quran-topics.json` | AI-assisted build-time curation of topic labels, keywords and Tanzil ayah references | Project-authored (MIT). Every topic carries `reviewStatus: 'ai-draft'`. | Recorded as `topics_sha256` in the database |
+| `assets/db/quran_v2.db` | Compiled output (`7,475,200` bytes / `7.13 MiB`, `<= 14 MiB` target) | Contains the above sources | `ac5e366f48a57737d0a64ecebb30acce007109435160edfaf6d06456c2bdf83c` |
+
+The compiler checks every topic reference against the pinned Uthmani XML and links it to an ayah with a foreign key. Localized keyword lists are stored as JSON string arrays to preserve multi-word phrases. The `idx_ayahs_page` index supports page-order queries on `(page, surah_id, ayah_number)`.
 
 **Integrity & Bismillah Verification:**
 - `114` surahs, `6,236` ayahs, `30` juz markers, `604` page markers.
@@ -57,7 +60,7 @@ Raw source files are cached locally under `.cache/tanzil/` (gitignored), verifie
 
 **FTS5 Tokenizer Evaluation:**
 - `trigram`: `19.24 MiB` in-memory (`detail=column`: `15.13 MiB`, breaks phrase queries) — exceeds `14 MiB` bundle target.
-- `unicode61 remove_diacritics 2` (**selected**): final vacuumed DB size **`6.99 MiB`** (`7,331,840` bytes), sub-millisecond offline queries, column-scoped prefix matching, umlaut/diacritic folding (`Gute` matches `Güte`), supports 1–2 character tokens.
+- `unicode61 remove_diacritics 2` (**selected**): final vacuumed DB size **`7.13 MiB`** (`7,475,200` bytes), sub-millisecond offline queries, column-scoped prefix matching, umlaut/diacritic folding (`Gute` matches `Güte`), supports 1–2 character tokens.
 - Verified sample counts: `sabar` (`trans_id`) = `41`, `patience` (`trans_en`) = `18`, `Geduld` (`trans_de`) = `14`.
 
 

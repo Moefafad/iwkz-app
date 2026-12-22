@@ -1,0 +1,587 @@
+[
+  {
+    "id": "nabi-ibrahim",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Nabi Ibrahim","en":"Prophet Abraham","de":"Prophet Ibrahim"},
+    "keywords": {"id":["Khalil"],"en":["Abraham"],"de":["Abraham"]},
+    "ayahs": [[2,124],[6,74],[21,51]]
+  },
+  {
+    "id": "nabi-musa",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Nabi Musa","en":"Prophet Moses","de":"Prophet Musa"},
+    "keywords": {"id":["Musa dan Firaun"],"en":["Moses and Pharaoh"],"de":["Mose und Pharao"]},
+    "ayahs": [[20,9],[28,7],[26,63]]
+  },
+  {
+    "id": "nabi-yusuf",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Nabi Yusuf","en":"Prophet Joseph","de":"Prophet Yusuf"},
+    "keywords": {"id":["mimpi Yusuf"],"en":["Joseph's dream"],"de":["Yusufs Traum"]},
+    "ayahs": [[12,4],[12,21],[12,100]]
+  },
+  {
+    "id": "nabi-adam",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Adam","en":"Prophet Adam","de":"Prophet Adam"},
+    "keywords": {"id":["penciptaan Adam"],"en":["creation of Adam"],"de":["Erschaffung Adams"]},
+    "ayahs": [[2,31],[7,19],[20,122]]
+  },
+  {
+    "id": "nabi-nuh",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Nuh","en":"Prophet Noah","de":"Prophet Nuh"},
+    "keywords": {"id":["bahtera Nuh"],"en":["Noah's ark"],"de":["Arche Noah"]},
+    "ayahs": [[11,36],[11,42],[71,1]]
+  },
+  {
+    "id": "nabi-hud",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Hud","en":"Prophet Hud","de":"Prophet Hud"},
+    "keywords": {"id":["kaum Ad"],"en":["people of Ad"],"de":["Volk Ad"]},
+    "ayahs": [[7,65],[11,50]]
+  },
+  {
+    "id": "nabi-saleh",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Saleh","en":"Prophet Salih","de":"Prophet Salih"},
+    "keywords": {"id":["kaum Samud"],"en":["people of Thamud"],"de":["Volk Thamud"]},
+    "ayahs": [[7,73],[11,61]]
+  },
+  {
+    "id": "nabi-lut",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Lut","en":"Prophet Lot","de":"Prophet Lut"},
+    "keywords": {"id":["kaum Lut"],"en":["people of Lot"],"de":["Volk Lots"]},
+    "ayahs": [[11,77],[26,160]]
+  },
+  {
+    "id": "nabi-syuaib",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Syuaib","en":"Prophet Shuayb","de":"Prophet Schuʿaib"},
+    "keywords": {"id":["Madyan"],"en":["Midian"],"de":["Midian"]},
+    "ayahs": [[7,85],[11,84]]
+  },
+  {
+    "id": "nabi-daud",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Daud","en":"Prophet David","de":"Prophet Dawud"},
+    "keywords": {"id":["Zabur"],"en":["Psalms"],"de":["Psalmen"]},
+    "ayahs": [[4,163],[38,17],[38,26]]
+  },
+  {
+    "id": "nabi-sulaiman",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Sulaiman","en":"Prophet Solomon","de":"Prophet Sulaiman"},
+    "keywords": {"id":["negeri Saba"],"en":["Sheba"],"de":["Saba"]},
+    "ayahs": [[27,16],[27,18],[38,30]]
+  },
+  {
+    "id": "nabi-yunus",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Yunus","en":"Prophet Jonah","de":"Prophet Yunus"},
+    "keywords": {"id":["ikan besar"],"en":["great fish"],"de":["großer Fisch"]},
+    "ayahs": [[21,87],[37,139],[37,142]]
+  },
+  {
+    "id": "nabi-isa",
+    "category": "prophets",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Nabi Isa","en":"Prophet Jesus","de":"Prophet Isa"},
+    "keywords": {"id":["Isa Almasih"],"en":["Jesus the Messiah"],"de":["Jesus der Messias"]},
+    "ayahs": [[3,45],[5,110],[19,30]]
+  },
+  {
+    "id": "khamr-alkohol",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Khamr / Alkohol","en":"Intoxicants / Alcohol","de":"Rauschmittel / Alkohol"},
+    "keywords": {"id":["minuman keras"],"en":["intoxicating drinks"],"de":["berauschende Getränke"]},
+    "ayahs": [[2,219],[5,90],[5,91]]
+  },
+  {
+    "id": "riba",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Riba","en":"Riba / Usury","de":"Riba / Wucher"},
+    "keywords": {"id":["bunga utang"],"en":["usury"],"de":["Wucherzins"]},
+    "ayahs": [[2,275],[2,278],[3,130]]
+  },
+  {
+    "id": "zakat",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Zakat","en":"Zakat","de":"Zakat"},
+    "keywords": {"id":["penerima zakat"],"en":["zakat recipients"],"de":["Zakat-Empfänger"]},
+    "ayahs": [[2,43],[9,60],[9,103]]
+  },
+  {
+    "id": "puasa",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Puasa","en":"Fasting","de":"Fasten"},
+    "keywords": {"id":["puasa Ramadan"],"en":["Ramadan fast"],"de":["Ramadanfasten"]},
+    "ayahs": [[2,183],[2,184],[2,185],[2,187]]
+  },
+  {
+    "id": "wudu",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Wudu dan Tayamum","en":"Ablution and Dry Ablution","de":"Gebetswaschung und Tayammum"},
+    "keywords": {"id":["bersuci"],"en":["ritual purification"],"de":["rituelle Reinigung"]},
+    "ayahs": [[4,43],[5,6]]
+  },
+  {
+    "id": "salat-jumat",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Salat Jumat","en":"Friday Prayer","de":"Freitagsgebet"},
+    "keywords": {"id":["hari Jumat"],"en":["Friday congregation"],"de":["Freitagsversammlung"]},
+    "ayahs": [[62,9],[62,10]]
+  },
+  {
+    "id": "haji",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Haji","en":"Hajj","de":"Hadsch"},
+    "keywords": {"id":["ziarah ke Makkah"],"en":["pilgrimage to Mecca"],"de":["Pilgerfahrt nach Mekka"]},
+    "ayahs": [[2,196],[2,197],[22,27]]
+  },
+  {
+    "id": "makanan-halal",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Makanan Halal","en":"Lawful Food","de":"Erlaubte Speisen"},
+    "keywords": {"id":["makanan yang baik"],"en":["wholesome food"],"de":["gute Speisen"]},
+    "ayahs": [[2,168],[5,4],[16,114]]
+  },
+  {
+    "id": "warisan",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Warisan","en":"Inheritance","de":"Erbschaft"},
+    "keywords": {"id":["harta peninggalan"],"en":["estate shares"],"de":["Erbanteile"]},
+    "ayahs": [[4,7],[4,11],[4,12]]
+  },
+  {
+    "id": "utang-piutang",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Utang Piutang","en":"Debts","de":"Schulden"},
+    "keywords": {"id":["pencatatan utang"],"en":["recording debts"],"de":["Schulden dokumentieren"]},
+    "ayahs": [[2,280],[2,282],[2,283]]
+  },
+  {
+    "id": "pernikahan",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Pernikahan","en":"Marriage","de":"Ehe"},
+    "keywords": {"id":["mahar"],"en":["marriage gift"],"de":["Brautgabe"]},
+    "ayahs": [[4,4],[24,32],[30,21]]
+  },
+  {
+    "id": "perceraian",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Perceraian","en":"Divorce","de":"Scheidung"},
+    "keywords": {"id":["masa idah"],"en":["waiting period"],"de":["Wartefrist"]},
+    "ayahs": [[2,229],[2,231],[65,1]]
+  },
+  {
+    "id": "timbangan",
+    "category": "rulings",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Takaran dan Timbangan","en":"Measures and Weights","de":"Maße und Gewichte"},
+    "keywords": {"id":["timbangan yang adil"],"en":["fair weights"],"de":["gerechtes Wiegen"]},
+    "ayahs": [[17,35],[26,181],[83,1],[83,3]]
+  },
+  {
+    "id": "sabar",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Sabar","en":"Patience","de":"Geduld"},
+    "keywords": {"id":["ketabahan"],"en":["steadfastness"],"de":["Standhaftigkeit"]},
+    "ayahs": [[2,153],[2,155],[3,200]]
+  },
+  {
+    "id": "berbakti-kepada-orang-tua",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Berbakti kepada Orang Tua","en":"Kindness to Parents","de":"Güte zu den Eltern"},
+    "keywords": {"id":["orang tua"],"en":["respect for parents"],"de":["Respekt vor den Eltern"]},
+    "ayahs": [[17,23],[17,24],[31,14]]
+  },
+  {
+    "id": "syukur",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Syukur","en":"Gratitude","de":"Dankbarkeit"},
+    "keywords": {"id":["bersyukur"],"en":["giving thanks"],"de":["danken"]},
+    "ayahs": [[2,152],[14,7],[31,12]]
+  },
+  {
+    "id": "jujur",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Kejujuran","en":"Truthfulness","de":"Aufrichtigkeit"},
+    "keywords": {"id":["perkataan benar"],"en":["truthful speech"],"de":["wahre Worte"]},
+    "ayahs": [[9,119],[33,35],[33,70]]
+  },
+  {
+    "id": "amanah",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Amanah","en":"Trustworthiness","de":"Vertrauenswürdigkeit"},
+    "keywords": {"id":["menjaga amanah"],"en":["keeping trusts"],"de":["anvertrautes Gut"]},
+    "ayahs": [[4,58],[8,27],[23,8]]
+  },
+  {
+    "id": "adil",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Keadilan","en":"Justice","de":"Gerechtigkeit"},
+    "keywords": {"id":["berlaku adil"],"en":["acting justly"],"de":["gerecht handeln"]},
+    "ayahs": [[4,135],[5,8],[16,90]]
+  },
+  {
+    "id": "memaafkan",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Memaafkan","en":"Forgiveness of Others","de":"Anderen vergeben"},
+    "keywords": {"id":["menahan amarah"],"en":["restraining anger"],"de":["Zorn beherrschen"]},
+    "ayahs": [[3,134],[24,22],[42,40]]
+  },
+  {
+    "id": "rendah-hati",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Rendah Hati","en":"Humility","de":"Bescheidenheit"},
+    "keywords": {"id":["tidak sombong"],"en":["avoiding arrogance"],"de":["Hochmut meiden"]},
+    "ayahs": [[25,63],[31,18],[31,19]]
+  },
+  {
+    "id": "menepati-janji",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Menepati Janji","en":"Keeping Promises","de":"Versprechen einhalten"},
+    "keywords": {"id":["memenuhi janji"],"en":["fulfilling commitments"],"de":["Zusagen erfüllen"]},
+    "ayahs": [[16,91],[17,34]]
+  },
+  {
+    "id": "menjaga-lisan",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Menjaga Lisan","en":"Guarding One's Speech","de":"Auf die eigenen Worte achten"},
+    "keywords": {"id":["gunjingan"],"en":["backbiting"],"de":["üble Nachrede"]},
+    "ayahs": [[17,53],[49,11],[49,12]]
+  },
+  {
+    "id": "sedekah",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Sedekah","en":"Charity","de":"Wohltätigkeit"},
+    "keywords": {"id":["berinfak"],"en":["giving in charity"],"de":["Almosen geben"]},
+    "ayahs": [[2,261],[2,262],[2,271]]
+  },
+  {
+    "id": "tolong-menolong",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Tolong-Menolong","en":"Helping One Another","de":"Einander helfen"},
+    "keywords": {"id":["tolong dalam kebaikan"],"en":["cooperation in good deeds"],"de":["Zusammenarbeit im Guten"]},
+    "ayahs": [[5,2],[9,71]]
+  },
+  {
+    "id": "musyawarah",
+    "category": "character",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Musyawarah","en":"Consultation","de":"Beratung"},
+    "keywords": {"id":["berembuk"],"en":["mutual consultation"],"de":["gegenseitige Beratung"]},
+    "ayahs": [[3,159],[42,38]]
+  },
+  {
+    "id": "doa-ketenangan-hati",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Ketenangan Hati","en":"Prayers for Peace of Heart","de":"Bittgebete für innere Ruhe"},
+    "keywords": {"id":["kelapangan dada"],"en":["peace of mind"],"de":["Herzensruhe"]},
+    "ayahs": [[20,25],[20,26],[48,4],[13,28]]
+  },
+  {
+    "id": "doa-ampunan",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Memohon Ampunan","en":"Prayers for Forgiveness","de":"Bittgebete um Vergebung"},
+    "keywords": {"id":["ampuni kami"],"en":["forgive us"],"de":["vergib uns"]},
+    "ayahs": [[3,16],[7,23],[23,118]]
+  },
+  {
+    "id": "doa-orang-tua",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa untuk Orang Tua","en":"Prayers for Parents","de":"Bittgebete für die Eltern"},
+    "keywords": {"id":["ampunan bagi orang tua"],"en":["forgiveness for parents"],"de":["Vergebung für die Eltern"]},
+    "ayahs": [[14,41],[17,24],[71,28]]
+  },
+  {
+    "id": "doa-keluarga",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa untuk Keluarga","en":"Prayers for Family","de":"Bittgebete für die Familie"},
+    "keywords": {"id":["keturunan saleh"],"en":["righteous offspring"],"de":["rechtschaffene Nachkommen"]},
+    "ayahs": [[14,40],[25,74],[46,15]]
+  },
+  {
+    "id": "doa-keturunan",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Memohon Keturunan","en":"Prayers for Offspring","de":"Bittgebete um Nachkommen"},
+    "keywords": {"id":["memohon anak"],"en":["asking for a child"],"de":["Bitte um ein Kind"]},
+    "ayahs": [[3,38],[21,89],[37,100]]
+  },
+  {
+    "id": "doa-ilmu",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Memohon Ilmu dan Hikmah","en":"Prayers for Knowledge and Wisdom","de":"Bittgebete um Wissen und Weisheit"},
+    "keywords": {"id":["tambahkan ilmu"],"en":["increase in knowledge"],"de":["mehr Wissen"]},
+    "ayahs": [[20,114],[26,83]]
+  },
+  {
+    "id": "doa-perlindungan",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Memohon Perlindungan","en":"Prayers for Protection","de":"Bittgebete um Schutz"},
+    "keywords": {"id":["berlindung kepada Allah"],"en":["seeking refuge"],"de":["Zuflucht bei Allah"]},
+    "ayahs": [[23,97],[23,98],[113,1],[114,1]]
+  },
+  {
+    "id": "doa-kebaikan-dunia-akhirat",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Kebaikan Dunia dan Akhirat","en":"Prayers for Good in This Life and the Hereafter","de":"Bittgebete um Gutes im Diesseits und Jenseits"},
+    "keywords": {"id":["kebaikan dunia akhirat"],"en":["good in both worlds"],"de":["Gutes in beiden Welten"]},
+    "ayahs": [[2,201],[7,156]]
+  },
+  {
+    "id": "doa-keteguhan-iman",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Keteguhan Iman","en":"Prayers for Steadfast Faith","de":"Bittgebete um Standhaftigkeit im Glauben"},
+    "keywords": {"id":["teguhkan hati"],"en":["steadfast heart"],"de":["standhaftes Herz"]},
+    "ayahs": [[3,8],[7,126]]
+  },
+  {
+    "id": "doa-saat-kesulitan",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Saat Kesulitan","en":"Prayers in Hardship","de":"Bittgebete in Not"},
+    "keywords": {"id":["pertolongan dalam kesulitan"],"en":["help in distress"],"de":["Hilfe in Bedrängnis"]},
+    "ayahs": [[21,83],[21,87],[28,24]]
+  },
+  {
+    "id": "doa-keselamatan",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Memohon Keselamatan","en":"Prayers for Deliverance","de":"Bittgebete um Rettung"},
+    "keywords": {"id":["selamatkan aku"],"en":["deliver me"],"de":["rette mich"]},
+    "ayahs": [[26,169],[28,21],[66,11]]
+  },
+  {
+    "id": "doa-dijauhkan-dari-neraka",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa Dijauhkan dari Neraka","en":"Prayers for Protection from Hellfire","de":"Bittgebete um Schutz vor dem Höllenfeuer"},
+    "keywords": {"id":["perlindungan dari neraka"],"en":["protection from the Fire"],"de":["Schutz vor dem Feuer"]},
+    "ayahs": [[3,16],[3,191],[25,65]]
+  },
+  {
+    "id": "doa-amal-diterima",
+    "category": "dua",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Doa agar Amal Diterima","en":"Prayers for Acceptance of Deeds","de":"Bittgebete um Annahme der Taten"},
+    "keywords": {"id":["amal diterima"],"en":["accept our deeds"],"de":["nimm unsere Taten an"]},
+    "ayahs": [[2,127],[27,19]]
+  },
+  {
+    "id": "rezeki",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Rezeki","en":"Provision","de":"Versorgung"},
+    "keywords": {"id":["nafkah"],"en":["sustenance"],"de":["Lebensunterhalt"]},
+    "ayahs": [[11,6],[29,60],[65,3]]
+  },
+  {
+    "id": "hari-akhir",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": true,
+    "title": {"id":"Hari Akhir","en":"Last Day","de":"Jüngster Tag"},
+    "keywords": {"id":["hari kiamat"],"en":["Day of Judgment"],"de":["Tag des Gerichts"]},
+    "ayahs": [[22,7],[99,6],[101,4]]
+  },
+  {
+    "id": "tauhid",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Tauhid","en":"Oneness of Allah","de":"Einzigkeit Allahs"},
+    "keywords": {"id":["keesaan Allah"],"en":["divine oneness"],"de":["Einheit Allahs"]},
+    "ayahs": [[2,163],[112,1],[112,4]]
+  },
+  {
+    "id": "malaikat",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Malaikat","en":"Angels","de":"Engel"},
+    "keywords": {"id":["iman kepada malaikat"],"en":["belief in angels"],"de":["Glaube an die Engel"]},
+    "ayahs": [[2,285],[35,1],[66,6]]
+  },
+  {
+    "id": "kitab-wahyu",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Kitab dan Wahyu","en":"Scripture and Revelation","de":"Schriften und Offenbarung"},
+    "keywords": {"id":["kitab Allah"],"en":["revealed books"],"de":["offenbarte Schriften"]},
+    "ayahs": [[3,3],[4,136],[5,48]]
+  },
+  {
+    "id": "para-rasul",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Para Rasul","en":"The Messengers","de":"Die Gesandten"},
+    "keywords": {"id":["utusan Allah"],"en":["messengers of Allah"],"de":["Gesandte Allahs"]},
+    "ayahs": [[4,164],[16,36],[21,25]]
+  },
+  {
+    "id": "kebangkitan",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Kebangkitan","en":"Resurrection","de":"Auferstehung"},
+    "keywords": {"id":["dibangkitkan kembali"],"en":["raised from the dead"],"de":["von den Toten auferweckt"]},
+    "ayahs": [[22,5],[36,78],[36,79],[75,3]]
+  },
+  {
+    "id": "surga",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Surga","en":"Paradise","de":"Paradies"},
+    "keywords": {"id":["taman surga"],"en":["gardens of Paradise"],"de":["Gärten des Paradieses"]},
+    "ayahs": [[3,133],[47,15],[76,12]]
+  },
+  {
+    "id": "neraka",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Neraka","en":"Hellfire","de":"Höllenfeuer"},
+    "keywords": {"id":["api neraka"],"en":["the Fire"],"de":["das Feuer"]},
+    "ayahs": [[4,56],[67,6],[78,21]]
+  },
+  {
+    "id": "takdir",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Takdir","en":"Divine Decree","de":"Göttliche Bestimmung"},
+    "keywords": {"id":["ketetapan Allah"],"en":["divine measure"],"de":["göttliches Maß"]},
+    "ayahs": [[54,49],[57,22]]
+  },
+  {
+    "id": "tawakal",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Tawakal","en":"Trust in Allah","de":"Vertrauen auf Allah"},
+    "keywords": {"id":["berserah kepada Allah"],"en":["reliance on Allah"],"de":["auf Allah vertrauen"]},
+    "ayahs": [[3,159],[8,2],[65,3]]
+  },
+  {
+    "id": "rahmat-allah",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Rahmat Allah","en":"Allah's Mercy","de":"Allahs Barmherzigkeit"},
+    "keywords": {"id":["kasih sayang Allah"],"en":["divine mercy"],"de":["göttliche Barmherzigkeit"]},
+    "ayahs": [[7,156],[39,53],[40,7]]
+  },
+  {
+    "id": "hisab",
+    "category": "faith",
+    "reviewStatus": "ai-draft",
+    "featured": false,
+    "title": {"id":"Hisab dan Catatan Amal","en":"Reckoning and the Record of Deeds","de":"Abrechnung und Tatenbuch"},
+    "keywords": {"id":["catatan amal"],"en":["record of deeds"],"de":["Tatenregister"]},
+    "ayahs": [[17,13],[17,14],[18,49],[84,7],[84,8]]
+  }
+]

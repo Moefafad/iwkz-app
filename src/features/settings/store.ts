@@ -13,7 +13,10 @@ import type {
   PrayerAlertKey,
   PrayerAlerts,
   PreReminderMinutes,
+  QuranDailyPageGoal,
   QuranFontSize,
+  QuranReaderMode,
+  QuranShareStyle,
   QuranTranslation,
   SettingsActions,
   SettingsState,
@@ -37,6 +40,11 @@ const VALID_THEMES = new Set<ThemePreference>(['system', 'light', 'dark']);
 const VALID_PRE_REMINDERS = new Set<PreReminderMinutes>([0, 10, 15]);
 const VALID_TRANSLATIONS = new Set<QuranTranslation>(['id', 'en', 'de', 'none']);
 const VALID_FONT_SIZES = new Set<QuranFontSize>(['S', 'M', 'L', 'XL']);
+
+const VALID_READER_MODES = new Set<unknown>(['cards', 'mushaf']);
+const VALID_PAGE_GOALS = new Set<unknown>([1, 2, 4, 10, 20]);
+const VALID_SHARE_STYLES = new Set<unknown>(['progress', 'invite']);
+const REMINDER_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function roundCoordToTwoDecimals(value: number): number {
   return Math.round(value * 100) / 100;
@@ -133,6 +141,38 @@ export function sanitizePersistedSettings(
       typeof raw.quranFontSize === 'string' && VALID_FONT_SIZES.has(raw.quranFontSize as QuranFontSize)
         ? (raw.quranFontSize as QuranFontSize)
         : current.quranFontSize,
+    homeMomentsBannerEnabled:
+      typeof raw.homeMomentsBannerEnabled === 'boolean'
+        ? raw.homeMomentsBannerEnabled
+        : current.homeMomentsBannerEnabled,
+    quranReaderMode:
+      VALID_READER_MODES.has(raw.quranReaderMode)
+        ? (raw.quranReaderMode as QuranReaderMode)
+        : current.quranReaderMode,
+    quranTrackerEnabled:
+      typeof raw.quranTrackerEnabled === 'boolean'
+        ? raw.quranTrackerEnabled
+        : current.quranTrackerEnabled,
+    quranDailyPageGoal:
+      VALID_PAGE_GOALS.has(raw.quranDailyPageGoal)
+        ? (raw.quranDailyPageGoal as QuranDailyPageGoal)
+        : current.quranDailyPageGoal,
+    quranStreakPaused:
+      typeof raw.quranStreakPaused === 'boolean'
+        ? raw.quranStreakPaused
+        : current.quranStreakPaused,
+    quranReminderEnabled:
+      typeof raw.quranReminderEnabled === 'boolean'
+        ? raw.quranReminderEnabled
+        : current.quranReminderEnabled,
+    quranReminderTime:
+      typeof raw.quranReminderTime === 'string' && REMINDER_TIME_RE.test(raw.quranReminderTime)
+        ? raw.quranReminderTime
+        : current.quranReminderTime,
+    quranShareStyle:
+      VALID_SHARE_STYLES.has(raw.quranShareStyle)
+        ? (raw.quranShareStyle as QuranShareStyle)
+        : current.quranShareStyle,
   };
 }
 
@@ -149,6 +189,14 @@ export function createInitialSettings(): SettingsState {
     notificationPermissionPrompted: false,
     quranTranslation: initialLocale,
     quranFontSize: 'M',
+    homeMomentsBannerEnabled: true,
+    quranReaderMode: 'cards',
+    quranTrackerEnabled: true,
+    quranDailyPageGoal: 2,
+    quranStreakPaused: false,
+    quranReminderEnabled: false,
+    quranReminderTime: '20:00',
+    quranShareStyle: 'progress',
   };
 }
 
@@ -214,6 +262,17 @@ export const useSettingsStore = create<SettingsStore>()(
         set({ quranTranslation }),
 
       setQuranFontSize: (quranFontSize: QuranFontSize) => set({ quranFontSize }),
+
+      setHomeMomentsBannerEnabled: (homeMomentsBannerEnabled) => set({ homeMomentsBannerEnabled }),
+      setQuranReaderMode: (quranReaderMode) => set({ quranReaderMode }),
+      setQuranTrackerEnabled: (quranTrackerEnabled) => set({ quranTrackerEnabled }),
+      setQuranDailyPageGoal: (quranDailyPageGoal) => set({ quranDailyPageGoal }),
+      setQuranStreakPaused: (quranStreakPaused) => set({ quranStreakPaused }),
+      setQuranReminderEnabled: (quranReminderEnabled) => set({ quranReminderEnabled }),
+      setQuranReminderTime: (quranReminderTime) => {
+        if (REMINDER_TIME_RE.test(quranReminderTime)) set({ quranReminderTime });
+      },
+      setQuranShareStyle: (quranShareStyle) => set({ quranShareStyle }),
 
       resetSettings: () => set(createInitialSettings()),
     }),
