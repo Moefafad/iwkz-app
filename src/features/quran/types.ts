@@ -1,0 +1,62 @@
+export type RevelationType = 'Meccan' | 'Medinan';
+
+export type QuranTranslationLang = 'id' | 'en' | 'de';
+
+export type ActiveTranslationColumn = 'trans_id' | 'trans_en' | 'trans_de';
+
+export interface Surah {
+  id: number;
+  nameAr: string;
+  nameLatin: string;
+  nameId: string;
+  nameEn: string;
+  nameDe: string;
+  revelationType: RevelationType;
+  ayahCount: number;
+  hasStandaloneBismillah: boolean;
+  bismillahText: string | null;
+}
+
+export interface Ayah {
+  id: number;
+  surahId: number;
+  ayahNumber: number;
+  textUthmani: string;
+  bismillahPrefixLen: number;
+  transId: string;
+  transEn: string;
+  transDe: string;
+  juz: number;
+  page: number;
+}
+
+export interface AyahKey {
+  surahId: number;
+  ayahNumber: number;
+}
+
+export interface QuranSearchHit {
+  id: number;
+  surahId: number;
+  ayahNumber: number;
+  surahNameLatin: string;
+  surahNameAr: string;
+  textUthmani: string;
+  bismillahPrefixLen: number;
+  matchedTranslation: string;
+  language: QuranTranslationLang;
+  juz: number;
+  page: number;
+}
+
+export interface BookmarkRecord {
+  surahId: number;
+  ayahNumber: number;
+  createdAt: number;
+}
+
+export interface ReadingProgressRecord {
+  surahId: number;
+  ayahNumber: number;
+  updatedAt: number;
+}

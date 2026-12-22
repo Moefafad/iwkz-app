@@ -22,3 +22,36 @@ The compiler checks calendar coverage, time formatting, daily prayer order, and 
 
 `assets/audio/adhan_short.mp3` is a temporary project-generated 2.0 s 528 Hz soft sine-tone placeholder (CC0 / self-generated via `ffmpeg`, mono 44.1 kHz 64 kbps MP3, <= 30 s) copied to `android/app/src/main/res/raw/adhan_short.mp3` by `plugins/with-adhan-sound.ts`. Replace it before public release with an authorized Masjid Al-Falah IWKZ muadzin recording or a verified CC0 audio clip (<= 30 s, lowercase filename).
 
+## Al-Qur'an offline database (`assets/db/quran_v1.db`)
+
+Rebuild from the project root with:
+
+```powershell
+npm.cmd run build:quran-db
+```
+
+Raw source files are cached locally under `.cache/tanzil/` (gitignored), verified against the pinned SHA-256 digests in `EXPECTED_TANZIL_SHA256` before compilation (pass `--allow-unverified-sources` only when intentionally updating upstream sources), and compiled with `node:sqlite` into a single read-only SQLite database (`PRAGMA journal_mode=DELETE`, opened at runtime with `PRAGMA query_only=ON`).
+
+| Artifact | Source / Version | License / Redistribution Note | SHA-256 |
+| :--- | :--- | :--- | :--- |
+| `quran-uthmani.xml` | Tanzil Quran Text (Uthmani v1.1) — `https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=xml&agree=true` | CC BY 3.0 — verbatim copy, full copyright notice in `app/settings.tsx` | `203f0f1bf3158b1e5be4ab9f8f6870e570aab6d9a626fe6192a70b75d4afe0fd` |
+| `quran-data.xml` | Tanzil Metadata v1.0 — `https://tanzil.net/res/text/metadata/quran-data.xml` | CC BY 3.0 (`(C) 2008-2009 Tanzil.info`) | `8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a` |
+| `id.indonesian` | Indonesian Ministry of Religious Affairs (`id.indonesian`, Last Update: June 4, 2010) — `https://tanzil.net/trans/id.indonesian` | Tanzil non-commercial distribution; confirm publisher redistribution permission before commercial use | `70428e875c50c3c42d3829654d2bd386e146f0fa68cc20c34fdd4ea3b53e21a8` |
+| `en.sahih` | Saheeh International (`en.sahih`, Last Update: April 24, 2011) — `https://tanzil.net/trans/en.sahih` | Tanzil non-commercial distribution; confirm publisher redistribution permission before commercial use | `a1778a1a56695d9b59ae910809ec46d9f4a55f05961de51cd56e6ebcf9040883` |
+| `de.bubenheim` | A. S. F. Bubenheim and N. Elyas (`de.bubenheim`, Last Update: July 17, 2011) — `https://tanzil.net/trans/de.bubenheim` | Tanzil non-commercial distribution; confirm publisher redistribution permission before commercial use | `3c3c12c0189280e83eb52a2bbfd9d685bef16ffa9f4a307037367fe6dd00b958` |
+| `scripts/data/surah-names-localized.ts` | Standard Indonesian (Kemenag) & German surah name meanings (Surahs 1–114) | Project-authored (MIT) | — |
+| `assets/db/quran_v1.db` | Compiled output (`7,331,840` bytes / `6.99 MiB`, `<= 14 MiB` target) | Contains the above sources | `66588e90ecbeb93efc00fa71fe1bb60e4f9b937e7c2e398e0a09f472191c074f` |
+
+**Integrity & Bismillah Verification:**
+- `114` surahs, `6,236` ayahs, `30` juz markers, `604` page markers.
+- `matchedBismillahCount === 112` from XML `bismillah` attributes: `110` standard (`بِسْمِ...`) + `2` shaddah (`بِّسْمِ...` on Surahs `95` At-Tin & `97` Al-Qadr).
+- Surah `1` (`Al-Fatihah`, 7 ayahs) keeps Bismillah as Ayah 1 with `has_standalone_bismillah = 0`.
+- Surah `9` (`At-Tawbah`) has no Bismillah (`has_standalone_bismillah = 0`).
+- Surah `2:1` starts with `الٓمٓ` (no duplicate Bismillah); Surah `27:30` retains mid-ayah Bismillah verbatim.
+
+**FTS5 Tokenizer Evaluation:**
+- `trigram`: `19.24 MiB` in-memory (`detail=column`: `15.13 MiB`, breaks phrase queries) — exceeds `14 MiB` bundle target.
+- `unicode61 remove_diacritics 2` (**selected**): final vacuumed DB size **`6.99 MiB`** (`7,331,840` bytes), sub-millisecond offline queries, column-scoped prefix matching, umlaut/diacritic folding (`Gute` matches `Güte`), supports 1–2 character tokens.
+- Verified sample counts: `sabar` (`trans_id`) = `41`, `patience` (`trans_en`) = `18`, `Geduld` (`trans_de`) = `14`.
+
+

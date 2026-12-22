@@ -199,8 +199,54 @@
   "quran": {
     "title": "Qur'an",
     "subtitle": "Read 114 surahs offline with ID, EN, and DE translations.",
-    "milestoneNote": "Offline SQLite database and fast search arrive in Milestone 4.",
-    "attributionShort": "Uthmani text: Tanzil Project (CC BY 3.0)"
+    "attributionShort": "Uthmani text: Tanzil Project (CC BY 3.0)",
+    "searchPlaceholder": "Search surah or translation...",
+    "clearSearch": "Clear search",
+    "searchSurahSection": "Surahs ({{count}})",
+    "searchAyahSection": "Verses ({{lang}}) · {{count}}",
+    "searchAyahSectionPaged": "Verses ({{lang}}) · {{loaded}} of {{total}}",
+    "loadMore": "Load More",
+    "segments": {
+      "surahs": "Surahs ({{count}})",
+      "bookmarks": "Bookmarks ({{count}})"
+    },
+    "lastRead": {
+      "label": "Last Read",
+      "ayahRef": "{{surah}} · Verse {{ayah}}",
+      "continueCta": "Continue"
+    },
+    "revelation": {
+      "Meccan": "Meccan",
+      "Medinan": "Medinan"
+    },
+    "ayahCount": "{{count}} verses",
+    "reader": {
+      "headerSub": "{{surahId}} · {{count}} verses",
+      "optionsA11y": "Open Qur'an reading options",
+      "optionsTitle": "Reading Options",
+      "arabicOnlyBadge": "Aa",
+      "markLastRead": "Mark",
+      "lastReadBadge": "Last read",
+      "markLastReadA11y": "Mark {{surah}} verse {{ayah}} as last read",
+      "bookmarkAddA11y": "Bookmark {{surah}} verse {{ayah}}",
+      "bookmarkRemoveA11y": "Remove bookmark {{surah}} verse {{ayah}}",
+      "prevSurah": "← Previous",
+      "nextSurah": "Next →",
+      "invalidSurah": "Surah not found."
+    },
+    "empty": {
+      "bookmarksTitle": "No saved verses yet",
+      "bookmarksDesc": "Tap the bookmark icon on any verse while reading to save it here.",
+      "searchTitle": "No results for \"{{query}}\"",
+      "clearSearchAction": "Clear Search"
+    },
+    "loading": "Loading offline Qur'an...",
+    "loadError": "Could not open the Qur'an database.",
+    "errors": {
+      "searchFailed": "Search failed. Please try again.",
+      "bookmarksLoadFailed": "Could not load saved bookmarks.",
+      "saveFailed": "Could not save changes. Please try again."
+    }
   },
   "settings": {
     "title": "Settings",
@@ -293,7 +339,6 @@
       "creditsTitle": "Licenses & Attribution",
       "tanzilHeading": "Tanzil Project (CC BY 3.0)",
       "tanzilLinkLabel": "tanzil.net",
-      "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
       "translationNote": "Translations: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
       "audioCredits": "Adhan notification audio currently uses a temporary local placeholder tone pending the final Masjid Al-Falah IWKZ / CC0 recording.",

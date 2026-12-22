@@ -156,3 +156,16 @@ jest.mock('react-native-reanimated', () => {
     },
   };
 });
+
+jest.mock('expo-sqlite', () => ({
+  defaultDatabaseDirectory: '/mock/sqlite',
+  importDatabaseFromAssetAsync: jest.fn(async () => {}),
+  openDatabaseAsync: jest.fn(async () => ({
+    execAsync: jest.fn(async () => {}),
+    getAllAsync: jest.fn(async () => []),
+    getFirstAsync: jest.fn(async () => null),
+    runAsync: jest.fn(async () => ({ changes: 0, lastInsertRowId: 0 })),
+    closeAsync: jest.fn(async () => {}),
+  })),
+  deleteDatabaseAsync: jest.fn(async () => {}),
+}));

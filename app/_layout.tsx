@@ -56,6 +56,7 @@ export default function RootLayout() {
           screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.background } }}
         >
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="quran/[surahId]" />
           <Stack.Screen name="settings" />
         </Stack>
       </View>

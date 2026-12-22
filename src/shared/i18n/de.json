@@ -199,8 +199,54 @@
   "quran": {
     "title": "Koran",
     "subtitle": "114 Suren offline lesen mit ID-, EN- und DE-Übersetzung.",
-    "milestoneNote": "Offline-SQLite-Datenbank und Suche folgen in Meilenstein 4.",
-    "attributionShort": "Uthmani-Text: Tanzil Project (CC BY 3.0)"
+    "attributionShort": "Uthmani-Text: Tanzil Project (CC BY 3.0)",
+    "searchPlaceholder": "Sure oder Übersetzung suchen...",
+    "clearSearch": "Suche löschen",
+    "searchSurahSection": "Suren ({{count}})",
+    "searchAyahSection": "Verse ({{lang}}) · {{count}}",
+    "searchAyahSectionPaged": "Verse ({{lang}}) · {{loaded}} von {{total}}",
+    "loadMore": "Mehr laden",
+    "segments": {
+      "surahs": "Suren ({{count}})",
+      "bookmarks": "Lesezeichen ({{count}})"
+    },
+    "lastRead": {
+      "label": "Zuletzt gelesen",
+      "ayahRef": "{{surah}} · Vers {{ayah}}",
+      "continueCta": "Weiter"
+    },
+    "revelation": {
+      "Meccan": "Mekkanisch",
+      "Medinan": "Medinensisch"
+    },
+    "ayahCount": "{{count}} Verse",
+    "reader": {
+      "headerSub": "{{surahId}} · {{count}} Verse",
+      "optionsA11y": "Leseoptionen öffnen",
+      "optionsTitle": "Leseoptionen",
+      "arabicOnlyBadge": "Aa",
+      "markLastRead": "Merken",
+      "lastReadBadge": "Zuletzt",
+      "markLastReadA11y": "{{surah}} Vers {{ayah}} als zuletzt gelesen merken",
+      "bookmarkAddA11y": "Lesezeichen für {{surah}} Vers {{ayah}} setzen",
+      "bookmarkRemoveA11y": "Lesezeichen für {{surah}} Vers {{ayah}} entfernen",
+      "prevSurah": "← Vorherige",
+      "nextSurah": "Nächste →",
+      "invalidSurah": "Sure nicht gefunden."
+    },
+    "empty": {
+      "bookmarksTitle": "Noch keine Verse gespeichert",
+      "bookmarksDesc": "Tippe beim Lesen auf das Lesezeichen-Symbol, um einen Vers hier zu speichern.",
+      "searchTitle": "Keine Treffer für \"{{query}}\"",
+      "clearSearchAction": "Suche löschen"
+    },
+    "loading": "Offline-Koran wird geladen...",
+    "loadError": "Koran-Datenbank konnte nicht geöffnet werden.",
+    "errors": {
+      "searchFailed": "Suche fehlgeschlagen. Bitte erneut versuchen.",
+      "bookmarksLoadFailed": "Lesezeichen konnten nicht geladen werden.",
+      "saveFailed": "Änderung konnte nicht gespeichert werden."
+    }
   },
   "settings": {
     "title": "Einstellungen",
@@ -293,7 +339,6 @@
       "creditsTitle": "Lizenzen & Quellen",
       "tanzilHeading": "Tanzil Project (CC BY 3.0)",
       "tanzilLinkLabel": "tanzil.net",
-      "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
       "translationNote": "Übersetzungen: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
       "audioCredits": "Adhan-Audio nutzt vorerst einen lokalen Platzhalterton bis zur finalen Aufnahme von Masjid Al-Falah IWKZ / CC0.",

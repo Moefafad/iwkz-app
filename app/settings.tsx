@@ -18,6 +18,7 @@ import {
   syncPrayerNotifications,
   useNotificationStatusStore,
 } from '@/features/prayer/notifications/controller';
+import { TANZIL_COPYRIGHT_NOTICE } from '@/features/quran/tanzilLicense';
 import { useSettingsStore } from '@/features/settings/store';
 import type {
   AppLocale,
@@ -440,7 +441,9 @@ export default function SettingsScreen() {
         <Card style={{ gap: 8 }}>
           <Heading>{t('settings.about.creditsTitle')}</Heading>
           <AppText font="sansSemiBold">{t('settings.about.tanzilHeading')}</AppText>
-          <AppText color={muted}>{t('settings.about.tanzilCopyright')}</AppText>
+          <AppText testID="tanzil-copyright-notice" size={12} lineHeight={18} color={muted}>
+            {TANZIL_COPYRIGHT_NOTICE}
+          </AppText>
           <LinkRow label={t('settings.about.tanzilLinkLabel')} url="https://tanzil.net" />
           <AppText color={muted}>{t('settings.about.translationNote')}</AppText>
           <AppText color={muted}>{t('settings.about.fontCredits')}</AppText>

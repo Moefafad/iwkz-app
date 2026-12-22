@@ -1,0 +1,393 @@
+/**
+ * Real SQLite integration tests powered by Node's built-in `node:sqlite`.
+ * Validates the bundled `assets/db/quran_v1.db` asset, FTS5 queries, read-only enforcement,
+ * WAL-backed `user.db`, and safe `quran_v1.db -> quran_v2.db` upgrades.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+import {
+  EXPECTED_AYAH_COUNT,
+  EXPECTED_SURAH_COUNT,
+  QuranDatabaseManager,
+  type KeyValueStore,
+  type SqlBindValue,
+  type SqlDatabase,
+  type SqliteDriver,
+} from '@/lib/db';
+
+import {
+  TANZIL_BISMILLAH_SHADDAH,
+  TANZIL_BISMILLAH_STANDARD,
+} from '../bismillah';
+import {
+  getAllSurahs,
+  getAyahsByKeys,
+  getAyahsBySurah,
+  getSurahById,
+  normalizeSurahSearchText,
+  searchAyahsFts,
+  searchAyahsFtsPage,
+  searchSurahsLocal,
+} from '../quranRepository';
+import {
+  getBookmarks,
+  getReadingProgress,
+  setReadingProgress,
+  toggleBookmark,
+} from '../userQuranRepository';
+
+const QURAN_DB_PATH = path.resolve(process.cwd(), 'assets/db/quran_v1.db');
+const MAX_SIZE_BYTES = 14 * 1024 * 1024;
+
+function wrapNodeDatabase(raw: DatabaseSync): SqlDatabase {
+  return {
+    async execAsync(source: string) {
+      raw.exec(source);
+    },
+    async getAllAsync<T>(source: string, params?: SqlBindValue[]) {
+      const stmt = raw.prepare(source);
+      const rows = params && params.length > 0 ? stmt.all(...params) : stmt.all();
+      return rows as T[];
+    },
+    async getFirstAsync<T>(source: string, params?: SqlBindValue[]) {
+      const stmt = raw.prepare(source);
+      const row = params && params.length > 0 ? stmt.get(...params) : stmt.get();
+      return (row as T | undefined) ?? null;
+    },
+    async runAsync(source: string, params?: SqlBindValue[]) {
+      const stmt = raw.prepare(source);
+      const result = params && params.length > 0 ? stmt.run(...params) : stmt.run();
+      return {
+        changes: Number(result.changes),
+        lastInsertRowId: Number(result.lastInsertRowid),
+      };
+    },
+    async closeAsync() {
+      raw.close();
+    },
+  };
+}
+
+function createFileSystemDriver(assetPaths: Record<number, string>): SqliteDriver {
+  return {
+    async importDatabaseFromAssetAsync(databaseName, assetSource, directory) {
+      if (!directory) throw new Error('directory required in test driver');
+      fs.mkdirSync(directory, { recursive: true });
+      const target = path.join(directory, databaseName);
+      if (assetSource.forceOverwrite || !fs.existsSync(target)) {
+        const src = assetPaths[assetSource.assetId];
+        if (!src) throw new Error(`Unknown assetId: ${assetSource.assetId}`);
+        fs.copyFileSync(src, target);
+      }
+    },
+    async openDatabaseAsync(databaseName, directory) {
+      if (!directory) throw new Error('directory required in test driver');
+      fs.mkdirSync(directory, { recursive: true });
+      const db = new DatabaseSync(path.join(directory, databaseName));
+      return wrapNodeDatabase(db);
+    },
+    async deleteDatabaseAsync(databaseName, directory) {
+      if (!directory) throw new Error('directory required in test driver');
+      const target = path.join(directory, databaseName);
+      if (fs.existsSync(target)) {
+        fs.unlinkSync(target);
+      }
+    },
+  };
+}
+
+function createMemoryStore(): KeyValueStore {
+  const data = new Map<string, string>();
+  return {
+    getString: (key) => data.get(key),
+    set: (key, value) => {
+      data.set(key, value);
+    },
+  };
+}
+
+describe('quran_v1.db integrity & FTS5 queries', () => {
+  let db: SqlDatabase;
+
+  beforeAll(async () => {
+    const raw = new DatabaseSync(QURAN_DB_PATH);
+    db = wrapNodeDatabase(raw);
+    await db.execAsync('PRAGMA query_only = ON;');
+  });
+
+  afterAll(async () => {
+    await db.closeAsync();
+  });
+
+  it('meets size, journal_mode=DELETE, integrity_check, and query_only requirements', async () => {
+    const sizeBytes = fs.statSync(QURAN_DB_PATH).size;
+    expect(sizeBytes).toBeLessThanOrEqual(MAX_SIZE_BYTES);
+
+    const journal = await db.getFirstAsync<{ journal_mode: string }>('PRAGMA journal_mode');
+    expect(journal?.journal_mode.toLowerCase()).toBe('delete');
+
+    const integrity = await db.getFirstAsync<{ integrity_check: string }>('PRAGMA integrity_check');
+    expect(integrity?.integrity_check.toLowerCase()).toBe('ok');
+
+    await expect(
+      db.runAsync("INSERT INTO meta (key, value) VALUES ('x', 'y')"),
+    ).rejects.toThrow(/readonly/i);
+  });
+
+  it('contains 114 surahs, 6236 ayahs, and 112 standalone Bismillah banners', async () => {
+    const surahs = await getAllSurahs(db);
+    expect(surahs).toHaveLength(EXPECTED_SURAH_COUNT);
+
+    const ayahCount = await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM ayahs');
+    expect(ayahCount?.c).toBe(EXPECTED_AYAH_COUNT);
+
+    const bismillahCount = surahs.filter((s) => s.hasStandaloneBismillah).length;
+    expect(bismillahCount).toBe(112);
+
+    // Transliteration normalization and curated Indonesian aliases
+    expect(normalizeSurahSearchText('Al-Fatihah')).toBe(normalizeSurahSearchText('Al-Faatiha'));
+    expect(searchSurahsLocal(surahs, 'Al-Fatihah').map((s) => s.id)).toContain(1);
+    expect(searchSurahsLocal(surahs, 'Al-Kahfi').map((s) => s.id)).toContain(18);
+    expect(searchSurahsLocal(surahs, 'At-Taubah').map((s) => s.id)).toContain(9);
+    expect(searchSurahsLocal(surahs, 'Al-Kautsar').map((s) => s.id)).toContain(108);
+    expect(searchSurahsLocal(surahs, 'Al-Mukminun').map((s) => s.id)).toContain(23);
+    expect(searchSurahsLocal(surahs, 'Yasin').map((s) => s.id)).toContain(36);
+    expect(searchSurahsLocal(surahs, '36').map((s) => s.id)).toContain(36);
+    expect(searchSurahsLocal(surahs, 'الفاتحة').map((s) => s.id)).toContain(1);
+  });
+
+  it('verifies Bismillah anti-duplication on Surahs 1, 2, 9, 27:30, 95, 97 and Al-Baqarah 2:282', async () => {
+    const s1 = await getSurahById(1, db);
+    const a1 = await getAyahsBySurah(1, db);
+    expect(s1?.hasStandaloneBismillah).toBe(false);
+    expect(a1).toHaveLength(7);
+    expect(a1[0]?.textUthmani).toBe(TANZIL_BISMILLAH_STANDARD);
+
+    const s2 = await getSurahById(2, db);
+    const a2 = await getAyahsBySurah(2, db);
+    expect(s2?.hasStandaloneBismillah).toBe(true);
+    expect(s2?.bismillahText).toBe(TANZIL_BISMILLAH_STANDARD);
+    expect(a2[0]?.textUthmani).toBe('\u0627\u0644\u0653\u0645\u0653');
+    const a282 = a2.find((a) => a.ayahNumber === 282);
+    expect(a282).toBeDefined();
+    expect(a282!.textUthmani.length).toBeGreaterThan(500);
+
+    const s9 = await getSurahById(9, db);
+    const a9 = await getAyahsBySurah(9, db);
+    expect(s9?.hasStandaloneBismillah).toBe(false);
+    expect(s9?.bismillahText).toBeNull();
+    expect(a9[0]?.textUthmani.startsWith('\u0628\u064e\u0631\u064e\u0627\u0653\u0621\u064e\u0629\u064c')).toBe(true);
+
+    const a27 = await getAyahsBySurah(27, db);
+    const a27_30 = a27.find((a) => a.ayahNumber === 30);
+    expect(a27_30?.textUthmani).toContain(TANZIL_BISMILLAH_STANDARD);
+    expect(a27_30?.bismillahPrefixLen).toBe(0);
+
+    const s95 = await getSurahById(95, db);
+    const a95 = await getAyahsBySurah(95, db);
+    expect(s95?.hasStandaloneBismillah).toBe(true);
+    expect(s95?.bismillahText).toBe(TANZIL_BISMILLAH_SHADDAH);
+    expect(a95[0]?.textUthmani).toBe(
+      '\u0648\u064e\u0671\u0644\u062a\u0651\u0650\u064a\u0646\u0650 \u0648\u064e\u0671\u0644\u0632\u0651\u064e\u064a\u0652\u062a\u064f\u0648\u0646\u0650',
+    );
+
+    const s97 = await getSurahById(97, db);
+    const a97 = await getAyahsBySurah(97, db);
+    expect(s97?.hasStandaloneBismillah).toBe(true);
+    expect(s97?.bismillahText).toBe(TANZIL_BISMILLAH_SHADDAH);
+    expect(a97[0]?.textUthmani).toBe(
+      '\u0625\u0650\u0646\u0651\u064e\u0627\u0653 \u0623\u064e\u0646\u0632\u064e\u0644\u0652\u0646\u064e\u0670\u0647\u064f \u0641\u0650\u0649 \u0644\u064e\u064a\u0652\u0644\u064e\u0629\u0650 \u0671\u0644\u0652\u0642\u064e\u062f\u0652\u0631\u0650',
+    );
+  });
+
+  it('batches bookmark key lookups cleanly', async () => {
+    const rows = await getAyahsByKeys(
+      [
+        { surahId: 2, ayahNumber: 255 },
+        { surahId: 18, ayahNumber: 10 },
+      ],
+      db,
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => `${r.surahId}:${r.ayahNumber}`).sort()).toEqual(['18:10', '2:255']);
+  });
+
+  it('searches sabar, patience, Geduld and handles special FTS5 characters within 200 ms', async () => {
+    const t0 = performance.now();
+    const sabar = await searchAyahsFts('sabar', 'id', 200, db);
+    const sabarMs = performance.now() - t0;
+    expect(sabar.length).toBeGreaterThan(0);
+    expect(sabarMs).toBeLessThanOrEqual(200);
+    expect(sabar.every((h) => h.language === 'id')).toBe(true);
+
+    const tEn = performance.now();
+    const patience = await searchAyahsFts('patience', 'en', 200, db);
+    const patienceMs = performance.now() - tEn;
+    expect(patience).toHaveLength(18);
+    expect(patienceMs).toBeLessThanOrEqual(200);
+    expect(patience.every((h) => h.language === 'en')).toBe(true);
+
+    const tDe = performance.now();
+    const geduld = await searchAyahsFts('Geduld', 'de', 200, db);
+    const geduldMs = performance.now() - tDe;
+    expect(geduld).toHaveLength(14);
+    expect(geduldMs).toBeLessThanOrEqual(200);
+    expect(geduld.every((h) => h.language === 'de')).toBe(true);
+
+    // Diacritic folding and NFC/NFD equivalence: "Gute", "Güte", and decomposed "Gu\u0308te"
+    const gute = await searchAyahsFts('Gute', 'de', 200, db);
+    const guteUmlautNfc = await searchAyahsFts('G\u00fcte', 'de', 200, db);
+    const guteUmlautNfd = await searchAyahsFts('Gu\u0308te', 'de', 200, db);
+    expect(gute.some((h) => /g[uü]te/i.test(h.matchedTranslation))).toBe(true);
+    expect(guteUmlautNfd.map((h) => h.id)).toEqual(guteUmlautNfc.map((h) => h.id));
+
+    // Deterministic pagination for high-frequency queries
+    const page1 = await searchAyahsFtsPage('Allah', 'en', { limit: 50, offset: 0 }, db);
+    const page2 = await searchAyahsFtsPage('Allah', 'en', { limit: 50, offset: 50 }, db);
+    expect(page1.totalCount).toBeGreaterThan(1000);
+    expect(page1.hits).toHaveLength(50);
+    expect(page1.hasMore).toBe(true);
+    expect(page2.hits).toHaveLength(50);
+    expect(page2.totalCount).toBe(page1.totalCount);
+    const page1Ids = new Set(page1.hits.map((h) => h.id));
+    expect(page2.hits.every((h) => !page1Ids.has(h.id))).toBe(true);
+
+    // Column scoping: English-only term must not match Indonesian column
+    const crossLang = await searchAyahsFts('patience', 'id', 50, db);
+    expect(crossLang).toHaveLength(0);
+
+    // Malformed / special-char queries must never throw
+    for (const edge of ['sabar (test', 'OR -', 'NOT AND NEAR', '--- (( )) *** :::', '"quoted"*']) {
+      const hits = await searchAyahsFts(edge, 'id', 20, db);
+      expect(Array.isArray(hits)).toBe(true);
+    }
+  });
+});
+
+describe('dual SQLite lifecycle & safe upgrade quran_v1 -> quran_v2', () => {
+  let tmpDir: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'iwkz-quran-upgrade-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('preserves WAL user.db bookmarks & reading_progress across upgrade and removes old v1 DB', async () => {
+    const v2SourcePath = path.join(tmpDir, 'source_v2.db');
+    fs.copyFileSync(QURAN_DB_PATH, v2SourcePath);
+    const v2Raw = new DatabaseSync(v2SourcePath);
+    v2Raw.prepare("UPDATE meta SET value = '2' WHERE key = 'schema_version'").run();
+    v2Raw.close();
+
+    const driver = createFileSystemDriver({
+      1: QURAN_DB_PATH,
+      2: v2SourcePath,
+    });
+    const storage = createMemoryStore();
+
+    const managerV1 = new QuranDatabaseManager({
+      driver,
+      storage,
+      getAssetId: () => 1,
+      schemaVersion: 1,
+      directory: tmpDir,
+    });
+
+    const qDbV1 = await managerV1.getQuranDatabase();
+    expect(fs.existsSync(path.join(tmpDir, 'quran_v1.db'))).toBe(true);
+    await expect(qDbV1.runAsync("UPDATE meta SET value = 'hack'")).rejects.toThrow(/readonly/i);
+
+    const userDb = await managerV1.getUserDatabase();
+    const journal = await userDb.getFirstAsync<{ journal_mode: string }>('PRAGMA journal_mode');
+    expect(journal?.journal_mode.toLowerCase()).toBe('wal');
+
+    await toggleBookmark(2, 255, 1000, userDb);
+    await toggleBookmark(18, 10, 2000, userDb);
+    await setReadingProgress(2, 282, 3000, userDb);
+
+    // Concurrent bookmark toggles must serialize cleanly without UNIQUE constraint errors.
+    const [firstToggle, secondToggle] = await Promise.all([
+      toggleBookmark(3, 1, 4000, userDb),
+      toggleBookmark(3, 1, 4001, userDb),
+    ]);
+    expect(firstToggle.bookmarked).toBe(true);
+    expect(secondToggle.bookmarked).toBe(false);
+    await managerV1.closeAll();
+
+    // Upgrade to schemaVersion 2
+    const managerV2 = new QuranDatabaseManager({
+      driver,
+      storage,
+      getAssetId: () => 2,
+      schemaVersion: 2,
+      directory: tmpDir,
+    });
+
+    const qDbV2 = await managerV2.getQuranDatabase();
+    const metaVer = await qDbV2.getFirstAsync<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'schema_version'",
+    );
+    expect(metaVer?.value).toBe('2');
+    expect(fs.existsSync(path.join(tmpDir, 'quran_v2.db'))).toBe(true);
+    expect(fs.existsSync(path.join(tmpDir, 'quran_v1.db'))).toBe(false);
+
+    const userDbAfter = await managerV2.getUserDatabase();
+    const bookmarks = await getBookmarks(userDbAfter);
+    expect(bookmarks.map((b) => `${b.surahId}:${b.ayahNumber}`)).toEqual(['18:10', '2:255']);
+    const progress = await getReadingProgress(userDbAfter);
+    expect(progress).toEqual({ surahId: 2, ayahNumber: 282, updatedAt: 3000 });
+
+    await managerV2.closeAll();
+  });
+
+  it('keeps quran_v1.db intact on failed upgrade and recovers on retry with the same manager', async () => {
+    const v2Path = path.join(tmpDir, 'candidate_v2.db');
+    fs.copyFileSync(QURAN_DB_PATH, v2Path);
+
+    const driver = createFileSystemDriver({
+      1: QURAN_DB_PATH,
+      2: v2Path,
+    });
+    const storage = createMemoryStore();
+
+    const managerV1 = new QuranDatabaseManager({
+      driver,
+      storage,
+      getAssetId: () => 1,
+      schemaVersion: 1,
+      directory: tmpDir,
+    });
+    await managerV1.getQuranDatabase();
+    await managerV1.closeAll();
+
+    const managerV2 = new QuranDatabaseManager({
+      driver,
+      storage,
+      getAssetId: () => 2,
+      schemaVersion: 2,
+      directory: tmpDir,
+    });
+
+    await expect(managerV2.getQuranDatabase()).rejects.toThrow(/schema_version/i);
+    expect(fs.existsSync(path.join(tmpDir, 'quran_v1.db'))).toBe(true);
+
+    // Replace invalid candidate asset with a valid schema_version=2 DB and retry the same manager.
+    const fixRaw = new DatabaseSync(v2Path);
+    fixRaw.prepare("UPDATE meta SET value = '2' WHERE key = 'schema_version'").run();
+    fixRaw.close();
+
+    const recovered = await managerV2.getQuranDatabase();
+    const row = await recovered.getFirstAsync<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'schema_version'",
+    );
+    expect(row?.value).toBe('2');
+    expect(fs.existsSync(path.join(tmpDir, 'quran_v1.db'))).toBe(false);
+    await managerV2.closeAll();
+  });
+});

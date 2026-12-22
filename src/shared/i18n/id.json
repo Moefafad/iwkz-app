@@ -199,8 +199,54 @@
   "quran": {
     "title": "Al-Qur'an",
     "subtitle": "Baca offline 114 surah dengan terjemahan ID, EN, dan DE.",
-    "milestoneNote": "Basis data SQLite offline dan pencarian cepat akan hadir pada Milestone 4.",
-    "attributionShort": "Teks Utsmani: Tanzil Project (CC BY 3.0)"
+    "attributionShort": "Teks Utsmani: Tanzil Project (CC BY 3.0)",
+    "searchPlaceholder": "Cari surah atau kata terjemahan...",
+    "clearSearch": "Hapus pencarian",
+    "searchSurahSection": "Surah ({{count}})",
+    "searchAyahSection": "Ayat ({{lang}}) · {{count}}",
+    "searchAyahSectionPaged": "Ayat ({{lang}}) · {{loaded}} dari {{total}}",
+    "loadMore": "Muat Lebih Banyak",
+    "segments": {
+      "surahs": "Surah ({{count}})",
+      "bookmarks": "Bookmark ({{count}})"
+    },
+    "lastRead": {
+      "label": "Terakhir Dibaca",
+      "ayahRef": "{{surah}} · Ayat {{ayah}}",
+      "continueCta": "Lanjutkan"
+    },
+    "revelation": {
+      "Meccan": "Makkiyah",
+      "Medinan": "Madaniyah"
+    },
+    "ayahCount": "{{count}} ayat",
+    "reader": {
+      "headerSub": "{{surahId}} · {{count}} ayat",
+      "optionsA11y": "Buka opsi baca Al-Qur'an",
+      "optionsTitle": "Opsi Baca",
+      "arabicOnlyBadge": "Aa",
+      "markLastRead": "Tandai",
+      "lastReadBadge": "Terakhir dibaca",
+      "markLastReadA11y": "Tandai {{surah}} ayat {{ayah}} sebagai terakhir dibaca",
+      "bookmarkAddA11y": "Simpan bookmark {{surah}} ayat {{ayah}}",
+      "bookmarkRemoveA11y": "Hapus bookmark {{surah}} ayat {{ayah}}",
+      "prevSurah": "← Sebelumnya",
+      "nextSurah": "Berikutnya →",
+      "invalidSurah": "Surah tidak ditemukan."
+    },
+    "empty": {
+      "bookmarksTitle": "Belum ada ayat disimpan",
+      "bookmarksDesc": "Ketuk ikon bookmark pada ayat saat membaca untuk menyimpannya di sini.",
+      "searchTitle": "Tidak ada hasil untuk \"{{query}}\"",
+      "clearSearchAction": "Hapus Pencarian"
+    },
+    "loading": "Memuat Al-Qur'an offline...",
+    "loadError": "Gagal membuka basis data Al-Qur'an.",
+    "errors": {
+      "searchFailed": "Pencarian gagal dijalankan. Coba lagi.",
+      "bookmarksLoadFailed": "Gagal memuat daftar bookmark.",
+      "saveFailed": "Gagal menyimpan perubahan. Coba lagi."
+    }
   },
   "settings": {
     "title": "Pengaturan",
@@ -293,7 +339,6 @@
       "creditsTitle": "Lisensi & Atribusi",
       "tanzilHeading": "Tanzil Project (CC BY 3.0)",
       "tanzilLinkLabel": "tanzil.net",
-      "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
       "translationNote": "Terjemahan: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
       "audioCredits": "Audio notifikasi adzan sementara menggunakan nada lokal placeholder hingga rekaman final Masjid Al-Falah IWKZ / CC0 tersedia.",

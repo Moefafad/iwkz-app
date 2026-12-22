@@ -6,6 +6,7 @@
     "@expo-google-fonts/lexend": "^0.4.1",
     "@expo-google-fonts/scheherazade-new": "^0.4.3",
     "@expo-google-fonts/source-sans-3": "^0.4.2",
+    "@shopify/flash-list": "~2.3.2",
     "adhan": "^4.4.6",
     "expo": "~58.1.4",
     "expo-background-task": "~58.0.15",
@@ -18,6 +19,7 @@
     "expo-network": "~58.0.6",
     "expo-router": "~58.1.1",
     "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "expo-task-manager": "~58.0.16",
@@ -62,7 +64,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "jest",
-    "build:prayer-data": "tsx scripts/build-iwkz-prayer-json.ts --bootstrap"
+    "build:prayer-data": "tsx scripts/build-iwkz-prayer-json.ts --bootstrap",
+    "build:quran-db": "tsx scripts/build-quran-db.ts"
   },
   "private": true
 }

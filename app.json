@@ -84,7 +84,13 @@
           }
         }
       ],
-      "./plugins/with-adhan-sound.ts"
+      "./plugins/with-adhan-sound.ts",
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
