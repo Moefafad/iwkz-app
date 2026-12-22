@@ -212,7 +212,7 @@ describe('QuranScreen', () => {
     await view.unmount();
     useQuranStore.getState().reset();
     jest.mocked(getBookmarks).mockResolvedValue([
-      { surahId: 2, ayahNumber: 255, createdAt: 5000 },
+      { surahId: 2, ayahNumber: 255, createdAt: 5000, note: null },
     ]);
     jest.mocked(getAyahsByKeys).mockRejectedValueOnce(new Error('db boom'));
 
@@ -237,7 +237,7 @@ describe('QuranScreen', () => {
     await view.unmount();
     useQuranStore.getState().reset();
     jest.mocked(getBookmarks).mockResolvedValue([
-      { surahId: 2, ayahNumber: 255, createdAt: 5000 },
+      { surahId: 2, ayahNumber: 255, createdAt: 5000, note: null },
     ]);
     jest.mocked(getAyahsByKeys).mockResolvedValue([SAMPLE_AYAH]);
     jest.mocked(toggleBookmarkRepo).mockResolvedValue({ bookmarked: false, bookmarks: [] });

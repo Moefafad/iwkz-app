@@ -1,3 +1,5 @@
+import type { QuranDailyPageGoal } from '@/features/settings/types';
+
 export type RevelationType = 'Meccan' | 'Medinan';
 
 export type QuranTranslationLang = 'id' | 'en' | 'de';
@@ -53,10 +55,55 @@ export interface BookmarkRecord {
   surahId: number;
   ayahNumber: number;
   createdAt: number;
+  note: string | null;
 }
 
 export interface ReadingProgressRecord {
   surahId: number;
   ayahNumber: number;
   updatedAt: number;
+}
+
+export type TopicCategory = 'prophets' | 'rulings' | 'character' | 'dua' | 'faith';
+
+export type TopicReviewStatus = 'ai-draft' | 'verified';
+
+export interface QuranTopic {
+  id: string;
+  category: TopicCategory;
+  reviewStatus: TopicReviewStatus;
+  featured: boolean;
+  titleId: string;
+  titleEn: string;
+  titleDe: string;
+  keywordsId: string[];
+  keywordsEn: string[];
+  keywordsDe: string[];
+  sortOrder: number;
+}
+
+export interface TopicAyahRecord {
+  topicId: string;
+  surahId: number;
+  ayahNumber: number;
+  sortOrder: number;
+}
+
+export interface QuranReadingLogRecord {
+  dateKey: string;
+  pageNumber: number;
+  loggedAt: number;
+}
+
+export interface QuranDailyGoalRecord {
+  dateKey: string;
+  pageGoal: QuranDailyPageGoal;
+  updatedAt: number;
+}
+
+export interface QuranStreakPauseRecord {
+  id: number;
+  startDate: string;
+  endDate: string | null;
+  createdAt: number;
 }

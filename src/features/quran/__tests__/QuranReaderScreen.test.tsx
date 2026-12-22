@@ -312,7 +312,7 @@ describe('QuranReaderScreen', () => {
     mockParams = { surahId: '2' };
     jest.mocked(toggleBookmarkRepo).mockResolvedValue({
       bookmarked: true,
-      bookmarks: [{ surahId: 2, ayahNumber: 1, createdAt: 100 }],
+      bookmarks: [{ surahId: 2, ayahNumber: 1, createdAt: 100, note: null }],
     });
     jest.mocked(setReadingProgress).mockResolvedValue({
       surahId: 2,

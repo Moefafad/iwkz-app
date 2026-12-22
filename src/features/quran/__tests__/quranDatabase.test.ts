@@ -14,6 +14,7 @@ import {
   EXPECTED_AYAH_COUNT,
   EXPECTED_SURAH_COUNT,
   QuranDatabaseManager,
+  USER_DB_SCHEMA_VERSION,
   type KeyValueStore,
   type SqlBindValue,
   type SqlDatabase,
@@ -37,8 +38,16 @@ import {
 import {
   getBookmarks,
   getReadingProgress,
+  getStreakPauses,
+  logReadingPage,
+  removeBookmark,
+  removeReadingPage,
+  setDailyGoalSnapshot,
   setReadingProgress,
+  setStreakPauseState,
   toggleBookmark,
+  updateBookmarkNote,
+  upsertBookmark,
 } from '../userQuranRepository';
 
 const QURAN_DB_PATH = path.resolve(process.cwd(), 'assets/db/quran_v2.db');
@@ -223,6 +232,33 @@ describe('quran_v2.db integrity & FTS5 queries', () => {
     expect(a97[0]?.textUthmani).toBe(
       '\u0625\u0650\u0646\u0651\u064e\u0627\u0653 \u0623\u064e\u0646\u0632\u064e\u0644\u0652\u0646\u064e\u0670\u0647\u064f \u0641\u0650\u0649 \u0644\u064e\u064a\u0652\u0644\u064e\u0629\u0650 \u0671\u0644\u0652\u0642\u064e\u062f\u0652\u0631\u0650',
     );
+  });
+
+  it('contains schema-2 topics, keyword arrays, page index and metadata', async () => {
+    const topics = await db.getAllAsync<{ keywords_id: string; keywords_en: string; keywords_de: string }>(
+      'SELECT keywords_id, keywords_en, keywords_de FROM topics',
+    );
+    expect(topics.length).toBeGreaterThanOrEqual(60);
+    expect(topics.length).toBeLessThanOrEqual(80);
+    for (const topic of topics) {
+      for (const rawKeywords of [topic.keywords_id, topic.keywords_en, topic.keywords_de]) {
+        const keywords: unknown = JSON.parse(rawKeywords);
+        expect(Array.isArray(keywords)).toBe(true);
+        expect(keywords).not.toHaveLength(0);
+        expect(Array.isArray(keywords) && keywords.every((keyword) => typeof keyword === 'string')).toBe(true);
+      }
+    }
+
+    const links = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM topic_ayahs');
+    expect(links?.count).toBeGreaterThan(0);
+    await expect(db.getFirstAsync(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_ayahs_page'",
+    )).resolves.toEqual({ name: 'idx_ayahs_page' });
+
+    const metadata = await db.getAllAsync<{ key: string }>(
+      "SELECT key FROM meta WHERE key IN ('topics_version', 'topics_count', 'topics_sha256') ORDER BY key",
+    );
+    expect(metadata.map(({ key }) => key)).toEqual(['topics_count', 'topics_sha256', 'topics_version']);
   });
 
   it('batches bookmark key lookups cleanly', async () => {
@@ -416,5 +452,120 @@ describe('dual SQLite lifecycle & safe upgrade quran_v1 -> quran_v2', () => {
     expect(row?.value).toBe('2');
     expect(fs.existsSync(path.join(tmpDir, 'quran_v1.db'))).toBe(false);
     await managerV2.closeAll();
+  });
+});
+
+describe('user.db migration and tracker repository', () => {
+  let tmpDir: string;
+  let manager: QuranDatabaseManager;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'iwkz-quran-user-'));
+    manager = new QuranDatabaseManager({
+      driver: createFileSystemDriver({}),
+      storage: createMemoryStore(),
+      getAssetId: () => 1,
+      directory: tmpDir,
+    });
+  });
+
+  afterEach(async () => {
+    await manager.closeAll();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('migrates v1 user.db (user_version=0) to v2 idempotently without losing bookmarks or reading_progress', async () => {
+    const legacy = new DatabaseSync(path.join(tmpDir, 'user.db'));
+    try {
+      legacy.exec(`
+        CREATE TABLE bookmarks (
+          surah_id INTEGER NOT NULL,
+          ayah_number INTEGER NOT NULL,
+          created_at INTEGER NOT NULL,
+          PRIMARY KEY (surah_id, ayah_number)
+        );
+        CREATE TABLE reading_progress (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          surah_id INTEGER NOT NULL,
+          ayah_number INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+        INSERT INTO bookmarks VALUES (2, 255, 1000), (18, 10, 2000);
+        INSERT INTO reading_progress VALUES (1, 2, 282, 3000);
+      `);
+      expect(legacy.prepare('PRAGMA user_version').get()).toEqual({ user_version: 0 });
+    } finally {
+      legacy.close();
+    }
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const db = await manager.getUserDatabase();
+      await expect(db.getFirstAsync('PRAGMA user_version')).resolves.toEqual({ user_version: 2 });
+      expect(USER_DB_SCHEMA_VERSION).toBe(2);
+      await expect(db.getFirstAsync('PRAGMA journal_mode')).resolves.toEqual({ journal_mode: 'wal' });
+      await expect(getBookmarks(db)).resolves.toEqual([
+        { surahId: 18, ayahNumber: 10, createdAt: 2000, note: null },
+        { surahId: 2, ayahNumber: 255, createdAt: 1000, note: null },
+      ]);
+      await expect(getReadingProgress(db)).resolves.toEqual({
+        surahId: 2, ayahNumber: 282, updatedAt: 3000,
+      });
+      await manager.closeAll();
+    }
+  });
+
+  it('enforces 140-char bookmark note limit, page 1..604 check, goal check, and open-pause lifecycle', async () => {
+    const db = await manager.getUserDatabase();
+    const note = 'x'.repeat(140);
+    await expect(upsertBookmark(2, 255, `  ${note}  `, 1000, db)).resolves.toEqual([
+      { surahId: 2, ayahNumber: 255, createdAt: 1000, note },
+    ]);
+    await expect(upsertBookmark(2, 255, `${note}x`, 2000, db)).rejects.toThrow(RangeError);
+    await expect(upsertBookmark(2, 255, undefined, 2000, db)).resolves.toEqual([
+      { surahId: 2, ayahNumber: 255, createdAt: 1000, note },
+    ]);
+    await expect(updateBookmarkNote(2, 255, '  ', db)).resolves.toEqual([
+      { surahId: 2, ayahNumber: 255, createdAt: 1000, note: null },
+    ]);
+    await expect(removeBookmark(2, 255, db)).resolves.toEqual([]);
+
+    const today = '2026-12-22';
+    const yesterday = '2026-12-21';
+    for (const invalidPage of [0, 605]) {
+      await expect(logReadingPage(today, invalidPage, 2, 1000, db)).rejects.toThrow(RangeError);
+      await expect(db.runAsync('INSERT INTO quran_reading_logs VALUES (?, ?, 1000)', [today, invalidPage]))
+        .rejects.toThrow(/CHECK constraint failed/);
+    }
+    await expect(db.runAsync('INSERT INTO quran_daily_goals VALUES (?, 3, 1000)', [today]))
+      .rejects.toThrow(/CHECK constraint failed/);
+
+    const firstLog = await logReadingPage(today, 1, 2, 1000, db);
+    expect(firstLog).toEqual({
+      logs: [{ dateKey: today, pageNumber: 1, loggedAt: 1000 }],
+      goals: [{ dateKey: today, pageGoal: 2, updatedAt: 1000 }],
+    });
+    await expect(logReadingPage(today, 1, 4, 2000, db)).resolves.toEqual(firstLog);
+    await expect(logReadingPage(today, 604, 4, 2000, db)).resolves.toEqual({
+      logs: [...firstLog.logs, { dateKey: today, pageNumber: 604, loggedAt: 2000 }],
+      goals: firstLog.goals,
+    });
+    await expect(setDailyGoalSnapshot(today, 4, 3000, db)).resolves.toEqual([
+      { dateKey: today, pageGoal: 4, updatedAt: 3000 },
+    ]);
+    await expect(removeReadingPage(today, 604, db)).resolves.toEqual(firstLog.logs);
+
+    const open = await setStreakPauseState(true, today, yesterday, 1000, db);
+    expect(open).toEqual([{ id: expect.any(Number), startDate: today, endDate: null, createdAt: 1000 }]);
+    await expect(setStreakPauseState(true, today, yesterday, 2000, db)).resolves.toEqual(open);
+    await expect(setStreakPauseState(false, today, yesterday, 3000, db)).resolves.toEqual([]);
+
+    await setStreakPauseState(true, '2026-12-18', '2026-12-17', 4000, db);
+    const closed = await setStreakPauseState(false, today, yesterday, 5000, db);
+    expect(closed).toEqual([
+      { id: expect.any(Number), startDate: '2026-12-18', endDate: yesterday, createdAt: 4000 },
+    ]);
+    await setStreakPauseState(true, '2026-12-23', today, 6000, db);
+    await expect(setStreakPauseState(false, today, yesterday, 7000, db)).resolves.toEqual(closed);
+    await expect(getStreakPauses(db)).resolves.toEqual(closed);
   });
 });

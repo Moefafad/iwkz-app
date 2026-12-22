@@ -5,6 +5,7 @@ import { settingsStorage } from './storage';
 
 export const QURAN_DB_SCHEMA_VERSION = 2;
 export const QURAN_DB_FILENAME = `quran_v${QURAN_DB_SCHEMA_VERSION}.db`;
+export const USER_DB_SCHEMA_VERSION = 2;
 export const USER_DB_FILENAME = 'user.db';
 export const EXPECTED_SURAH_COUNT = 114;
 export const EXPECTED_AYAH_COUNT = 6236;
@@ -269,6 +270,45 @@ export class QuranDatabaseManager {
           updated_at INTEGER NOT NULL
         );
       `);
+      await db.execAsync('BEGIN IMMEDIATE;');
+      try {
+        const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+        if ((version?.user_version ?? 0) < USER_DB_SCHEMA_VERSION) {
+          const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(bookmarks)');
+          if (!columns.some(({ name }) => name === 'note')) {
+            await db.execAsync('ALTER TABLE bookmarks ADD COLUMN note TEXT;');
+          }
+
+          await db.execAsync(`
+            CREATE TABLE IF NOT EXISTS quran_reading_logs (
+              date_key TEXT NOT NULL,
+              page_number INTEGER NOT NULL CHECK (page_number BETWEEN 1 AND 604),
+              logged_at INTEGER NOT NULL,
+              PRIMARY KEY (date_key, page_number)
+            );
+            CREATE INDEX IF NOT EXISTS idx_quran_reading_logs_date ON quran_reading_logs (date_key);
+
+            CREATE TABLE IF NOT EXISTS quran_daily_goals (
+              date_key TEXT PRIMARY KEY,
+              page_goal INTEGER NOT NULL CHECK (page_goal IN (1, 2, 4, 10, 20)),
+              updated_at INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS quran_streak_pauses (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              start_date TEXT NOT NULL,
+              end_date TEXT NULL,
+              created_at INTEGER NOT NULL
+            );
+
+            PRAGMA user_version = ${USER_DB_SCHEMA_VERSION};
+          `);
+        }
+        await db.execAsync('COMMIT;');
+      } catch (error) {
+        await db.execAsync('ROLLBACK;');
+        throw error;
+      }
       this.userDb = db;
       return db;
     } catch (err) {
