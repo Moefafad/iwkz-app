@@ -378,6 +378,51 @@ describe('QuranReaderScreen', () => {
     expect(view.queryByTestId('ayah-bookmarked-2-1')).toBeNull();
   });
 
+  it('gives the note field a boundary with non-text contrast', async () => {
+    mockParams = { surahId: '2' };
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('ayah-actions-2-1')).toBeTruthy());
+
+    await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
+    const style = StyleSheet.flatten(view.getByTestId('action-bookmark-note-input').props.style);
+    expect(style.borderColor).toBe(LIGHT_TOKENS.iconMuted);
+  });
+
+  it.each(['resolves', 'rejects'] as const)(
+    'keeps a newer sheet and its draft when an earlier write %s late',
+    async (outcome) => {
+      mockParams = { surahId: '2' };
+      let settle!: () => void;
+      jest.mocked(upsertBookmark).mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = () => (outcome === 'resolves' ? resolve([]) : reject(new Error('write failed')));
+          }),
+      );
+      const view = await render(<QuranReaderScreen />);
+      await waitFor(() => expect(view.getByTestId('ayah-actions-2-1')).toBeTruthy());
+
+      await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
+      await fireEvent.press(view.getByTestId('action-bookmark-save'));
+      for (const testID of ['action-bookmark-save', 'action-mark-last-read']) {
+        expect(view.getByTestId(testID).props.accessibilityState?.disabled).toBe(true);
+        await fireEvent.press(view.getByTestId(testID));
+      }
+
+      await fireEvent.press(view.getByLabelText(i18n.t('common.close')));
+      await fireEvent.press(view.getByTestId('ayah-actions-2-282'));
+      await fireEvent.changeText(view.getByTestId('action-bookmark-note-input'), 'draft baru');
+      expect(view.getByTestId('action-bookmark-save').props.accessibilityState?.disabled).toBe(false);
+
+      await act(async () => settle());
+
+      expect(view.getByTestId('action-bookmark-note-input').props.value).toBe('draft baru');
+      expect(view.queryByTestId('action-error')).toBeNull();
+      expect(upsertBookmark).toHaveBeenCalledTimes(1);
+      expect(setReadingProgress).not.toHaveBeenCalled();
+    },
+  );
+
   it('opens tafsir only while the internet is reachable', async () => {
     mockParams = { surahId: '2' };
     const view = await render(<QuranReaderScreen />);

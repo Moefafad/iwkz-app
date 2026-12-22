@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { Bookmark, BookMarked, Copy, ExternalLink, Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
 
@@ -50,6 +50,10 @@ function AyahActions({
 
   const [draft, setDraft] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  // Each sheet session is its own instance (unmounted on close or verse switch).
+  const sessionActive = useRef(true);
+  const writePending = useRef(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'copyError'>('idle');
   const [online, setOnline] = useState(false);
   const note = draft ?? bookmark?.note ?? '';
@@ -72,10 +76,29 @@ function AyahActions({
     };
   }, []);
 
+  useEffect(() => {
+    sessionActive.current = true;
+    return () => {
+      sessionActive.current = false;
+    };
+  }, []);
+
   // Close only after the write lands, so a failed save keeps the typed note.
-  const runMutation = (mutation: Promise<void>) => {
+  // A write that settles after its session ended must not close a newer sheet.
+  const runMutation = async (mutation: () => Promise<void>) => {
+    if (writePending.current) return;
+    writePending.current = true;
+    setIsSaving(true);
     setSaveFailed(false);
-    mutation.then(onClose).catch(() => setSaveFailed(true));
+    try {
+      await mutation();
+      if (sessionActive.current) onClose();
+    } catch {
+      if (sessionActive.current) setSaveFailed(true);
+    } finally {
+      writePending.current = false;
+      if (sessionActive.current) setIsSaving(false);
+    }
   };
 
   const copyAyah = async () => {
@@ -100,7 +123,8 @@ function AyahActions({
         testID="action-mark-last-read"
         icon={BookMarked}
         label={t('quran.actions.markLastRead')}
-        onPress={() => runMutation(markLastRead(ayah.surahId, ayah.ayahNumber, ayah.page))}
+        disabled={isSaving}
+        onPress={() => void runMutation(() => markLastRead(ayah.surahId, ayah.ayahNumber, ayah.page))}
       />
 
       <View style={{ gap: 8, marginTop: 8 }}>
@@ -122,7 +146,7 @@ function AyahActions({
             lineHeight: 20,
             color: tokens.textPrimary,
             borderWidth: 1,
-            borderColor: tokens.border,
+            borderColor: tokens.iconMuted,
             borderRadius: 12,
             paddingHorizontal: 12,
             paddingVertical: 10,
@@ -136,14 +160,16 @@ function AyahActions({
           testID="action-bookmark-save"
           icon={Bookmark}
           label={t(bookmark ? 'quran.actions.bookmarkUpdate' : 'quran.actions.bookmarkAdd')}
-          onPress={() => runMutation(saveBookmark(ayah.surahId, ayah.ayahNumber, note))}
+          disabled={isSaving}
+          onPress={() => void runMutation(() => saveBookmark(ayah.surahId, ayah.ayahNumber, note))}
         />
         {bookmark ? (
           <ActionButton
             testID="action-bookmark-remove"
             icon={Trash2}
             label={t('quran.actions.bookmarkRemove')}
-            onPress={() => runMutation(removeBookmark(ayah.surahId, ayah.ayahNumber))}
+            disabled={isSaving}
+            onPress={() => void runMutation(() => removeBookmark(ayah.surahId, ayah.ayahNumber))}
           />
         ) : null}
         {saveFailed ? (
