@@ -277,6 +277,19 @@ export function scanTypeScriptHygiene(sourceText: string, fileName: string): str
           violations.push(`${fileName}: fontSize ${value} < ${MIN_FONT_SIZE}`);
         }
       }
+    } else if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText(sourceFile) === 'style' &&
+      node.initializer &&
+      ts.isJsxExpression(node.initializer) &&
+      node.initializer.expression
+    ) {
+      const expr = unwrapParens(node.initializer.expression);
+      if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) {
+        violations.push(
+          `${fileName}: function-valued JSX style prop (dropped under NativeWind/RN 0.88 Fabric)`,
+        );
+      }
     } else if (ts.isJsxAttribute(node) && node.name.getText(sourceFile) === 'size') {
       const opening = node.parent?.parent;
       if (
@@ -358,6 +371,18 @@ describe('static hygiene scanner self-test', () => {
     expect(scanTypeScriptHygiene(`const flag = '🇩🇪';`, 'a.ts')).not.toHaveLength(0);
     expect(scanTypeScriptHygiene(`<AppText\n  size={ (10) } />`, 'a.tsx')).not.toHaveLength(0);
     expect(scanTypeScriptHygiene(`const s = { fontSize: (11) };`, 'a.ts')).not.toHaveLength(0);
+    expect(
+      scanTypeScriptHygiene(
+        `<Pressable style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })} />`,
+        'a.tsx',
+      ),
+    ).not.toHaveLength(0);
+    expect(
+      scanTypeScriptHygiene(
+        `<Pressable style={function ({ pressed }) { return { opacity: pressed ? 0.5 : 1 }; }} />`,
+        'a.tsx',
+      ),
+    ).not.toHaveLength(0);
     expect(
       scanNativeSourceHygiene(`val c = url.openConnection() as HttpURLConnection`, 'A.kt'),
     ).not.toHaveLength(0);

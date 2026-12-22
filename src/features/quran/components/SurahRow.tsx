@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
@@ -21,6 +21,7 @@ export const SurahRow = memo(function SurahRow({
 }: SurahRowProps) {
   const { t } = useTranslation();
   const { tokens } = useAppTheme();
+  const [pressed, setPressed] = useState(false);
   const meaning = getSurahLocalizedMeaning(surah, displayLang);
   const revelation = t(`quran.revelation.${surah.revelationType}`);
   const countLabel = t('quran.ayahCount', { count: surah.ayahCount });
@@ -31,8 +32,10 @@ export const SurahRow = memo(function SurahRow({
       accessibilityRole="button"
       accessibilityLabel={`${surah.id}. ${surah.nameLatin}, ${meaning}, ${revelation}, ${countLabel}`}
       onPress={() => onPress(surah.id)}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       android_ripple={{ color: tokens.border }}
-      style={({ pressed }) => ({
+      style={{
         minHeight: 68,
         flexDirection: 'row',
         alignItems: 'center',
@@ -43,7 +46,8 @@ export const SurahRow = memo(function SurahRow({
         borderWidth: 1,
         borderColor: tokens.border,
         backgroundColor: pressed ? tokens.surfaceElevated : tokens.surface,
-      })}
+        overflow: 'hidden',
+      }}
     >
       <View
         style={{

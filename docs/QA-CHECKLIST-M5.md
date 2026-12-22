@@ -48,20 +48,27 @@
 
 > Gunakan build **`preview` `.apk`** (release-mode JS bundle, tanpa koneksi Metro) untuk Suite A–F agar hasil jaringan, performa 60fps, dan R8/resource shrinking mencerminkan kondisi rilis sesungguhnya.
 
+### Log QA Perangkat Fisik — Google Pixel 6 (`18251FDF600DKP`, Android 17 / API 37, `arm64-v8a`)
+Diujikan terhadap binary `preview` `.apk` (`1416f38d-2658-4990-beb1-bc9dc4546795`, commit `f725263`, `1080×2400 @ 420dpi`, `Europe/Berlin`, `MMC56X3X Magnetometer` + `Rotation Vector Sensor`):
+- **Lulus di perangkat fisik:** Clean install & cold launch (`WaitTime: 3,049 ms`, cold relaunch pasca `force-stop`: `419 ms`), **`0` crash / `0` `SecurityException`** dengan `FOREGROUND_SERVICE` diblokir; `dumpsys package` (`appId=10334`, `targetSdk=36`, `minSdk=24`, `flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]`, tanpa `ALLOW_BACKUP`); `dumpsys netstats` UID `10334` = **`0` byte** *(bukan pengganti proxy capture A5)*; 4 notification channel (`prayer-{adhan,standard,silent,reminder}-v1`) semua `mBypassDnd=false`, `prayer-adhan-v1` → `android.resource://de.iwkz.app/raw/adhan_short`; `45` alarm `RTC_WAKEUP` unik (`2026-12-22 17:38:00` – `2026-12-27 06:11:00`, `0` duplikat, `reason=permission`); **C4** `BackgroundTaskWork` (`INTERNET&TRUSTED&VALIDATED`, latency `+12h`) forced run via `cmd jobscheduler run -f -n androidx.work.systemjobscheduler de.iwkz.app 0` lulus idempoten (`45` unik, `0` error); **A6** `am force-stop` persistensi (`Terakhir Dibaca: Al-Baqara · Ayat 1` + `Bookmark (1)`); **B5 (parsial)** FTS5 `"sabar"` = `Ayat (ID) · 41` instan; **B1/B3 (parsial)** Surah `2:1`–`2:2` `Scheherazade New` & Bismillah terpisah bersih tanpa clipping; **D6** `dumpsys sensorservice` kedua sensor terdaftar `17:03:49 (+)` dan **langsung berhenti `17:03:53 (-)`** saat keluar dari Tab Kiblat; Layar Jadwal, Kiblat (`NEEDS_CALIBRATION` indoor `136,8° SE · 4.126 km`), dan Settings + SIL OFL 1.1 tampil bersih.
+- **Temuan bug & perbaikan di source (menunggu rebuild EAS berikutnya untuk re-verifikasi di perangkat):** `src/features/quran/components/SurahRow.tsx` memakai function-valued `style={({ pressed }) => ...}` pada `Pressable`, yang diabaikan oleh NativeWind v4 / `react-native-css-interop` di RN 0.88 Fabric sehingga setiap baris surah bertumpuk vertikal tanpa border/background/padding. Sudah diperbaiki ke plain style object (`useState` + `onPressIn`/`onPressOut`, sama seperti `ActionButton.tsx`) dan dikunci oleh static AST regression guard di `src/__tests__/releaseHygiene.test.ts`.
+- **Observasi OS Android 17 (`API 37`):** OS otomatis menambahkan izin kompatibilitas `android.permission.ACCESS_LOCAL_NETWORK` (`REVOKE_WHEN_REQUESTED`, `granted=true`) untuk app `targetSdk=36` dengan izin `INTERNET` dari library.
+- **Temuan minor non-fatal:** warning logcat `ImageBackground is deprecated` dan `hard line-wrap` bawaan pada teks lisensi SIL OFL 1.1 di Settings.
+
 ### Suite A — Mode Pesawat (Offline Penuh) & Proxy Capture Zero-Telemetry
 - [ ] **A1.** Instal `.apk` `preview` secara bersih pada perangkat Android dalam **Airplane Mode** (Wi-Fi & seluler mati sejak sebelum first launch).
 - [ ] **A2.** Buka **Jadwal** → verifikasi jadwal Berlin tampil, countdown berjalan tiap detik, dan kartu Jumat benar.
 - [ ] **A3.** Buka **Kiblat** → tanpa magnetometer menampilkan `ERROR_NO_MAGNETOMETER` dengan tombol Google Qibla Finder **disabled** + teks `"Memerlukan koneksi internet"`; dengan magnetometer + izin + GPS fix menampilkan dial aktif.
 - [ ] **A4.** Buka **Al-Qur'an** → muat 114 surah, buka Surah 1, 2, 9, 27, 95, 97, cari `sabar` / `patience` / `Geduld`, simpan bookmark, tandai "Terakhir Dibaca".
 - [ ] **A5.** Konfigurasi proxy capture (**Charles / mitmproxy**) pada Wi-Fi lokal (tanpa membuka tautan eksternal Google Qibla Finder / `iwkz.de` / `tanzil.net`): jalankan cold boot + seluruh alur Jadwal, Kiblat, Al-Qur'an, Settings selama 3 menit → konfirmasi **`0` request HTTP/HTTPS** dari `de.iwkz.app`. *(Ini adalah gate otoritatif zero-network.)*
-- [ ] **A6.** Tutup paksa app dan buka ulang → seluruh pengaturan MMKV (bahasa, tema, ukuran Arab, mode alert) dan `user.db` (bookmark + `reading_progress`) tetap utuh.
+- [x] **A6.** Tutup paksa app dan buka ulang → seluruh pengaturan MMKV (bahasa, tema, ukuran Arab, mode alert) dan `user.db` (bookmark + `reading_progress`) tetap utuh. *(Diverifikasi di Pixel 6 Android 17: `Terakhir Dibaca: Al-Baqara · Ayat 1` + `Bookmark (1)` bertahan pasca `am force-stop`, relaunch `419 ms`.)*
 
 ### Suite B — Al-Qur'an Native (`expo-sqlite` FTS5 + `FlashList` v2)
-- [ ] **B1.** Verifikasi `ScheherazadeNew_400Regular` ter-render tanpa clipping harakat atas/bawah pada preset **`S` (24/52)**, **`M` (28/60)**, **`L` (32/68)**, dan **`XL` (38/80)**.
+- [ ] **B1.** Verifikasi `ScheherazadeNew_400Regular` ter-render tanpa clipping harakat atas/bawah pada preset **`S` (24/52)**, **`M` (28/60)**, **`L` (32/68)**, dan **`XL` (38/80)**. *(Parsial Pixel 6: preset default `M` bersih tanpa clipping di Surah `2:1`–`2:2`; cek ulang `S`/`L`/`XL` + layout `SurahRow` pasca rebuild.)*
 - [ ] **B2.** Buka **Al-Baqarah `2:282`** (ayat terpanjang) pada ukuran `XL` di `360dp`: verifikasi natural wrap penuh tanpa teks terpotong atau overlap kartu.
-- [ ] **B3.** Verifikasi Bismillah: Surah **`1`** (7 ayat, Bismillah = Ayat 1, tanpa banner duplikat), Surah **`2:1`** (banner terpisah + `الٓمٓ`), Surah **`9`** (tanpa banner), Surah **`27:30`** (Bismillah tengah ayat utuh), Surah **`95`** & **`97`** (tanpa Bismillah ganda).
+- [ ] **B3.** Verifikasi Bismillah: Surah **`1`** (7 ayat, Bismillah = Ayat 1, tanpa banner duplikat), Surah **`2:1`** (banner terpisah + `الٓمٓ`), Surah **`9`** (tanpa banner), Surah **`27:30`** (Bismillah tengah ayat utuh), Surah **`95`** & **`97`** (tanpa Bismillah ganda). *(Parsial Pixel 6: Surah `2:1` banner terpisah + `الٓمٓ` terverifikasi; surah `1`, `9`, `27:30`, `95`, `97` belum.)*
 - [ ] **B4.** Uji jump **"Terakhir Dibaca"** dari banner Tab Al-Qur'an ke ayat awal (`2:1`), tengah (`2:255`), dan terakhir pendek (mis. `2:286`, `114:6`) — pastikan kartu target terlihat jelas di atas lipatan layar dan tombol footer tidak terpotong gesture bar.
-- [ ] **B5.** Uji FTS5 offline: `"sabar"` (ID, 41 hasil), `"patience"` (EN, 18 hasil), `"Geduld"` (DE, 14 hasil), `"Allah"` (paginasi `"Muat Lebih Banyak"`), umlaut `"Gute"` vs `"Güte"`, alias `"Al-Kahfi"` / `"At-Taubah"`, serta input khusus `"sabar (test"` / `OR -` → latensi terasa **`<= 200 ms`** tanpa crash.
+- [ ] **B5.** Uji FTS5 offline: `"sabar"` (ID, 41 hasil), `"patience"` (EN, 18 hasil), `"Geduld"` (DE, 14 hasil), `"Allah"` (paginasi `"Muat Lebih Banyak"`), umlaut `"Gute"` vs `"Güte"`, alias `"Al-Kahfi"` / `"At-Taubah"`, serta input khusus `"sabar (test"` / `OR -` → latensi terasa **`<= 200 ms`** tanpa crash. *(Parsial Pixel 6: `"sabar"` ID = **`41` hasil** instan tanpa crash.)*
 - [ ] **B6.** Scroll cepat Surah 2 (286 ayat) dengan `FlashList` v2 → verifikasi kelancaran mendekati 60fps tanpa layar putih/flicker berlebihan.
 - [ ] **B7.** Tap bookmark beruntun sangat cepat pada 1 ayat & beberapa ayat → tidak ada banner error `saveFailed` / `UNIQUE constraint failed`; restart app → status bookmark konsisten di tab Bookmark & Reader.
 
@@ -69,7 +76,7 @@
 - [ ] **C1.** Uji **Test Notification** di Settings → notifikasi muncul menggunakan **small icon monokrom `ic_notification`** (bukan kotak putih solid!) dan channel `prayer-adhan-v1` memutar `adhan_short.mp3` (atau `default` bila semua alert non-adzan).
 - [ ] **C2.** Uji **Silent / DND OS**: aktifkan mode Silent atau Do Not Disturb lalu kirim Tes Notifikasi → aplikasi **menghormati** Silent/DND (tidak mem-bypass).
 - [ ] **C3.** Uji **Android 14+ `SCHEDULE_EXACT_ALARM` denied**: cabut izin *Alarms & Reminders* dari Settings OS → kembali ke app → pastikan banner peringatan persisten tampil, status di Settings berubah `"Ditolak"`, dan sync tetap menjadwalkan fallback inexact tanpa crash. Berikan izin kembali → banner hilang.
-- [ ] **C4.** Uji **Headless WorkManager Top-Up (`expo-background-task`)**:
+- [x] **C4.** Uji **Headless WorkManager Top-Up (`expo-background-task`)**:
   ```powershell
   adb shell dumpsys jobscheduler | Select-String -Pattern "de.iwkz.app" -Context 0,5
   adb shell dumpsys alarm | Select-String -Pattern "de.iwkz.app|notifee" -Context 0,3
@@ -78,7 +85,7 @@
   ```powershell
   adb shell cmd jobscheduler run -f de.iwkz.app <JOB_ID>
   ```
-  Verifikasi pending trigger tetap `<= 45` dan trigger pengaman (`iwkz-prayer:safeguard`) terpasang.
+  Verifikasi pending trigger tetap `<= 45` dan trigger pengaman (`iwkz-prayer:safeguard`) terpasang. *(Diverifikasi di Pixel 6 Android 17: `cmd jobscheduler run -f -n androidx.work.systemjobscheduler de.iwkz.app 0` lulus, `45` alarm unik `2026-12-22 17:38` – `2026-12-27 06:11` termasuk safeguard, `0` error.)*
 - [ ] **C5.** Uji **`BOOT_COMPLETED`**: jadwalkan notifikasi aktif, reboot perangkat fisik, cek ulang `dumpsys alarm` → trigger notifikasi aktif kembali pasca reboot.
 - [ ] **C6a — Replenishment 14 Hari (Terkoneksi):** Dengan default 10 notifikasi/hari (5 wajib + 5 pra-sholat) terhadap 44 slot konten (`45 - 1 safeguard`), jendela awal hanya mencakup **~4 hari**. Biarkan perangkat **terkoneksi internet** (memenuhi constraint `NetworkType.CONNECTED` milik `expo-background-task` Android) tanpa membuka app selama > 4 hari hingga 14 hari (atau majukan jam bertahap + picu WorkManager): **wajib** buktikan lewat `adb shell dumpsys alarm` munculnya **timestamp trigger BARU di luar jendela awal** (bukan sekadar trigger lama).
 - [ ] **C6b — Exhaustion Permanen Offline & Safeguard:** Dalam **Airplane Mode penuh** selama > 5 hari tanpa pernah online, pastikan trigger pengaman (`iwkz-prayer:safeguard`) berbunyi tepat di akhir jendela awal (~hari ke-4), dan membuka app langsung mengisi ulang jendela berikutnya. *Delta PRD §3.1 yang wajib diputuskan sebelum rilis:* karena `expo-background-task` Android mensyaratkan koneksi, perangkat permanen offline **tidak** melakukan replenishment otomatis tanpa membuka app.
@@ -91,7 +98,7 @@
 - [ ] **D3.** Uji kemiringan `> 25°` → dial meredup + banner amber `"Letakkan ponsel mendatar"`; kembalikan datar → dial kembali aktif.
 - [ ] **D4.** Uji interferensi magnet (dekatkan magnet/casing magsafe/laptop) → masuk `NEEDS_CALIBRATION` (medan di luar `25–75 µT`); jauhkan lalu lakukan gerakan angka-8 + `"Cek Lagi"`. Verifikasi: pemulihan ke **`LIVE_TRACKING` tidak bergetar**, sedangkan **1× haptic success** hanya berbunyi saat masuk **`LIVE_ALIGNED`** (dengan cooldown 3 detik).
 - [ ] **D5.** Uji perangkat tanpa magnetometer (atau emulator tanpa sensor): pastikan tampil `ERROR_NO_MAGNETOMETER` tanpa dial/panah; toggle Wi-Fi on/off → tombol Google Qibla Finder aktif hanya saat `isInternetReachable === true`.
-- [ ] **D6.** Uji berpindah tab / kunci layar → sensor langsung berhenti (`stop()`) tanpa drain baterai di latar belakang.
+- [x] **D6.** Uji berpindah tab / kunci layar → sensor langsung berhenti (`stop()`) tanpa drain baterai di latar belakang. *(Diverifikasi di Pixel 6 Android 17 via `dumpsys sensorservice`: `MMC56X3X Magnetometer` + `Rotation Vector Sensor` aktif `17:03:49 (+)` dan langsung dilepas `17:03:53 (-)` saat kembali ke Jadwal.)*
 - [ ] **D7.** **(iOS / iPad):** uji `CLLocationManager` heading & rotasi orientasi **iPad Landscape** (`headingOrientation`).
 
 ### Suite E — Layout `360×640dp`, Bahasa `DE` `1.35×` & Aksesibilitas
