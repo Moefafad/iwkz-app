@@ -26,6 +26,7 @@ jest.mock('../quranRepository', () => {
   return {
     ...actual,
     getAllSurahs: jest.fn(),
+    getAllTopics: jest.fn().mockResolvedValue([]),
     getAyahsByKeys: jest.fn(),
     searchAyahsFts: jest.fn(),
     searchAyahsFtsPage: jest.fn(),
@@ -38,6 +39,15 @@ jest.mock('../userQuranRepository', () => {
     ...actual,
     getBookmarks: jest.fn(),
     getReadingProgress: jest.fn(),
+    getReadingLogs: jest.fn().mockResolvedValue([]),
+    getDailyGoals: jest.fn().mockResolvedValue([]),
+    getStreakPauses: jest.fn().mockResolvedValue([]),
+    upsertBookmark: jest.fn().mockResolvedValue([]),
+    removeBookmark: jest.fn().mockResolvedValue([]),
+    logReadingPage: jest.fn().mockResolvedValue({ logs: [], goals: [] }),
+    removeReadingPage: jest.fn().mockResolvedValue([]),
+    setDailyGoalSnapshot: jest.fn().mockResolvedValue([]),
+    setStreakPauseState: jest.fn().mockResolvedValue([]),
     toggleBookmark: jest.fn(),
     setReadingProgress: jest.fn(),
   };

@@ -9,12 +9,14 @@ import {
   TANZIL_BISMILLAH_SHADDAH,
   TANZIL_BISMILLAH_STANDARD,
 } from '../bismillah';
-import { getAllSurahs, getAyahsBySurah, getSurahById } from '../quranRepository';
+import { getAllSurahs, getAyahsByKeys, getAyahsBySurah, getSurahById } from '../quranRepository';
 import type { Ayah, Surah } from '../types';
 import { useQuranStore } from '../useQuranStore';
 import {
   getBookmarks,
   getReadingProgress,
+  logReadingPage,
+  removeReadingPage,
   setReadingProgress,
   toggleBookmark as toggleBookmarkRepo,
 } from '../userQuranRepository';
@@ -39,8 +41,10 @@ jest.mock('../quranRepository', () => {
   return {
     ...actual,
     getAllSurahs: jest.fn(),
+    getAllTopics: jest.fn().mockResolvedValue([]),
     getSurahById: jest.fn(),
     getAyahsBySurah: jest.fn(),
+    getAyahsByKeys: jest.fn().mockResolvedValue([]),
   };
 });
 
@@ -50,6 +54,15 @@ jest.mock('../userQuranRepository', () => {
     ...actual,
     getBookmarks: jest.fn(),
     getReadingProgress: jest.fn(),
+    getReadingLogs: jest.fn().mockResolvedValue([]),
+    getDailyGoals: jest.fn().mockResolvedValue([]),
+    getStreakPauses: jest.fn().mockResolvedValue([]),
+    upsertBookmark: jest.fn().mockResolvedValue([]),
+    removeBookmark: jest.fn().mockResolvedValue([]),
+    logReadingPage: jest.fn().mockResolvedValue({ logs: [], goals: [] }),
+    removeReadingPage: jest.fn().mockResolvedValue([]),
+    setDailyGoalSnapshot: jest.fn().mockResolvedValue([]),
+    setStreakPauseState: jest.fn().mockResolvedValue([]),
     toggleBookmark: jest.fn(),
     setReadingProgress: jest.fn(),
   };
@@ -374,5 +387,55 @@ describe('QuranReaderScreen', () => {
     await waitFor(() => expect(view.getByTestId('reader-mutation-error')).toBeTruthy());
     expect(view.getByText('Gagal menyimpan perubahan. Coba lagi.')).toBeTruthy();
     scrollSpy.mockRestore();
+  });
+});
+
+describe('Quran reader tracker actions', () => {
+  it('serializes page toggles and preserves progress already on the page', async () => {
+    const firstAyah = { surahId: 1, ayahNumber: 1, page: 1 };
+    const progress = { surahId: 1, ayahNumber: 2, updatedAt: 1000 };
+    jest.mocked(getReadingProgress).mockResolvedValueOnce(progress);
+    jest.mocked(getAyahsByKeys).mockResolvedValueOnce([
+      { ...AYAH_MAP[1]![0]!, ayahNumber: 2, page: 1 },
+    ]);
+    const store = useQuranStore.getState();
+    await store.hydrate();
+    const { todayDateKey } = useQuranStore.getState().trackerSummary;
+    jest.mocked(logReadingPage).mockResolvedValueOnce({
+      logs: [{ dateKey: todayDateKey, pageNumber: 1, loggedAt: 1000 }],
+      goals: [],
+    });
+
+    await expect(Promise.all([
+      store.togglePageCompleted(1, firstAyah),
+      store.togglePageCompleted(1, firstAyah),
+    ])).resolves.toEqual([true, false]);
+
+    expect(getAyahsByKeys).toHaveBeenCalledWith([progress]);
+    expect(logReadingPage).toHaveBeenCalledTimes(1);
+    expect(removeReadingPage).toHaveBeenCalledWith(todayDateKey, 1);
+    expect(setReadingProgress).not.toHaveBeenCalled();
+    expect(useQuranStore.getState().readingProgress).toEqual(progress);
+    expect(useQuranStore.getState().trackerSummary.todayPages).toEqual([]);
+  });
+
+  it('logs only the supplied page when marking an ayah as last read', async () => {
+    const progress = { surahId: 114, ayahNumber: 1, updatedAt: 1000 };
+    const store = useQuranStore.getState();
+    await store.hydrate();
+    const { todayDateKey, todayGoal } = useQuranStore.getState().trackerSummary;
+    jest.mocked(setReadingProgress).mockResolvedValueOnce(progress);
+    jest.mocked(logReadingPage).mockResolvedValueOnce({
+      logs: [{ dateKey: todayDateKey, pageNumber: 604, loggedAt: 1000 }],
+      goals: [],
+    });
+
+    await store.markLastRead(114, 1, 604);
+
+    expect(setReadingProgress).toHaveBeenCalledWith(114, 1);
+    expect(logReadingPage).toHaveBeenCalledTimes(1);
+    expect(logReadingPage).toHaveBeenCalledWith(todayDateKey, 604, todayGoal);
+    expect(useQuranStore.getState().readingProgress).toEqual(progress);
+    expect(useQuranStore.getState().trackerSummary.todayPages).toEqual([604]);
   });
 });

@@ -79,3 +79,11 @@ export {
   upsertBookmark,
 } from './userQuranRepository';
 export { useQuranStore, type QuranStoreState, type QuranStoreStatus } from './useQuranStore';
+export {
+  computeTrackerSummary,
+  isDatePaused,
+  resolveTrackerDateKey,
+  shiftDateKey,
+  type TrackerDayStatus,
+  type TrackerSummary,
+} from './trackerEngine';
