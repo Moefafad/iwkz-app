@@ -1,5 +1,6 @@
 import {
   buildSafeFtsQuery,
+  buildSafeFtsQueryFromGroups,
   resolveSearchLanguage,
   tokenizeSearchQuery,
   translationToColumn,
@@ -37,6 +38,22 @@ describe('ftsSanitizer', () => {
     expect(buildSafeFtsQuery('NOT AND NEAR "patience"* (foo):bar', 'en')).toBe(
       'trans_en : "NOT"* AND trans_en : "AND"* AND trans_en : "NEAR"* AND trans_en : "patience"* AND trans_en : "foo"* AND trans_en : "bar"*',
     );
+  });
+
+  it('groups alternatives and keeps phrase and AND precedence', () => {
+    const alternatives = [['khamr', 'minuman keras', 'memabukkan']];
+    const grouped = '(trans_id : "khamr"* OR trans_id : "minuman keras" OR trans_id : "memabukkan"*)';
+    expect(buildSafeFtsQueryFromGroups(alternatives, 'id')).toBe(grouped);
+    expect(buildSafeFtsQueryFromGroups([...alternatives, ['larangan']], 'id')).toBe(
+      grouped + ' AND trans_id : "larangan"*',
+    );
+  });
+
+  it('quotes operator words and strips punctuation inside alternatives', () => {
+    expect(buildSafeFtsQueryFromGroups([['("OR")', 'NOT (NEAR) AND*'], ['---']], 'de')).toBe(
+      '(trans_de : "OR"* OR trans_de : "NOT NEAR AND")',
+    );
+    expect(buildSafeFtsQueryFromGroups([[], ['* ()']], 'de')).toBeNull();
   });
 
   it('returns null for empty or punctuation-only inputs and caps token count', () => {

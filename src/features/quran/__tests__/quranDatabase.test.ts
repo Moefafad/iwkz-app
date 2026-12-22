@@ -26,7 +26,16 @@ import {
   TANZIL_BISMILLAH_STANDARD,
 } from '../bismillah';
 import {
+  getAllJuzStarts,
   getAllSurahs,
+  getAllTopics,
+  getAyahsByPage,
+  getFeaturedTopics,
+  getFirstAyahOfPage,
+  getPageStartForJuz,
+  getPageStartForSurah,
+  getTopicAyahs,
+  getTopicById,
   getAyahsByKeys,
   getAyahsBySurah,
   getSurahById,
@@ -34,6 +43,7 @@ import {
   searchAyahsFts,
   searchAyahsFtsPage,
   searchSurahsLocal,
+  searchTopicsLocal,
 } from '../quranRepository';
 import {
   getBookmarks,
@@ -322,6 +332,67 @@ describe('quran_v2.db integrity & FTS5 queries', () => {
       const hits = await searchAyahsFts(edge, 'id', 20, db);
       expect(Array.isArray(hits)).toBe(true);
     }
+  });
+
+  it('keeps original search counts when synonym expansion is disabled', async () => {
+    const options = { expandSynonyms: false, limit: 200 };
+    const en = await searchAyahsFtsPage('patience', 'en', options, db);
+    const de = await searchAyahsFtsPage('Geduld', 'de', options, db);
+    const id = await searchAyahsFtsPage('patience', 'id', options, db);
+    expect([en.totalCount, de.totalCount, id.totalCount]).toEqual([18, 14, 0]);
+    expect(en.expandedTerms).toEqual([]);
+  });
+
+  it('expands searches within the selected translation and tolerates malformed input', async () => {
+    const alcohol = await searchAyahsFtsPage('alkohol', 'id', { limit: 50 }, db);
+    expect(alcohol.hits.length).toBeGreaterThan(0);
+    expect(alcohol.hits.every((hit) => hit.language === 'id')).toBe(true);
+    expect(alcohol.expandedTerms).toEqual(['khamr', 'memabukkan', 'minuman keras']);
+
+    const abraham = await searchAyahsFtsPage('ibrahim', 'de', { limit: 50 }, db);
+    expect(abraham.hits.length).toBeGreaterThan(0);
+    expect(abraham.hits.every((hit) => hit.language === 'de')).toBe(true);
+
+    const patience = await searchAyahsFtsPage('sabar', 'id', { limit: 200 }, db);
+    expect(patience.hits.length).toBeGreaterThanOrEqual(80);
+
+    const malformed = await searchAyahsFtsPage('alkohol (test OR - "khamr"*', 'id', {}, db);
+    expect(Array.isArray(malformed.hits)).toBe(true);
+  });
+
+  it('loads topic metadata and links and searches keywords across languages', async () => {
+    const topics = await getAllTopics(db);
+    expect(topics.length).toBeGreaterThanOrEqual(60);
+    expect(topics.length).toBeLessThanOrEqual(80);
+    const matches = searchTopicsLocal(topics, '  Alkoh\u00f6l ');
+    expect(matches.length).toBeGreaterThan(0);
+    const topic = await getTopicById('khamr-alkohol', db);
+    expect(topic?.keywordsId).toEqual(['minuman keras']);
+    expect(matches).toContainEqual(topic);
+    expect(searchTopicsLocal(topics, 'intoxicating drinks')).toContainEqual(topic);
+    expect(searchTopicsLocal(topics, 'berauschende Getranke')).toContainEqual(topic);
+    await expect(getTopicById('missing-topic', db)).resolves.toBeNull();
+    expect((await getTopicAyahs('khamr-alkohol', db)).length).toBeGreaterThan(0);
+    await expect(getFeaturedTopics(db)).resolves.toEqual(topics.filter(({ featured }) => featured));
+  });
+
+  it('loads Mushaf page boundaries and all thirty Juz starts in order', async () => {
+    const firstPage = await getAyahsByPage(1, db);
+    expect(firstPage[0]).toMatchObject({ surahId: 1, ayahNumber: 1 });
+    await expect(getFirstAyahOfPage(1, db)).resolves.toEqual(firstPage[0]);
+    expect((await getAyahsByPage(604, db)).map(({ surahId }) => surahId)).toEqual(
+      expect.arrayContaining([112, 113, 114]),
+    );
+    await expect(getAyahsByPage(605, db)).resolves.toEqual([]);
+    await expect(getFirstAyahOfPage(0, db)).resolves.toBeNull();
+    await expect(getPageStartForSurah(114, db)).resolves.toBe(604);
+    await expect(getPageStartForSurah(115, db)).resolves.toBeNull();
+
+    const starts = await getAllJuzStarts(db);
+    expect(starts.map(({ juz }) => juz)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(starts[0]).toEqual({ juz: 1, surahId: 1, ayahNumber: 1, page: 1 });
+    await expect(getPageStartForJuz(30, db)).resolves.toBe(starts[29]?.page);
+    await expect(getPageStartForJuz(31, db)).resolves.toBeNull();
   });
 });
 

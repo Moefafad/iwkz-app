@@ -52,3 +52,28 @@ export function buildSafeFtsQuery(
     .map((token) => `${column} : "${token.replace(/"/g, '""')}"*`)
     .join(' AND ');
 }
+
+export function buildSafeFtsQueryFromGroups(
+  termGroups: readonly (readonly string[])[],
+  lang: QuranTranslationLang,
+): string | null {
+  const column = translationToColumn(lang);
+  const groups: string[] = [];
+
+  for (const group of termGroups) {
+    const alternatives: string[] = [];
+    for (const term of group) {
+      const tokens = tokenizeSearchQuery(term, Infinity);
+      if (tokens.length > 0) {
+        const phrase = tokens.join(' ').replace(/"/g, '""');
+        alternatives.push(`${column} : "${phrase}"${tokens.length === 1 ? '*' : ''}`);
+      }
+    }
+    if (alternatives.length > 0) {
+      const joined = alternatives.join(' OR ');
+      groups.push(alternatives.length === 1 ? joined : `(${joined})`);
+    }
+  }
+
+  return groups.length > 0 ? groups.join(' AND ') : null;
+}

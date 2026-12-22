@@ -8,25 +8,38 @@ export {
 } from './bismillah';
 export {
   buildSafeFtsQuery,
+  buildSafeFtsQueryFromGroups,
   resolveSearchLanguage,
   tokenizeSearchQuery,
   translationToColumn,
 } from './ftsSanitizer';
 export {
   SURAH_SEARCH_ALIASES,
+  getAllJuzStarts,
   getAllSurahs,
+  getAllTopics,
   getAyahTranslationText,
   getAyahsByKeys,
+  getAyahsByPage,
   getAyahsBySurah,
+  getFeaturedTopics,
+  getFirstAyahOfPage,
+  getPageStartForJuz,
+  getPageStartForSurah,
   getSurahById,
   getSurahLocalizedMeaning,
+  getTopicAyahs,
+  getTopicById,
   normalizeSurahSearchText,
   searchAyahsFts,
   searchAyahsFtsPage,
   searchSurahsLocal,
+  searchTopicsLocal,
+  type JuzStart,
   type QuranSearchPage,
   type SearchPageOptions,
 } from './quranRepository';
+export { expandSearchQuery, type SynonymExpansionResult } from './searchSynonyms';
 export { TANZIL_COPYRIGHT_NOTICE } from './tanzilLicense';
 export type {
   ActiveTranslationColumn,

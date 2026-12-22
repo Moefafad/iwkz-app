@@ -1,10 +1,12 @@
 import { getQuranDatabase, type SqlBindValue, type SqlDatabase } from '@/lib/db';
 
-import { buildSafeFtsQuery, translationToColumn } from './ftsSanitizer';
+import { buildSafeFtsQuery, buildSafeFtsQueryFromGroups, translationToColumn } from './ftsSanitizer';
+import { expandSearchQuery } from './searchSynonyms';
 import type {
   Ayah,
   AyahKey,
   QuranSearchHit,
+  QuranTopic,
   QuranTranslationLang,
   RevelationType,
   Surah,
@@ -33,6 +35,27 @@ interface AyahRow {
   trans_en: string;
   trans_de: string;
   juz: number;
+  page: number;
+}
+
+interface TopicRow {
+  id: string;
+  category: QuranTopic['category'];
+  review_status: QuranTopic['reviewStatus'];
+  featured: number;
+  title_id: string;
+  title_en: string;
+  title_de: string;
+  keywords_id: string;
+  keywords_en: string;
+  keywords_de: string;
+  sort_order: number;
+}
+
+export interface JuzStart {
+  juz: number;
+  surahId: number;
+  ayahNumber: number;
   page: number;
 }
 
@@ -116,11 +139,13 @@ export interface QuranSearchPage {
   hits: QuranSearchHit[];
   totalCount: number;
   hasMore: boolean;
+  expandedTerms: string[];
 }
 
 export interface SearchPageOptions {
   limit?: number;
   offset?: number;
+  expandSynonyms?: boolean;
 }
 
 /**
@@ -348,15 +373,176 @@ export async function getAyahsByKeys(
   return result;
 }
 
+function parseTopicKeywords(raw: string): string[] {
+  try {
+    const keywords: unknown = JSON.parse(raw);
+    if (Array.isArray(keywords)) {
+      return keywords.filter((keyword): keyword is string => typeof keyword === 'string');
+    }
+  } catch {
+    // Older keyword values may be comma-separated.
+  }
+  return raw.split(',').map((keyword) => keyword.trim()).filter(Boolean);
+}
+
+function mapTopicRow(row: TopicRow): QuranTopic {
+  return {
+    id: row.id,
+    category: row.category,
+    reviewStatus: row.review_status,
+    featured: row.featured === 1,
+    titleId: row.title_id,
+    titleEn: row.title_en,
+    titleDe: row.title_de,
+    keywordsId: parseTopicKeywords(row.keywords_id),
+    keywordsEn: parseTopicKeywords(row.keywords_en),
+    keywordsDe: parseTopicKeywords(row.keywords_de),
+    sortOrder: row.sort_order,
+  };
+}
+
+export async function getAllTopics(database?: SqlDatabase): Promise<QuranTopic[]> {
+  const db = database ?? (await getQuranDatabase());
+  const rows = await db.getAllAsync<TopicRow>('SELECT * FROM topics ORDER BY sort_order ASC, id ASC');
+  return rows.map(mapTopicRow);
+}
+
+export async function getFeaturedTopics(database?: SqlDatabase): Promise<QuranTopic[]> {
+  const db = database ?? (await getQuranDatabase());
+  const rows = await db.getAllAsync<TopicRow>(
+    'SELECT * FROM topics WHERE featured = 1 ORDER BY sort_order ASC, id ASC',
+  );
+  return rows.map(mapTopicRow);
+}
+
+export async function getTopicById(
+  topicId: string,
+  database?: SqlDatabase,
+): Promise<QuranTopic | null> {
+  const db = database ?? (await getQuranDatabase());
+  const row = await db.getFirstAsync<TopicRow>('SELECT * FROM topics WHERE id = ?', [topicId]);
+  return row ? mapTopicRow(row) : null;
+}
+
+export async function getTopicAyahs(topicId: string, database?: SqlDatabase): Promise<Ayah[]> {
+  const db = database ?? (await getQuranDatabase());
+  const rows = await db.getAllAsync<AyahRow>(
+    `SELECT a.*
+     FROM topic_ayahs ta
+     JOIN ayahs a ON a.surah_id = ta.surah_id AND a.ayah_number = ta.ayah_number
+     WHERE ta.topic_id = ?
+     ORDER BY ta.sort_order ASC, ta.surah_id ASC, ta.ayah_number ASC`,
+    [topicId],
+  );
+  return rows.map(mapAyahRow);
+}
+
+function foldTopicSearchText(text: string): string {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+}
+
+export function searchTopicsLocal(topics: readonly QuranTopic[], rawQuery: string): QuranTopic[] {
+  const query = foldTopicSearchText(rawQuery.trim());
+  if (!query) {
+    return [...topics];
+  }
+
+  return topics.filter((topic) =>
+    [
+      topic.titleId, topic.titleEn, topic.titleDe,
+      ...topic.keywordsId, ...topic.keywordsEn, ...topic.keywordsDe,
+    ].some((value) => foldTopicSearchText(value).includes(query)),
+  );
+}
+
+const AYAH_PAGE_QUERY = `SELECT
+  id, surah_id, ayah_number, text_uthmani, bismillah_prefix_len,
+  trans_id, trans_en, trans_de, juz, page
+  FROM ayahs
+  WHERE page = ?
+  ORDER BY surah_id ASC, ayah_number ASC`;
+
+function isMushafPage(page: number): boolean {
+  return Number.isInteger(page) && page >= 1 && page <= 604;
+}
+
+export async function getAyahsByPage(page: number, database?: SqlDatabase): Promise<Ayah[]> {
+  if (!isMushafPage(page)) {
+    return [];
+  }
+  const db = database ?? (await getQuranDatabase());
+  const rows = await db.getAllAsync<AyahRow>(AYAH_PAGE_QUERY, [page]);
+  return rows.map(mapAyahRow);
+}
+
+export async function getFirstAyahOfPage(
+  page: number,
+  database?: SqlDatabase,
+): Promise<Ayah | null> {
+  if (!isMushafPage(page)) {
+    return null;
+  }
+  const db = database ?? (await getQuranDatabase());
+  const row = await db.getFirstAsync<AyahRow>(`${AYAH_PAGE_QUERY} LIMIT 1`, [page]);
+  return row ? mapAyahRow(row) : null;
+}
+
+export async function getPageStartForSurah(
+  surahId: number,
+  database?: SqlDatabase,
+): Promise<number | null> {
+  if (!Number.isInteger(surahId) || surahId < 1 || surahId > 114) {
+    return null;
+  }
+  const db = database ?? (await getQuranDatabase());
+  const row = await db.getFirstAsync<{ page: number }>(
+    'SELECT page FROM ayahs WHERE surah_id = ? AND ayah_number = 1',
+    [surahId],
+  );
+  return row?.page ?? null;
+}
+
+export async function getPageStartForJuz(juz: number, database?: SqlDatabase): Promise<number | null> {
+  if (!Number.isInteger(juz) || juz < 1 || juz > 30) {
+    return null;
+  }
+  const db = database ?? (await getQuranDatabase());
+  const row = await db.getFirstAsync<{ page: number }>(
+    'SELECT page FROM ayahs WHERE juz = ? ORDER BY id ASC LIMIT 1',
+    [juz],
+  );
+  return row?.page ?? null;
+}
+
+export async function getAllJuzStarts(database?: SqlDatabase): Promise<JuzStart[]> {
+  const db = database ?? (await getQuranDatabase());
+  const rows = await db.getAllAsync<Pick<AyahRow, 'juz' | 'surah_id' | 'ayah_number' | 'page'>>(
+    `SELECT juz, surah_id, ayah_number, page
+     FROM ayahs
+     WHERE id IN (SELECT MIN(id) FROM ayahs GROUP BY juz)
+     ORDER BY juz ASC`,
+  );
+  return rows.map((row) => ({
+    juz: row.juz,
+    surahId: row.surah_id,
+    ayahNumber: row.ayah_number,
+    page: row.page,
+  }));
+}
+
 export async function searchAyahsFtsPage(
   rawQuery: string,
   lang: QuranTranslationLang,
   options: SearchPageOptions = {},
   database?: SqlDatabase,
 ): Promise<QuranSearchPage> {
-  const safeMatch = buildSafeFtsQuery(rawQuery, lang);
+  const expansion = options.expandSynonyms === false ? null : expandSearchQuery(rawQuery, lang);
+  const expandedTerms = expansion?.expandedTerms ?? [];
+  const safeMatch = expansion
+    ? buildSafeFtsQueryFromGroups(expansion.termGroups, lang)
+    : buildSafeFtsQuery(rawQuery, lang);
   if (!safeMatch) {
-    return { hits: [], totalCount: 0, hasMore: false };
+    return { hits: [], totalCount: 0, hasMore: false, expandedTerms };
   }
   const safeLimit = Math.max(1, Math.min(200, Math.floor(options.limit ?? 50)));
   const safeOffset = Math.max(0, Math.floor(options.offset ?? 0));
@@ -370,7 +556,7 @@ export async function searchAyahsFtsPage(
   const totalCount = countRow?.count ?? 0;
 
   if (totalCount === 0 || safeOffset >= totalCount) {
-    return { hits: [], totalCount, hasMore: false };
+    return { hits: [], totalCount, hasMore: false, expandedTerms };
   }
 
   const rows = await db.getAllAsync<SearchHitRow>(
@@ -412,6 +598,7 @@ export async function searchAyahsFtsPage(
     hits,
     totalCount,
     hasMore: safeOffset + hits.length < totalCount,
+    expandedTerms,
   };
 }
 

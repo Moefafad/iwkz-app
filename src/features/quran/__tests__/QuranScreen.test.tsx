@@ -107,7 +107,7 @@ beforeEach(async () => {
   jest.mocked(getBookmarks).mockResolvedValue([]);
   jest.mocked(getReadingProgress).mockResolvedValue(null);
   jest.mocked(getAyahsByKeys).mockResolvedValue([]);
-  jest.mocked(searchAyahsFtsPage).mockResolvedValue({ hits: [], totalCount: 0, hasMore: false });
+  jest.mocked(searchAyahsFtsPage).mockResolvedValue({ hits: [], totalCount: 0, hasMore: false, expandedTerms: [] });
 });
 
 describe('QuranScreen', () => {
@@ -162,7 +162,7 @@ describe('QuranScreen', () => {
     };
     jest
       .mocked(searchAyahsFtsPage)
-      .mockResolvedValueOnce({ hits: [SAMPLE_HIT], totalCount: 2, hasMore: true });
+      .mockResolvedValueOnce({ hits: [SAMPLE_HIT], totalCount: 2, hasMore: true, expandedTerms: [] });
     const view = await render(<QuranScreen />);
     await waitFor(() => expect(view.getByTestId('quran-search-input')).toBeTruthy());
 
@@ -173,7 +173,7 @@ describe('QuranScreen', () => {
 
     jest
       .mocked(searchAyahsFtsPage)
-      .mockResolvedValueOnce({ hits: [secondHit], totalCount: 2, hasMore: false });
+      .mockResolvedValueOnce({ hits: [secondHit], totalCount: 2, hasMore: false, expandedTerms: [] });
     await fireEvent.press(view.getByTestId('search-load-more'));
     await waitFor(() => expect(view.getByTestId('search-hit-2-153')).toBeTruthy());
     expect(searchAyahsFtsPage).toHaveBeenCalledWith('sabar', 'id', { limit: 50, offset: 1 });
@@ -186,7 +186,7 @@ describe('QuranScreen', () => {
 
     jest
       .mocked(searchAyahsFtsPage)
-      .mockResolvedValueOnce({ hits: [], totalCount: 0, hasMore: false });
+      .mockResolvedValueOnce({ hits: [], totalCount: 0, hasMore: false, expandedTerms: [] });
     await fireEvent.changeText(view.getByTestId('quran-search-input'), 'zzznotfound');
     await waitFor(() => expect(view.getByTestId('search-empty-state')).toBeTruthy());
 
@@ -205,7 +205,7 @@ describe('QuranScreen', () => {
 
     jest
       .mocked(searchAyahsFtsPage)
-      .mockResolvedValueOnce({ hits: [SAMPLE_HIT], totalCount: 1, hasMore: false });
+      .mockResolvedValueOnce({ hits: [SAMPLE_HIT], totalCount: 1, hasMore: false, expandedTerms: [] });
     await fireEvent.press(view.getByTestId('search-retry-button'));
     await waitFor(() => expect(view.getByTestId('search-hit-2-45')).toBeTruthy());
 
