@@ -22,6 +22,12 @@ The compiler checks calendar coverage, time formatting, daily prayer order, and 
 
 `assets/audio/adhan_short.mp3` is a temporary project-generated 2.0 s 528 Hz soft sine-tone placeholder (CC0 / self-generated via `ffmpeg`, mono 44.1 kHz 64 kbps MP3, <= 30 s) copied to `android/app/src/main/res/raw/adhan_short.mp3` by `plugins/with-adhan-sound.ts`. Replace it before public release with an authorized Masjid Al-Falah IWKZ muadzin recording or a verified CC0 audio clip (<= 30 s, lowercase filename).
 
+## App icon, splash screen & monochrome notification icon
+
+Derived from official `https://iwkz.de` brand assets, refined for modern mobile icon clarity via Nano Banana (`image-generator`) and exported to exact Expo RGBA PNG dimensions (awaiting final Vorstand sign-off before public store release):
+- **Primary IWKZ emblem source:** `https://res.cloudinary.com/iwkz/image/upload/v1753358833/iwkz_logo_3f7a592b9a.svg` (hidden `Layer_2` raster reference stripped; 4-petal red/white interlocking emblem + 4 batik corner leaves + italic geometric `i`/`w`/`k`/`z` refined with crimson `#D91F26`, charcoal `#111827`, zero seams, and IWKZ Emerald `#007956 → #005A40` gradient) → `assets/icon.png` (`1024×1024`), `assets/android-icon-background.png` (`512×512`), `assets/android-icon-foreground.png` (`512×512` transparent RGBA, `60%` safe zone), `assets/splash-icon.png` (`1024×1024` transparent RGBA, wired via `expo-splash-screen` `image` & `dark.image` in `app.json`), and `assets/favicon.png` (`48×48`).
+- **Monochrome notification / themed icon source:** `https://res.cloudinary.com/iwkz/image/upload/v1773067691/alfalah_black_300x300_72a697a69f.png` (official Masjid Al-Falah Kufic diamond mark) converted to pure `#FFFFFF` on transparent RGBA (`coverage: 19%`, `cornerA=0`) → `assets/android-icon-monochrome.png` (`432×432`, also used by `react-native-notify-kit` for `ic_notification`).
+
 ## Al-Qur'an offline database (`assets/db/quran_v1.db`)
 
 Rebuild from the project root with:
