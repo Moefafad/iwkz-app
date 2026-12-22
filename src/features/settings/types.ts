@@ -48,6 +48,7 @@ export interface SettingsState {
   lastKnownLocation: LastKnownLocation | null;
   prayerAlerts: PrayerAlerts;
   preReminderMinutes: PreReminderMinutes;
+  notificationPermissionPrompted: boolean;
   quranTranslation: QuranTranslation;
   quranFontSize: QuranFontSize;
 }
@@ -63,6 +64,7 @@ export interface SettingsActions {
     mode: ObligatoryAlertMode | TerbitAlertMode,
   ) => void;
   setPreReminderMinutes: (minutes: PreReminderMinutes) => void;
+  setNotificationPermissionPrompted: (prompted: boolean) => void;
   setQuranTranslation: (translation: QuranTranslation) => void;
   setQuranFontSize: (fontSize: QuranFontSize) => void;
   resetSettings: () => void;

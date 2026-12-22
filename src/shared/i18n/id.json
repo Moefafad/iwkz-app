@@ -93,7 +93,34 @@
     "fallbackNotice": "Jadwal dihitung offline dengan metode MWL (Seventh of the Night).",
     "polarUnavailableBanner": "Jadwal otomatis tidak tersedia pada lintang kutub ini. Kembali ke jadwal IWKZ Berlin.",
     "bootstrapDataNote": "Data bootstrap awal. Jadwal resmi NocoDB IWKZ akan disinkronkan sebelum rilis.",
-    "exactAlarmBannerPlaceholder": "Pengingat tepat waktu akan diaktifkan pada Milestone 2."
+    "exactAlarmDeniedBanner": "Izin alarm tepat waktu nonaktif. Pengingat sholat mungkin terlambat.",
+    "openExactAlarmSettings": "Buka Pengaturan Alarm",
+    "gpsLoading": "Mencari lokasi GPS...",
+    "notifPermissionBanner": "Notifikasi sholat belum aktif. Izinkan notifikasi untuk menerima pengingat.",
+    "gpsDeniedBannerLastCity": "Izin lokasi ditolak. Menggunakan lokasi terakhir: {{city}}.",
+    "gpsDeniedBannerLastGps": "Izin lokasi ditolak. Menggunakan posisi GPS terakhir.",
+    "gpsDeniedBanner": "Izin lokasi ditolak. Menggunakan jadwal IWKZ Berlin.",
+    "gpsServicesOffBanner": "Layanan lokasi mati. Aktifkan GPS untuk jadwal otomatis.",
+    "gpsTimeoutBanner": "Gagal memperoleh sinyal GPS. Coba perbarui kembali.",
+    "gpsGrantAction": "Izinkan Lokasi",
+    "gpsOpenSettingsAction": "Buka Pengaturan",
+    "gpsRefreshAction": "Perbarui GPS",
+    "notifications": {
+      "channels": {
+        "adhan": "Adzan",
+        "standard": "Notifikasi Standar",
+        "silent": "Senyap",
+        "reminder": "Pengingat Awal"
+      },
+      "prayerTitle": "Waktu {{prayer}}",
+      "prayerBody": "Telah masuk waktu {{prayer}} pukul {{time}}.",
+      "preReminderTitle": "{{minutes}} mnt menuju {{prayer}}",
+      "preReminderBody": "Waktu {{prayer}} dimulai pukul {{time}}.",
+      "safeguardTitle": "Perbarui Jadwal Notifikasi",
+      "safeguardBody": "Buka aplikasi untuk menjadwalkan ulang pengingat sholat berikutnya.",
+      "testTitle": "Tes Notifikasi IWKZ",
+      "testBody": "Pengingat lokal aktif dan siap menampilkan waktu sholat."
+    }
   },
   "qibla": {
     "title": "Kiblat Finder",
@@ -134,7 +161,14 @@
       "auto": "Otomatis GPS",
       "berlinDesc": "Menggunakan jadwal resmi Masjid Al-Falah Berlin (perpetual CET/CEST).",
       "autoDesc": "Beralih ke kalkulasi offline di luar radius 30 km dari Berlin.",
-      "autoPendingNote": "Pembaruan GPS otomatis akan diaktifkan pada Milestone 2."
+      "statusLoading": "Memperbarui lokasi...",
+      "statusDenied": "Izin lokasi ditolak",
+      "statusServicesOff": "GPS perangkat nonaktif",
+      "statusTimeout": "Sinyal GPS kehabisan waktu",
+      "statusPolar": "Lintang kutub tidak didukung",
+      "statusActiveBerlin": "Aktif: IWKZ Berlin",
+      "statusActiveCity": "Aktif: {{city}}",
+      "statusActiveGps": "Aktif: Koordinat GPS"
     },
     "preReminder": {
       "label": "Pengingat Awal",
@@ -146,8 +180,18 @@
       "notifLabel": "Izin Notifikasi",
       "exactAlarmLabel": "Alarm Tepat Waktu",
       "batteryLabel": "Optimalisasi Baterai",
-      "pendingMilestone2": "Tersedia di Milestone 2",
-      "milestone2Badge": "Milestone 2",
+      "statusGranted": "Diizinkan",
+      "statusDenied": "Ditolak",
+      "statusNotDetermined": "Belum diminta",
+      "statusNotApplicable": "Tidak berlaku",
+      "batteryUnrestricted": "Tidak dibatasi",
+      "batteryOptimized": "Dioptimalkan",
+      "batteryGuide": "Pada beberapa perangkat (Xiaomi, Samsung, Oppo, Huawei), nonaktifkan pembatasan baterai agar pengingat tepat waktu.",
+      "openSettingsCta": "Buka Pengaturan",
+      "requestPermissionCta": "Izinkan",
+      "testSent": "Notifikasi tes terkirim.",
+      "testDenied": "Izin notifikasi belum aktif.",
+      "testError": "Gagal mengirim notifikasi tes.",
       "testNotifLabel": "Tes Notifikasi"
     },
     "quranTranslation": {
@@ -186,6 +230,7 @@
       "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
       "translationNote": "Terjemahan: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
+      "audioCredits": "Audio notifikasi adzan sementara menggunakan nada lokal placeholder hingga rekaman final Masjid Al-Falah IWKZ / CC0 tersedia.",
       "appVersionLabel": "Versi Aplikasi"
     }
   }

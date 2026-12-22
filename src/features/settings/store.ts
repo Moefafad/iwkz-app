@@ -120,6 +120,10 @@ export function sanitizePersistedSettings(
       VALID_PRE_REMINDERS.has(raw.preReminderMinutes as PreReminderMinutes)
         ? (raw.preReminderMinutes as PreReminderMinutes)
         : current.preReminderMinutes,
+    notificationPermissionPrompted:
+      typeof raw.notificationPermissionPrompted === 'boolean'
+        ? raw.notificationPermissionPrompted
+        : current.notificationPermissionPrompted,
     quranTranslation:
       typeof raw.quranTranslation === 'string' &&
       VALID_TRANSLATIONS.has(raw.quranTranslation as QuranTranslation)
@@ -142,6 +146,7 @@ export function createInitialSettings(): SettingsState {
     lastKnownLocation: null,
     prayerAlerts: { ...DEFAULT_PRAYER_ALERTS },
     preReminderMinutes: 10,
+    notificationPermissionPrompted: false,
     quranTranslation: initialLocale,
     quranFontSize: 'M',
   };
@@ -201,6 +206,9 @@ export const useSettingsStore = create<SettingsStore>()(
 
       setPreReminderMinutes: (preReminderMinutes: PreReminderMinutes) =>
         set({ preReminderMinutes }),
+
+      setNotificationPermissionPrompted: (notificationPermissionPrompted: boolean) =>
+        set({ notificationPermissionPrompted }),
 
       setQuranTranslation: (quranTranslation: QuranTranslation) =>
         set({ quranTranslation }),

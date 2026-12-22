@@ -13,12 +13,13 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { usePrayerRuntimeSync } from '@/features/prayer/usePrayerRuntimeSync';
 import { useSettingsStore } from '@/features/settings/store';
 import { useAppTheme } from '@/shared/components';
 import { FONT_ASSETS } from '@/shared/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-
+// Headless launches need both registered before any component mounts.
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const locale = useSettingsStore((s) => s.locale);
@@ -26,6 +27,7 @@ export default function RootLayout() {
   const { scheme, tokens } = useAppTheme();
   const { setColorScheme } = useColorScheme();
   const ready = fontsLoaded || Boolean(fontError);
+  usePrayerRuntimeSync();
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});

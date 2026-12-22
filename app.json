@@ -22,6 +22,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE"
+      ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.ACCESS_NOTIFICATION_POLICY",
@@ -49,7 +56,35 @@
             "backgroundColor": "#0B1117"
           }
         }
-      ]
+      ],
+      "expo-background-task",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "IWKZ Berlin uses your location while the app is open to switch prayer times automatically outside Berlin and to compute Qibla direction.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "react-native-notify-kit",
+        {
+          "android": {
+            "icons": [
+              {
+                "name": "ic_notification",
+                "path": "./assets/android-icon-monochrome.png",
+                "type": "small"
+              }
+            ]
+          }
+        }
+      ],
+      "./plugins/with-adhan-sound.ts"
     ],
     "experiments": {
       "typedRoutes": true

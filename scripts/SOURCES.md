@@ -18,3 +18,7 @@ Prayer inputs support CSV rows, JSON row arrays, and JSON objects keyed by `DD.M
 
 The compiler checks calendar coverage, time formatting, daily prayer order, and the reference times before writing the dataset as `official-nocodb`. If official reference times have changed, confirm the differences with IWKZ-Dev before updating the fixtures. Use the export command for subsequent official builds. The bootstrap command writes the bootstrap dataset.
 
+## Adhan notification audio
+
+`assets/audio/adhan_short.mp3` is a temporary project-generated 2.0 s 528 Hz soft sine-tone placeholder (CC0 / self-generated via `ffmpeg`, mono 44.1 kHz 64 kbps MP3, <= 30 s) copied to `android/app/src/main/res/raw/adhan_short.mp3` by `plugins/with-adhan-sound.ts`. Replace it before public release with an authorized Masjid Al-Falah IWKZ muadzin recording or a verified CC0 audio clip (<= 30 s, lowercase filename).
+

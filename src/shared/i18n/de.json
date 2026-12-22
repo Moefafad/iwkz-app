@@ -93,7 +93,34 @@
     "fallbackNotice": "Offline berechnet mit MWL (Seventh of the Night).",
     "polarUnavailableBanner": "Offline-Berechnung an dieser Polarbreite nicht verfügbar. Zurück zu IWKZ Berlin.",
     "bootstrapDataNote": "Vorläufige Startdaten. Der offizielle IWKZ-Plan wird vor Veröffentlichung ergänzt.",
-    "exactAlarmBannerPlaceholder": "Exakte Alarme werden in Meilenstein 2 aktiviert."
+    "exactAlarmDeniedBanner": "Exakte Alarme sind aus. Gebetshinweise können verzögert sein.",
+    "openExactAlarmSettings": "Alarme öffnen",
+    "gpsLoading": "GPS-Standort wird gesucht...",
+    "notifPermissionBanner": "Gebetshinweise sind aus. Erlaube Benachrichtigungen, um Erinnerungen zu erhalten.",
+    "gpsDeniedBannerLastCity": "Standort abgelehnt. Letzter Ort wird genutzt: {{city}}.",
+    "gpsDeniedBannerLastGps": "Standort abgelehnt. Letzte GPS-Position wird genutzt.",
+    "gpsDeniedBanner": "Standort verweigert. Nutzt IWKZ Berlin.",
+    "gpsServicesOffBanner": "Standortdienst ist aus. GPS für Auto-Zeiten aktivieren.",
+    "gpsTimeoutBanner": "GPS-Zeitüberschreitung. Bitte erneut versuchen.",
+    "gpsGrantAction": "Standort erlauben",
+    "gpsOpenSettingsAction": "Einstellungen",
+    "gpsRefreshAction": "GPS aktualisieren",
+    "notifications": {
+      "channels": {
+        "adhan": "Adhan",
+        "standard": "Standard-Hinweise",
+        "silent": "Stumm",
+        "reminder": "Vorerinnerungen"
+      },
+      "prayerTitle": "Zeit für {{prayer}}",
+      "prayerBody": "Es ist Zeit für {{prayer}} ({{time}}).",
+      "preReminderTitle": "{{minutes}} Min. bis {{prayer}}",
+      "preReminderBody": "{{prayer}} beginnt um {{time}}.",
+      "safeguardTitle": "Hinweise aktualisieren",
+      "safeguardBody": "App öffnen, um kommende Gebetshinweise neu zu planen.",
+      "testTitle": "IWKZ Test-Hinweis",
+      "testBody": "Lokale Hinweise sind aktiv und bereit."
+    }
   },
   "qibla": {
     "title": "Qibla-Finder",
@@ -134,7 +161,14 @@
       "auto": "Auto-GPS",
       "berlinDesc": "Nutzt den offiziellen Dauerplan der Al-Falah-Moschee Berlin (MEZ/MESZ).",
       "autoDesc": "Wechselt ab 30 km Entfernung von Berlin zur Offline-Berechnung.",
-      "autoPendingNote": "Automatische GPS-Updates folgen in Meilenstein 2."
+      "statusLoading": "Standort wird geladen...",
+      "statusDenied": "Standort verweigert",
+      "statusServicesOff": "Geräte-GPS ist aus",
+      "statusTimeout": "GPS-Zeitüberschreitung",
+      "statusPolar": "Polarbreite nicht unterstützt",
+      "statusActiveBerlin": "Aktiv: IWKZ Berlin",
+      "statusActiveCity": "Aktiv: {{city}}",
+      "statusActiveGps": "Aktiv: GPS-Koordinaten"
     },
     "preReminder": {
       "label": "Vorerinnerung",
@@ -146,8 +180,18 @@
       "notifLabel": "Benachrichtigungen",
       "exactAlarmLabel": "Exakte Alarme",
       "batteryLabel": "Akku-Optimierung",
-      "pendingMilestone2": "Ab Meilenstein 2 verfügbar",
-      "milestone2Badge": "Meilenstein 2",
+      "statusGranted": "Erlaubt",
+      "statusDenied": "Abgelehnt",
+      "statusNotDetermined": "Offen",
+      "statusNotApplicable": "N/V",
+      "batteryUnrestricted": "Unbeschränkt",
+      "batteryOptimized": "Optimiert",
+      "batteryGuide": "Bei manchen Geräten (Xiaomi, Samsung, Oppo, Huawei) Akku-Limit deaktivieren.",
+      "openSettingsCta": "Einstellungen",
+      "requestPermissionCta": "Erlauben",
+      "testSent": "Test-Hinweis gesendet.",
+      "testDenied": "Benachrichtigungen nicht erlaubt.",
+      "testError": "Test-Hinweis fehlgeschlagen.",
       "testNotifLabel": "Test-Hinweis"
     },
     "quranTranslation": {
@@ -186,6 +230,7 @@
       "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
       "translationNote": "Übersetzungen: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
+      "audioCredits": "Adhan-Audio nutzt vorerst einen lokalen Platzhalterton bis zur finalen Aufnahme von Masjid Al-Falah IWKZ / CC0.",
       "appVersionLabel": "App-Version"
     }
   }

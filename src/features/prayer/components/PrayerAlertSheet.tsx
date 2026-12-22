@@ -1,12 +1,18 @@
 import * as Haptics from 'expo-haptics';
-import { Circle, CircleDot } from 'lucide-react-native';
+import { AlertTriangle, Circle, CircleDot } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
 import type { ObligatoryAlertMode } from '@/features/settings/types';
-import { AppText, BottomSheet, useAppTheme } from '@/shared/components';
+import { ActionButton, AppText, BottomSheet, useAppTheme } from '@/shared/components';
 
+import {
+  handleAlertActivation,
+  openNotificationSettings,
+  syncPrayerNotifications,
+  useNotificationStatusStore,
+} from '../notifications/controller';
 import type { PrayerKey } from '../types';
 
 const OBLIGATORY_MODES: readonly ObligatoryAlertMode[] = ['adhan', 'standard', 'off'];
@@ -21,6 +27,8 @@ export function PrayerAlertSheet({ prayerKey, onClose }: PrayerAlertSheetProps) 
   const { t } = useTranslation();
   const { tokens } = useAppTheme();
   const alerts = useSettingsStore((s) => s.prayerAlerts);
+  const permissions = useNotificationStatusStore((s) => s.permissions);
+  const hasLoadedPermissions = useNotificationStatusStore((s) => s.hasLoadedPermissions);
   if (!prayerKey) return null;
 
   const prayer = t(`prayer.names.${prayerKey}`);
@@ -28,6 +36,8 @@ export function PrayerAlertSheet({ prayerKey, onClose }: PrayerAlertSheetProps) 
 
   const select = (mode: ObligatoryAlertMode) => {
     useSettingsStore.getState().setPrayerAlert(prayerKey, mode);
+    if (mode !== 'off') void handleAlertActivation();
+    else void syncPrayerNotifications();
     Haptics.selectionAsync().catch(() => {});
     onClose();
   };
@@ -35,6 +45,32 @@ export function PrayerAlertSheet({ prayerKey, onClose }: PrayerAlertSheetProps) 
   return (
     <BottomSheet visible title={t('prayer.alerts.sheetTitle', { prayer })} onClose={onClose}>
       <AppText color={tokens.textSecondary}>{t('prayer.alerts.sheetDesc', { prayer })}</AppText>
+      {hasLoadedPermissions && permissions.notifications === 'denied' ? (
+        <View
+          testID="alert-sheet-notif-denied"
+          style={{
+            gap: 8,
+            padding: 12,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: tokens.accentBorder,
+            backgroundColor: tokens.accentSubtle,
+          }}
+        >
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <AlertTriangle size={20} color={tokens.accentText} strokeWidth={1.75} />
+            <AppText color={tokens.accentText} style={{ flex: 1 }}>
+              {t('prayer.alerts.notifDisabledNote')}
+            </AppText>
+          </View>
+          <ActionButton
+            label={t('settings.permissions.openSettingsCta')}
+            onPress={() => {
+              void openNotificationSettings();
+            }}
+          />
+        </View>
+      ) : null}
       {modes.map((mode) => {
         const checked = alerts[prayerKey] === mode;
         const Radio = checked ? CircleDot : Circle;

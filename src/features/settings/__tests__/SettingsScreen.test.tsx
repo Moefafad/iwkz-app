@@ -1,6 +1,10 @@
-import { fireEvent, render } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import * as Location from 'expo-location';
+import { Platform, StyleSheet } from 'react-native';
+import notifee, { AuthorizationStatus } from 'react-native-notify-kit';
 
+import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
+import { useNotificationStatusStore } from '@/features/prayer/notifications/controller';
 import {
   DEFAULT_PRAYER_ALERTS,
   sanitizePersistedSettings,
@@ -25,8 +29,16 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 
 beforeEach(async () => {
+  jest.requireMock('react-native-notify-kit').__resetNotifyKitMock();
+  jest.clearAllMocks();
   useSettingsStore.getState().resetSettings();
+  useNotificationStatusStore.getState().reset();
+  useAutoGpsStore.getState().reset();
   await i18n.changeLanguage('id');
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 it('switches language and theme', async () => {
@@ -50,14 +62,14 @@ it('applies the XL Arabic preset to the preview', async () => {
   expect(style).toMatchObject({ fontSize: 38, lineHeight: 80, includeFontPadding: true, paddingVertical: 8 });
 });
 
-it('renders the Impressum, full Tanzil copyright, pressable tanzil.net link, and disables Auto GPS', async () => {
+it('renders the Impressum, full Tanzil copyright, pressable tanzil.net link, and enables Auto GPS', async () => {
   const view = await render(<SettingsScreen />);
   expect(view.getByText('Indonesischer Weisheits- & Kulturzentrum e.V.')).toBeTruthy();
   expect(view.getByText(/Copyright \(C\) 2007-2026 Tanzil Project.*CC BY 3\.0/)).toBeTruthy();
   expect(view.getByText('tanzil.net')).toBeTruthy();
 
   const autoGpsBtn = view.getByRole('radio', { name: 'Otomatis GPS' });
-  expect(autoGpsBtn.props.accessibilityState?.disabled).toBe(true);
+  expect(autoGpsBtn.props.accessibilityState?.disabled).toBe(false);
 });
 
 it('sanitizes malformed persisted Syuruq alert mode and fills missing keys on hydration', () => {
@@ -88,4 +100,97 @@ it('sanitizes malformed persisted Syuruq alert mode and fills missing keys on hy
     updatedAtMs: 123456,
     cityName: 'Berlin',
   });
+});
+
+it('acquires GPS for Auto mode and resets cleanly back to Berlin', async () => {
+  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValueOnce({
+    coords: {
+      latitude: 48.13743,
+      longitude: 11.57549,
+      altitude: null,
+      accuracy: 25,
+      altitudeAccuracy: null,
+      heading: null,
+      speed: null,
+    },
+    timestamp: Date.now(),
+  });
+  const view = await render(<SettingsScreen />);
+
+  await fireEvent.press(view.getByRole('radio', { name: 'Otomatis GPS' }));
+  await waitFor(() => expect(view.getByText('Aktif: Munich')).toBeTruthy());
+  expect(useSettingsStore.getState().effectivePrayerSource).toBe('adhan-fallback');
+  expect(useSettingsStore.getState().lastKnownLocation).toMatchObject({ lat: 48.14, lon: 11.58, cityName: 'Munich' });
+
+  await fireEvent.press(view.getByRole('radio', { name: 'IWKZ Berlin' }));
+  expect(useSettingsStore.getState().locationMode).toBe('berlin');
+  expect(useSettingsStore.getState().effectivePrayerSource).toBe('iwkz-berlin');
+  expect(useAutoGpsStore.getState().status).toBe('idle');
+  expect(view.queryByTestId('settings-gps-status')).toBeNull();
+});
+
+it('shows live permission badges and opens the matching system settings', async () => {
+  // Battery optimisation is only queried on Android.
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const view = await render(<SettingsScreen />);
+
+  await waitFor(() =>
+    expect(within(view.getByTestId('permission-row-battery')).getByText('Tidak dibatasi')).toBeTruthy(),
+  );
+  expect(within(view.getByTestId('permission-row-notif')).getByText('Diizinkan')).toBeTruthy();
+  expect(within(view.getByTestId('permission-row-exact-alarm')).getByText('Diizinkan')).toBeTruthy();
+  expect(view.queryByText(/Milestone 2/)).toBeNull();
+
+  await fireEvent.press(view.getByTestId('permission-row-exact-alarm'));
+  expect(notifee.openAlarmPermissionSettings).toHaveBeenCalled();
+  await fireEvent.press(view.getByTestId('permission-row-battery'));
+  expect(notifee.openBatteryOptimizationSettings).toHaveBeenCalled();
+});
+
+it('sends a test notification and confirms it', async () => {
+  const view = await render(<SettingsScreen />);
+  const button = view.getByTestId('test-notification-button');
+  expect(button.props.accessibilityState?.disabled).toBe(false);
+
+  await fireEvent.press(button);
+  await waitFor(() => expect(view.getByTestId('test-notification-feedback')).toBeTruthy());
+  expect(notifee.displayNotification).toHaveBeenCalled();
+  expect(view.getByText('Notifikasi tes terkirim.')).toBeTruthy();
+});
+
+it('reports a denied test notification without displaying one', async () => {
+  const denied = {
+    ...(await notifee.getNotificationSettings()),
+    authorizationStatus: AuthorizationStatus.DENIED,
+  };
+  jest.mocked(notifee.getNotificationSettings).mockResolvedValue(denied);
+  const view = await render(<SettingsScreen />);
+
+  await fireEvent.press(view.getByTestId('test-notification-button'));
+  await waitFor(() => expect(view.getByText('Izin notifikasi belum aktif.')).toBeTruthy());
+  expect(notifee.displayNotification).not.toHaveBeenCalled();
+});
+
+it('disables the exact alarm row on iOS', async () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  const view = await render(<SettingsScreen />);
+
+  const row = view.getByTestId('permission-row-exact-alarm');
+  expect(row.props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(row);
+  expect(notifee.openAlarmPermissionSettings).not.toHaveBeenCalled();
+});
+
+it.each([
+  { optimized: true, badge: 'Dioptimalkan', platform: 'android' },
+  { optimized: null, badge: 'Tidak berlaku', platform: 'ios' },
+  { optimized: false, badge: 'Tidak dibatasi', platform: 'android' },
+] as const)('shows the battery guide when optimization is $optimized as applicable', async ({ optimized, badge, platform }) => {
+  jest.replaceProperty(Platform, 'OS', platform);
+  if (optimized !== null) jest.mocked(notifee.isBatteryOptimizationEnabled).mockResolvedValue(optimized);
+  const view = await render(<SettingsScreen />);
+
+  await waitFor(() => expect(useNotificationStatusStore.getState().hasLoadedPermissions).toBe(true));
+  expect(within(view.getByTestId('permission-row-battery')).getByText(badge)).toBeTruthy();
+  expect(Boolean(view.queryByTestId('battery-guide-note'))).toBe(optimized !== false);
 });

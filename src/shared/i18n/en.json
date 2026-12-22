@@ -93,7 +93,34 @@
     "fallbackNotice": "Schedule calculated offline using MWL (Seventh of the Night).",
     "polarUnavailableBanner": "Offline fallback is unavailable at this polar latitude. Switch back to IWKZ Berlin.",
     "bootstrapDataNote": "Initial bootstrap data. Official IWKZ NocoDB schedule will be synced before release.",
-    "exactAlarmBannerPlaceholder": "Exact alarm reminders will be enabled in Milestone 2."
+    "exactAlarmDeniedBanner": "Exact alarm permission is off. Prayer reminders may be delayed.",
+    "openExactAlarmSettings": "Open Alarm Settings",
+    "gpsLoading": "Finding GPS location...",
+    "notifPermissionBanner": "Prayer notifications are off. Allow notifications to receive reminders.",
+    "gpsDeniedBannerLastCity": "Location permission denied. Using last location: {{city}}.",
+    "gpsDeniedBannerLastGps": "Location permission denied. Using last GPS position.",
+    "gpsDeniedBanner": "Location permission denied. Using IWKZ Berlin schedule.",
+    "gpsServicesOffBanner": "Location services are off. Enable GPS for automatic times.",
+    "gpsTimeoutBanner": "Could not get a GPS fix in time. Please try again.",
+    "gpsGrantAction": "Allow Location",
+    "gpsOpenSettingsAction": "Open Settings",
+    "gpsRefreshAction": "Refresh GPS",
+    "notifications": {
+      "channels": {
+        "adhan": "Adhan",
+        "standard": "Standard Alerts",
+        "silent": "Silent",
+        "reminder": "Pre-Reminders"
+      },
+      "prayerTitle": "{{prayer}} Time",
+      "prayerBody": "It is time for {{prayer}} ({{time}}).",
+      "preReminderTitle": "{{minutes}} min until {{prayer}}",
+      "preReminderBody": "{{prayer}} begins at {{time}}.",
+      "safeguardTitle": "Refresh Notification Schedule",
+      "safeguardBody": "Open the app to reschedule your upcoming prayer reminders.",
+      "testTitle": "IWKZ Test Notification",
+      "testBody": "Local reminders are active and ready for prayer times."
+    }
   },
   "qibla": {
     "title": "Qibla Finder",
@@ -134,7 +161,14 @@
       "auto": "Auto GPS",
       "berlinDesc": "Uses the official Masjid Al-Falah Berlin perpetual schedule (CET/CEST).",
       "autoDesc": "Switches to offline calculation beyond a 30 km radius from Berlin.",
-      "autoPendingNote": "Automatic GPS updates will be enabled in Milestone 2."
+      "statusLoading": "Updating location...",
+      "statusDenied": "Location permission denied",
+      "statusServicesOff": "Device GPS is off",
+      "statusTimeout": "GPS request timed out",
+      "statusPolar": "Polar latitude unsupported",
+      "statusActiveBerlin": "Active: IWKZ Berlin",
+      "statusActiveCity": "Active: {{city}}",
+      "statusActiveGps": "Active: GPS coordinates"
     },
     "preReminder": {
       "label": "Pre-Reminder",
@@ -146,8 +180,18 @@
       "notifLabel": "Notification Permission",
       "exactAlarmLabel": "Exact Alarms",
       "batteryLabel": "Battery Optimization",
-      "pendingMilestone2": "Available in Milestone 2",
-      "milestone2Badge": "Milestone 2",
+      "statusGranted": "Allowed",
+      "statusDenied": "Denied",
+      "statusNotDetermined": "Not set",
+      "statusNotApplicable": "N/A",
+      "batteryUnrestricted": "Unrestricted",
+      "batteryOptimized": "Optimized",
+      "batteryGuide": "On some devices (Xiaomi, Samsung, Oppo, Huawei), turn off battery restrictions so reminders arrive on time.",
+      "openSettingsCta": "Open Settings",
+      "requestPermissionCta": "Allow",
+      "testSent": "Test notification sent.",
+      "testDenied": "Notification permission is not granted.",
+      "testError": "Could not send test notification.",
       "testNotifLabel": "Test Notification"
     },
     "quranTranslation": {
@@ -186,6 +230,7 @@
       "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
       "translationNote": "Translations: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
+      "audioCredits": "Adhan notification audio currently uses a temporary local placeholder tone pending the final Masjid Al-Falah IWKZ / CC0 recording.",
       "appVersionLabel": "App Version"
     }
   }

@@ -1,5 +1,6 @@
+import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { AlertTriangle, MapPin, Settings } from 'lucide-react-native';
+import { AlertTriangle, MapPin, RefreshCw, Settings } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, ScrollView, View } from 'react-native';
@@ -10,6 +11,7 @@ import {
   formatEpochInTimeZone,
   getBerlinCalendarParts,
   getBerlinTimezoneAbbr,
+  getDeviceTimeZone,
   isLocationStale,
   resolveAdhanFallbackDay,
   resolveIwkzBerlinDay,
@@ -21,6 +23,14 @@ import { FridayCard } from '@/features/prayer/components/FridayCard';
 import { HeroCountdownCard } from '@/features/prayer/components/HeroCountdownCard';
 import { PrayerAlertSheet } from '@/features/prayer/components/PrayerAlertSheet';
 import { PrayerRow } from '@/features/prayer/components/PrayerRow';
+import { refreshAutoGpsLocation, useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
+import {
+  handleAlertActivation,
+  openExactAlarmSettings,
+  openNotificationSettings,
+  refreshNotificationPermissions,
+  useNotificationStatusStore,
+} from '@/features/prayer/notifications/controller';
 import { useSettingsStore } from '@/features/settings/store';
 import { ActionButton, AppText, Badge, Card, IconButton, useAppTheme } from '@/shared/components';
 
@@ -45,8 +55,41 @@ function useNow(): number {
   return now;
 }
 
-function deviceTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin';
+type WarningAction = { label: string; onPress: () => void };
+
+function WarningBanner({
+  testID,
+  message,
+  actions,
+}: {
+  testID?: string;
+  message: string;
+  actions: readonly WarningAction[];
+}) {
+  const { tokens } = useAppTheme();
+  return (
+    <View
+      testID={testID}
+      style={{
+        gap: 8,
+        padding: 12,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: tokens.accentBorder,
+        backgroundColor: tokens.accentSubtle,
+      }}
+    >
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <AlertTriangle size={20} color={tokens.accentText} strokeWidth={1.75} />
+        <AppText color={tokens.accentText} style={{ flex: 1 }}>
+          {message}
+        </AppText>
+      </View>
+      {actions.map((action) => (
+        <ActionButton key={action.label} label={action.label} onPress={action.onPress} />
+      ))}
+    </View>
+  );
 }
 
 export function PrayerScreenContent() {
@@ -60,10 +103,19 @@ export function PrayerScreenContent() {
   const alerts = useSettingsStore((s) => s.prayerAlerts);
   const preReminderMinutes = useSettingsStore((s) => s.preReminderMinutes);
   const [sheetKey, setSheetKey] = useState<PrayerKey | null>(null);
+  const permissions = useNotificationStatusStore((s) => s.permissions);
+  const hasLoadedPermissions = useNotificationStatusStore((s) => s.hasLoadedPermissions);
+  const degradedToInexact = useNotificationStatusStore((s) => s.degradedToInexact);
+  const gpsStatus = useAutoGpsStore((s) => s.status);
+  const canAskAgain = useAutoGpsStore((s) => s.canAskAgain);
+
+  useEffect(() => {
+    if (!useNotificationStatusStore.getState().hasLoadedPermissions) void refreshNotificationPermissions();
+  }, []);
 
   const wantsFallback =
     locationMode === 'auto' && effectiveSource === 'adhan-fallback' && location !== null;
-  const fallbackTimeZone = wantsFallback ? deviceTimeZone() : 'Europe/Berlin';
+  const fallbackTimeZone = wantsFallback ? getDeviceTimeZone() : 'Europe/Berlin';
   const todayKey = wantsFallback
     ? formatEpochInTimeZone(nowMs, fallbackTimeZone).dateKey
     : getBerlinCalendarParts(nowMs).dateKey;
@@ -127,7 +179,52 @@ export function PrayerScreenContent() {
   const switchToBerlin = () => {
     useSettingsStore.getState().setLocationMode('berlin');
     useSettingsStore.getState().setEffectivePrayerSource('iwkz-berlin');
+    useAutoGpsStore.getState().reset();
   };
+
+  const anyAlertActive = Object.values(alerts).some((mode) => mode !== 'off');
+  const showNotifPermissionBanner =
+    hasLoadedPermissions && anyAlertActive && permissions.notifications !== 'granted';
+  const notificationPermissionUndetermined = permissions.notifications === 'not-determined';
+  const showExactAlarmBanner =
+    hasLoadedPermissions &&
+    permissions.notifications === 'granted' &&
+    (permissions.exactAlarm === 'denied' || degradedToInexact) &&
+    (anyAlertActive || degradedToInexact);
+  const showPolarBanner = fallbackUnavailable || (locationMode === 'auto' && gpsStatus === 'polar-unavailable');
+
+  const backToBerlin: WarningAction = { label: t('prayer.switchBackToBerlin'), onPress: switchToBerlin };
+  const refreshGps: WarningAction = {
+    label: t('prayer.gpsRefreshAction'),
+    onPress: () => {
+      void refreshAutoGpsLocation({ requestPermission: true });
+    },
+  };
+
+  let gpsWarning: { message: string; action: WarningAction } | null = null;
+  if (locationMode === 'auto') {
+    if (gpsStatus === 'permission-denied') {
+      gpsWarning = {
+        message: today.source === 'adhan-fallback'
+          ? location?.cityName
+            ? t('prayer.gpsDeniedBannerLastCity', { city: location.cityName })
+            : t('prayer.gpsDeniedBannerLastGps')
+          : t('prayer.gpsDeniedBanner'),
+        action: canAskAgain
+          ? { ...refreshGps, label: t('prayer.gpsGrantAction') }
+          : {
+              label: t('prayer.gpsOpenSettingsAction'),
+              onPress: () => {
+                Linking.openSettings().catch(() => {});
+              },
+            },
+      };
+    } else if (gpsStatus === 'services-disabled') {
+      gpsWarning = { message: t('prayer.gpsServicesOffBanner'), action: refreshGps };
+    } else if (gpsStatus === 'timeout' || gpsStatus === 'error') {
+      gpsWarning = { message: t('prayer.gpsTimeoutBanner'), action: refreshGps };
+    }
+  }
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: tokens.background }}>
@@ -143,47 +240,78 @@ export function PrayerScreenContent() {
             <IconButton icon={Settings} accessibilityLabel={t('common.settings')} onPress={() => router.push('/settings')} />
           </View>
 
-          {fallbackUnavailable ? (
+          {showNotifPermissionBanner ? (
+            <WarningBanner
+              testID="notif-permission-banner"
+              message={notificationPermissionUndetermined
+                ? t('prayer.notifPermissionBanner')
+                : t('prayer.alerts.notifDisabledNote')}
+              actions={[notificationPermissionUndetermined
+                ? {
+                    label: t('settings.permissions.requestPermissionCta'),
+                    onPress: () => { void handleAlertActivation(); },
+                  }
+                : {
+                    label: t('settings.permissions.openSettingsCta'),
+                    onPress: () => { void openNotificationSettings(); },
+                  }]}
+            />
+          ) : null}
+
+          {showExactAlarmBanner ? (
+            <WarningBanner
+              testID="exact-alarm-denied-banner"
+              message={t('prayer.exactAlarmDeniedBanner')}
+              actions={[
+                {
+                  label: t('prayer.openExactAlarmSettings'),
+                  onPress: () => {
+                    void openExactAlarmSettings();
+                  },
+                },
+              ]}
+            />
+          ) : null}
+
+          {locationMode === 'auto' && gpsStatus === 'loading' ? (
             <View
-              testID="polar-unavailable-banner"
+              testID="auto-gps-loading-banner"
               style={{
+                flexDirection: 'row',
+                alignItems: 'center',
                 gap: 8,
                 padding: 12,
                 borderRadius: 16,
                 borderWidth: 1,
-                borderColor: tokens.accentBorder,
-                backgroundColor: tokens.accentSubtle,
+                borderColor: tokens.border,
+                backgroundColor: tokens.surfaceElevated,
               }}
             >
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <AlertTriangle size={20} color={tokens.accentText} strokeWidth={1.75} />
-                <AppText color={tokens.accentText} style={{ flex: 1 }}>
-                  {t('prayer.polarUnavailableBanner')}
-                </AppText>
-              </View>
-              <ActionButton label={t('prayer.switchBackToBerlin')} onPress={switchToBerlin} />
+              <RefreshCw size={20} color={tokens.textSecondary} strokeWidth={1.75} />
+              <AppText color={tokens.textSecondary} style={{ flex: 1 }}>
+                {t('prayer.gpsLoading')}
+              </AppText>
             </View>
           ) : null}
 
+          {gpsWarning ? (
+            <WarningBanner
+              testID="auto-gps-status-banner"
+              message={gpsWarning.message}
+              actions={[gpsWarning.action, backToBerlin]}
+            />
+          ) : null}
+
+          {showPolarBanner ? (
+            <WarningBanner
+              testID="polar-unavailable-banner"
+              message={t('prayer.polarUnavailableBanner')}
+              actions={[backToBerlin]}
+            />
+          ) : null}
+
           {isStale ? (
-            <View
-              style={{
-                gap: 8,
-                padding: 12,
-                borderRadius: 16,
-                borderWidth: 1,
-                borderColor: tokens.accentBorder,
-                backgroundColor: tokens.accentSubtle,
-              }}
-            >
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <AlertTriangle size={20} color={tokens.accentText} strokeWidth={1.75} />
-                <AppText color={tokens.accentText} style={{ flex: 1 }}>
-                  {t('prayer.staleGpsBanner')}
-                </AppText>
-              </View>
-              <ActionButton label={t('prayer.switchBackToBerlin')} onPress={switchToBerlin} />
-            </View>
+            <WarningBanner message={t('prayer.staleGpsBanner')} actions={[refreshGps, backToBerlin]} />
           ) : null}
 
           <HeroCountdownCard

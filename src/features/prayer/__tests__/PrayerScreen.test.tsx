@@ -1,6 +1,9 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { Platform, StyleSheet } from 'react-native';
+import notifee, { AndroidNotificationSetting, AuthorizationStatus } from 'react-native-notify-kit';
 
+import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
+import { useNotificationStatusStore } from '@/features/prayer/notifications/controller';
 import { useSettingsStore } from '@/features/settings/store';
 import i18n from '@/shared/i18n';
 
@@ -23,11 +26,16 @@ jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 beforeEach(async () => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2026-12-22T09:28:00Z'));
+  jest.requireMock('react-native-notify-kit').__resetNotifyKitMock();
+  jest.clearAllMocks();
   useSettingsStore.getState().resetSettings();
+  useNotificationStatusStore.getState().reset();
+  useAutoGpsStore.getState().reset();
   await i18n.changeLanguage('id');
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -96,4 +104,83 @@ it('renders German labels', async () => {
   expect(view.getByText('Sonnenaufgang')).toBeTruthy();
   expect(view.getByText('Freitagsgebet Al-Falah')).toBeTruthy();
   expect(view.getByText('10 Min. vorher')).toBeTruthy();
+});
+
+it('warns when exact alarms are denied and opens the alarm settings', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const granted = await notifee.getNotificationSettings();
+  jest.mocked(notifee.getNotificationSettings).mockResolvedValue({
+    ...granted,
+    android: { ...granted.android, alarm: AndroidNotificationSetting.DISABLED },
+  });
+  const view = await render(<PrayerScreen />);
+
+  await waitFor(() => expect(view.getByTestId('exact-alarm-denied-banner')).toBeTruthy());
+  await fireEvent.press(view.getByText('Buka Pengaturan Alarm'));
+  expect(notifee.openAlarmPermissionSettings).toHaveBeenCalled();
+});
+
+it('requests notification permission on first activation and explains a denial in the sheet', async () => {
+  const denied = {
+    ...(await notifee.getNotificationSettings()),
+    authorizationStatus: AuthorizationStatus.DENIED,
+  };
+  jest.mocked(notifee.getNotificationSettings).mockResolvedValue(denied);
+  jest.mocked(notifee.requestPermission).mockResolvedValue(denied);
+  const view = await render(<PrayerScreen />);
+
+  await fireEvent.press(view.getByTestId('alert-button-dzuhur'));
+  await fireEvent.press(view.getByText('Standar'));
+  await waitFor(() => expect(notifee.requestPermission).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(useNotificationStatusStore.getState().lastSyncAtMs).not.toBeNull());
+
+  await fireEvent.press(view.getByTestId('alert-button-dzuhur'));
+  const sheetNotice = view.getByTestId('alert-sheet-notif-denied');
+  await fireEvent.press(within(sheetNotice).getByText('Buka Pengaturan'));
+  expect(notifee.openNotificationSettings).toHaveBeenCalled();
+});
+
+it.each(['permission-denied', 'timeout'] as const)(
+  'shows the GPS banner for %s and returns to IWKZ Berlin',
+  async (status) => {
+    useSettingsStore.getState().setLocationMode('auto');
+    useSettingsStore.getState().setEffectivePrayerSource('adhan-fallback');
+    useAutoGpsStore.setState({ status });
+    const view = await render(<PrayerScreen />);
+
+    expect(view.getByTestId('auto-gps-status-banner')).toBeTruthy();
+    await fireEvent.press(view.getByText('Kembali ke IWKZ Berlin'));
+    expect(useSettingsStore.getState().locationMode).toBe('berlin');
+    expect(useSettingsStore.getState().effectivePrayerSource).toBe('iwkz-berlin');
+    expect(useAutoGpsStore.getState().status).toBe('idle');
+    expect(view.queryByTestId('auto-gps-status-banner')).toBeNull();
+  },
+);
+
+it('offers a notification permission request on a fresh install with active alerts', async () => {
+  const settings = await notifee.getNotificationSettings();
+  jest.mocked(notifee.getNotificationSettings).mockResolvedValue({
+    ...settings, authorizationStatus: AuthorizationStatus.NOT_DETERMINED,
+  });
+  const view = await render(<PrayerScreen />);
+
+  const banner = await view.findByTestId('notif-permission-banner');
+  expect(within(banner).getByText(/Notifikasi sholat belum aktif/)).toBeTruthy();
+  await fireEvent.press(within(banner).getByText('Izinkan'));
+  await waitFor(() => expect(notifee.requestPermission).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(useNotificationStatusStore.getState().lastSyncAtMs).not.toBeNull());
+});
+
+it('names the cached city when GPS permission is denied and the local schedule is available', async () => {
+  const settings = useSettingsStore.getState();
+  settings.setLocationMode('auto');
+  settings.setEffectivePrayerSource('adhan-fallback');
+  settings.setLastKnownLocation({ lat: 48.14, lon: 11.58, cityName: 'Munich', updatedAtMs: Date.now() });
+  useAutoGpsStore.setState({ status: 'permission-denied' });
+
+  const view = await render(<PrayerScreen />);
+
+  const banner = within(view.getByTestId('auto-gps-status-banner'));
+  expect(banner.getByText('Izin lokasi ditolak. Menggunakan lokasi terakhir: Munich.')).toBeTruthy();
+  expect(banner.queryByText(/Menggunakan jadwal IWKZ Berlin/)).toBeNull();
 });

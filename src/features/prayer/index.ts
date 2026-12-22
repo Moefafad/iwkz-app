@@ -7,3 +7,6 @@ export * from './locationPolicy';
 export { resolveAdhanFallbackDay } from './adhanFallback';
 export * from './offlineCity';
 export * from './scheduleResolver';
+export * from './notifications';
+export * from './location';
+export * from './usePrayerRuntimeSync';
