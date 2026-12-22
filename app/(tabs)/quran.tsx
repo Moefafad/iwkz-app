@@ -5,6 +5,7 @@ import {
   BookMarked,
   Bookmark,
   ChevronRight,
+  Pencil,
   Search,
   X,
 } from 'lucide-react-native';
@@ -13,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -22,15 +24,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   getAyahTranslationText,
   getAyahsByKeys,
+  getTopicTitle,
   makeAyahKey,
   resolveSearchLanguage,
   searchAyahsFtsPage,
   searchSurahsLocal,
+  searchTopicsLocal,
   useQuranStore,
   type Ayah,
   type QuranSearchHit,
+  type QuranTopic,
   type Surah,
 } from '@/features/quran';
+import { AyahActionSheet } from '@/features/quran/components/AyahActionSheet';
 import { SurahRow } from '@/features/quran/components/SurahRow';
 import { useSettingsStore } from '@/features/settings/store';
 import { ActionButton, AppText, Badge, Card, useAppTheme } from '@/shared/components';
@@ -44,6 +50,7 @@ type SegmentMode = 'surahs' | 'bookmarks';
 
 type SearchListItem =
   | { kind: 'header'; id: string; label: string }
+  | { kind: 'topic'; id: string; topic: QuranTopic }
   | { kind: 'surah'; id: string; surah: Surah }
   | { kind: 'ayah'; id: string; hit: QuranSearchHit };
 
@@ -51,6 +58,7 @@ interface BookmarkItem {
   ayah: Ayah;
   surahNameLatin: string;
   surahNameAr: string;
+  note: string | null;
 }
 
 interface SearchState {
@@ -59,6 +67,7 @@ interface SearchState {
   totalCount: number;
   hasMore: boolean;
   failed: boolean;
+  expandedTerms: string[];
 }
 
 interface BookmarkLoadState {
@@ -83,6 +92,7 @@ export default function QuranScreen() {
   const surahs = useQuranStore((s) => s.surahs);
   const bookmarks = useQuranStore((s) => s.bookmarks);
   const readingProgress = useQuranStore((s) => s.readingProgress);
+  const topics = useQuranStore((s) => s.topics);
   const mutationError = useQuranStore((s) => s.mutationError);
   const hydrate = useQuranStore((s) => s.hydrate);
   const retry = useQuranStore((s) => s.retry);
@@ -99,7 +109,9 @@ export default function QuranScreen() {
     totalCount: 0,
     hasMore: false,
     failed: false,
+    expandedTerms: [],
   });
+  const [editing, setEditing] = useState<{ ayah: Ayah; surahNameLatin: string } | null>(null);
   const [bookmarksRetryNonce, setBookmarksRetryNonce] = useState(0);
   const [bookmarkLoadState, setBookmarkLoadState] = useState<BookmarkLoadState>({
     key: '',
@@ -128,7 +140,15 @@ export default function QuranScreen() {
     [surahs, trimmedQuery],
   );
 
+  const featuredTopics = useMemo(() => topics.filter((topic) => topic.featured), [topics]);
+  const matchingTopics = useMemo(
+    () => (trimmedQuery ? searchTopicsLocal(topics, trimmedQuery) : []),
+    [topics, trimmedQuery],
+  );
+
   const searchMatchesCurrent = searchState.key === searchKey;
+  const expandedTerms =
+    trimmedQuery && searchMatchesCurrent ? searchState.expandedTerms : [];
   const ayahHits = useMemo(
     () => (trimmedQuery && searchMatchesCurrent ? searchState.hits : []),
     [trimmedQuery, searchMatchesCurrent, searchState.hits],
@@ -163,6 +183,7 @@ export default function QuranScreen() {
               totalCount: page.totalCount,
               hasMore: page.hasMore,
               failed: false,
+              expandedTerms: page.expandedTerms,
             });
           }
         })
@@ -174,6 +195,7 @@ export default function QuranScreen() {
               totalCount: 0,
               hasMore: false,
               failed: true,
+              expandedTerms: [],
             });
           }
         });
@@ -212,6 +234,7 @@ export default function QuranScreen() {
               totalCount: page.totalCount,
               hasMore: page.hasMore,
               failed: false,
+              expandedTerms: page.expandedTerms,
             };
           });
         }
@@ -284,6 +307,7 @@ export default function QuranScreen() {
           ayah,
           surahNameLatin: surah.nameLatin,
           surahNameAr: surah.nameAr,
+          note: record.note,
         });
       }
     }
@@ -293,6 +317,16 @@ export default function QuranScreen() {
   const searchItems = useMemo<SearchListItem[]>(() => {
     if (!trimmedQuery) return [];
     const items: SearchListItem[] = [];
+    if (matchingTopics.length > 0) {
+      items.push({
+        kind: 'header',
+        id: 'hdr-topics',
+        label: t('quran.searchTopicSection', { count: matchingTopics.length }),
+      });
+      for (const topic of matchingTopics) {
+        items.push({ kind: 'topic', id: `t-${topic.id}`, topic });
+      }
+    }
     if (matchingSurahs.length > 0) {
       items.push({
         kind: 'header',
@@ -325,7 +359,7 @@ export default function QuranScreen() {
       }
     }
     return items;
-  }, [trimmedQuery, matchingSurahs, ayahHits, searchTotalCount, activeLang, t]);
+  }, [trimmedQuery, matchingTopics, matchingSurahs, ayahHits, searchTotalCount, activeLang, t]);
 
   const openSurah = useCallback(
     (surahId: number) => {
@@ -343,6 +377,13 @@ export default function QuranScreen() {
         pathname: '/quran/[surahId]',
         params: { surahId: String(surahId), ayah: String(ayahNumber) },
       });
+    },
+    [router],
+  );
+
+  const openTopic = useCallback(
+    (topicId: string) => {
+      router.push({ pathname: '/quran/topic/[topicId]', params: { topicId } });
     },
     [router],
   );
@@ -494,6 +535,60 @@ export default function QuranScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {expandedTerms.length > 0 ? (
+        <AppText testID="search-expanded-note" size={12} lineHeight={16} color={tokens.textSecondary}>
+          {t('quran.searchExpandedLabel', { terms: expandedTerms.join(', ') })}
+        </AppText>
+      ) : null}
+
+      {!trimmedQuery && featuredTopics.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <AppText font="sansSemiBold" size={13} lineHeight={18} accessibilityRole="header">
+            {t('quran.topics.popularTitle')}
+          </AppText>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {featuredTopics.map((topic) => (
+              <Pressable
+                key={topic.id}
+                testID={`topic-chip-${topic.id}`}
+                accessibilityRole="button"
+                onPress={() => openTopic(topic.id)}
+                android_ripple={{ color: tokens.border }}
+                style={{
+                  minHeight: 48,
+                  minWidth: 48,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: 16,
+                  paddingVertical: 8,
+                  borderRadius: 9999,
+                  borderWidth: 1,
+                  borderColor: tokens.primary,
+                  backgroundColor: tokens.primarySubtle,
+                }}
+              >
+                <AppText
+                  font="sansSemiBold"
+                  size={13}
+                  lineHeight={18}
+                  color={tokens.primaryTextOnSubtle}
+                >
+                  {getTopicTitle(topic, locale)}
+                </AppText>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <AppText size={12} lineHeight={16} color={tokens.textSecondary}>
+            {t('quran.topics.discoveryHint')}
+          </AppText>
+        </View>
+      ) : null}
 
       {!trimmedQuery ? (
         <View
@@ -680,6 +775,39 @@ export default function QuranScreen() {
                   </AppText>
                 );
               }
+              if (item.kind === 'topic') {
+                const { topic } = item;
+                return (
+                  <Pressable
+                    testID={`search-topic-${topic.id}`}
+                    accessibilityRole="button"
+                    onPress={() => openTopic(topic.id)}
+                    android_ripple={{ color: tokens.border }}
+                    style={{
+                      minHeight: 56,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      paddingHorizontal: 16,
+                      paddingVertical: 12,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: tokens.border,
+                      backgroundColor: tokens.surface,
+                    }}
+                  >
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <AppText font="lexendSemiBold" size={15} lineHeight={22}>
+                        {getTopicTitle(topic, locale)}
+                      </AppText>
+                      <AppText size={12} lineHeight={16} color={tokens.textSecondary}>
+                        {t(`quran.topics.categories.${topic.category}`)}
+                      </AppText>
+                    </View>
+                    <ChevronRight size={16} color={tokens.iconMuted} strokeWidth={1.75} />
+                  </Pressable>
+                );
+              }
               if (item.kind === 'surah') {
                 return (
                   <SurahRow
@@ -783,7 +911,7 @@ export default function QuranScreen() {
             ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
             contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 }}
             renderItem={({ item }) => {
-              const { ayah, surahNameLatin } = item;
+              const { ayah, surahNameLatin, note } = item;
               return (
                 <View
                   testID={`bookmark-item-${ayah.surahId}-${ayah.ayahNumber}`}
@@ -810,33 +938,61 @@ export default function QuranScreen() {
                     <AppText color={tokens.textSecondary}>
                       {getAyahTranslationText(ayah, activeLang)}
                     </AppText>
+                    {note ? (
+                      <AppText size={13} lineHeight={18} numberOfLines={3}>
+                        {note}
+                      </AppText>
+                    ) : null}
                   </Pressable>
-                  <Pressable
-                    testID={`bookmark-remove-${ayah.surahId}-${ayah.ayahNumber}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('quran.reader.bookmarkRemoveA11y', {
-                      surah: surahNameLatin,
-                      ayah: ayah.ayahNumber,
-                    })}
-                    onPress={() => handleToggleBookmark(ayah.surahId, ayah.ayahNumber)}
-                    style={{
-                      width: 48,
-                      height: 48,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: 12,
-                      borderWidth: 1,
-                      borderColor: tokens.primary,
-                      backgroundColor: tokens.primarySubtle,
-                    }}
-                  >
-                    <Bookmark
-                      size={20}
-                      color={tokens.primary}
-                      fill={tokens.primary}
-                      strokeWidth={1.75}
-                    />
-                  </Pressable>
+                  <View style={{ gap: 8 }}>
+                    <Pressable
+                      testID={`bookmark-edit-${ayah.surahId}-${ayah.ayahNumber}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('quran.bookmarks.editNoteA11y', {
+                        surah: surahNameLatin,
+                        ayah: ayah.ayahNumber,
+                      })}
+                      onPress={() => setEditing({ ayah, surahNameLatin })}
+                      android_ripple={{ color: tokens.border }}
+                      style={{
+                        width: 48,
+                        height: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: tokens.iconMuted,
+                      }}
+                    >
+                      <Pencil size={20} color={tokens.textPrimary} strokeWidth={1.75} />
+                    </Pressable>
+                    <Pressable
+                      testID={`bookmark-remove-${ayah.surahId}-${ayah.ayahNumber}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('quran.reader.bookmarkRemoveA11y', {
+                        surah: surahNameLatin,
+                        ayah: ayah.ayahNumber,
+                      })}
+                      onPress={() => handleToggleBookmark(ayah.surahId, ayah.ayahNumber)}
+                      style={{
+                        width: 48,
+                        height: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: tokens.primary,
+                        backgroundColor: tokens.primarySubtle,
+                      }}
+                    >
+                      <Bookmark
+                        size={20}
+                        color={tokens.primary}
+                        fill={tokens.primary}
+                        strokeWidth={1.75}
+                      />
+                    </Pressable>
+                  </View>
                 </View>
               );
             }}
@@ -896,6 +1052,12 @@ export default function QuranScreen() {
           />
         )}
       </View>
+      <AyahActionSheet
+        ayah={editing?.ayah ?? null}
+        surahNameLatin={editing?.surahNameLatin ?? ''}
+        translation={quranTranslation}
+        onClose={() => setEditing(null)}
+      />
     </SafeAreaView>
   );
 }

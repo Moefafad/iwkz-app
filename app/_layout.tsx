@@ -57,6 +57,7 @@ export default function RootLayout() {
         >
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="quran/[surahId]" />
+          <Stack.Screen name="quran/topic/[topicId]" />
           <Stack.Screen name="settings" />
         </Stack>
       </View>

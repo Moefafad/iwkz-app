@@ -267,6 +267,26 @@
       "copyAyah": "Salin Ayat",
       "copied": "Ayat disalin.",
       "copyError": "Gagal menyalin ayat."
+    },
+    "searchTopicSection": "Topik Cocok ({{count}})",
+    "searchExpandedLabel": "Juga mencari: {{terms}}",
+    "bookmarks": {
+      "editNoteA11y": "Edit catatan {{surah}} ayat {{ayah}}"
+    },
+    "topics": {
+      "popularTitle": "Topik Populer",
+      "discoveryHint": "Cari juga berdasarkan tema, mis. sabar atau orang tua.",
+      "aiNote": "Daftar ayat topik ini disusun dengan bantuan AI dan belum diverifikasi. Bukan fatwa atau tafsir.",
+      "categories": {
+        "prophets": "Para Nabi",
+        "rulings": "Hukum",
+        "character": "Akhlak",
+        "dua": "Doa",
+        "faith": "Akidah"
+      },
+      "notFound": "Topik tidak ditemukan.",
+      "loading": "Memuat topik...",
+      "ayahCount": "{{count}} ayat"
     }
   },
   "settings": {
@@ -275,7 +295,6 @@
       "language": "Bahasa Aplikasi",
       "appearance": "Tampilan",
       "prayer": "Jadwal & Notifikasi",
-      "quran": "Al-Qur'an",
       "about": "Tentang, Impressum & Privasi"
     },
     "languageOptions": {
@@ -363,7 +382,9 @@
       "translationNote": "Terjemahan: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
       "audioCredits": "Audio notifikasi adzan sementara menggunakan nada lokal placeholder hingga rekaman final Masjid Al-Falah IWKZ / CC0 tersedia.",
-      "appVersionLabel": "Versi Aplikasi"
+      "appVersionLabel": "Versi Aplikasi",
+      "topicCurationTitle": "Indeks Topik Berbantuan AI",
+      "topicCurationNote": "Indeks topik awal disusun dengan bantuan AI saat aplikasi dibuat. Fungsinya hanya alat navigasi, bukan fatwa atau tafsir, dan terbuka untuk diverifikasi bertahap oleh pengurus keagamaan IWKZ."
     }
   }
 }

@@ -116,6 +116,17 @@ export function getSurahLocalizedMeaning(
   }
 }
 
+export function getTopicTitle(topic: QuranTopic, lang: QuranTranslationLang): string {
+  switch (lang) {
+    case 'id':
+      return topic.titleId;
+    case 'en':
+      return topic.titleEn;
+    case 'de':
+      return topic.titleDe;
+  }
+}
+
 export function getAyahTranslationText(
   ayah: Ayah,
   lang: QuranTranslationLang,

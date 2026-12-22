@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { ChevronLeft, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { refreshAutoGpsLocation, useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
@@ -24,12 +24,10 @@ import type {
   AppLocale,
   LocationMode,
   PreReminderMinutes,
-  QuranFontSize,
-  QuranTranslation,
   ThemePreference,
 } from '@/features/settings/types';
 import { ActionButton, AppText, Badge, Card, IconButton, useAppTheme } from '@/shared/components';
-import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE, FONT_OFL_NOTICE } from '@/shared/theme';
+import { FONT_OFL_NOTICE } from '@/shared/theme';
 
 const LOCALES: readonly AppLocale[] = ['id', 'en', 'de'];
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
@@ -39,8 +37,6 @@ const PRE_REMINDERS = [
   { value: 10, key: 'm10' },
   { value: 15, key: 'm15' },
 ] as const satisfies readonly { value: PreReminderMinutes; key: string }[];
-const TRANSLATIONS: readonly QuranTranslation[] = ['id', 'en', 'de', 'none'];
-const FONT_SIZES: readonly QuranFontSize[] = ['S', 'M', 'L', 'XL'];
 const IMPRESSUM_FIELDS = ['vorstand', 'registerCourt', 'vrNumber'] as const;
 
 function Heading({ children }: { children: string }) {
@@ -379,47 +375,14 @@ export default function SettingsScreen() {
           ) : null}
         </Section>
 
-        <Section title={t('settings.sections.quran')}>
-          <AppText font="sansSemiBold">{t('settings.quranTranslation.label')}</AppText>
-          <Chips>
-            {TRANSLATIONS.map((translation) => (
-              <ActionButton
-                key={translation}
-                label={t(`settings.quranTranslation.${translation}`)}
-                selected={settings.quranTranslation === translation}
-                onPress={() => settings.setQuranTranslation(translation)}
-              />
-            ))}
-          </Chips>
-          <AppText font="sansSemiBold">{t('settings.quranFontSize.label')}</AppText>
-          <Chips>
-            {FONT_SIZES.map((size) => (
-              <ActionButton
-                key={size}
-                label={t(`settings.quranFontSize.${size}`)}
-                selected={settings.quranFontSize === size}
-                onPress={() => settings.setQuranFontSize(size)}
-              />
-            ))}
-          </Chips>
-          <View style={{ padding: 12, borderRadius: 12, backgroundColor: tokens.surfaceElevated, gap: 4 }}>
-            <AppText size={12} lineHeight={16} color={muted}>
-              {t('settings.quranFontSize.previewLabel')}
-            </AppText>
-            <Text
-              testID="arabic-preview-text"
-              allowFontScaling={false}
-              style={[ARABIC_TEXT_BASE_STYLE, ARABIC_PRESETS[settings.quranFontSize], { color: tokens.textPrimary }]}
-            >
-              {t('settings.quranFontSize.previewSample')}
-            </Text>
-          </View>
-        </Section>
-
         <Section title={t('settings.sections.about')}>
           <Badge variant="primary" icon={ShieldCheck} label={t('settings.about.privacyBadge')} />
           <AppText color={muted}>{t('settings.about.privacyDesc')}</AppText>
           <LinkRow label={t('settings.about.privacyPolicyCta')} url="https://iwkz.de/app-privacy" />
+          <View testID="topic-curation-disclosure" style={{ gap: 4 }}>
+            <AppText font="sansSemiBold">{t('settings.about.topicCurationTitle')}</AppText>
+            <AppText color={muted}>{t('settings.about.topicCurationNote')}</AppText>
+          </View>
         </Section>
 
         <Card style={{ gap: 8 }}>

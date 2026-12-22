@@ -1,12 +1,12 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
 import i18n from '@/shared/i18n';
 
 import QuranScreen from '../../../../app/(tabs)/quran';
-import { getAllSurahs, getAyahsByKeys, searchAyahsFtsPage } from '../quranRepository';
-import type { Ayah, QuranSearchHit, Surah } from '../types';
+import { getAllSurahs, getAllTopics, getAyahsByKeys, searchAyahsFtsPage } from '../quranRepository';
+import type { Ayah, QuranSearchHit, QuranTopic, Surah } from '../types';
 import { useQuranStore } from '../useQuranStore';
 import { getBookmarks, getReadingProgress, toggleBookmark as toggleBookmarkRepo } from '../userQuranRepository';
 
@@ -26,7 +26,7 @@ jest.mock('../quranRepository', () => {
   return {
     ...actual,
     getAllSurahs: jest.fn(),
-    getAllTopics: jest.fn().mockResolvedValue([]),
+    getAllTopics: jest.fn(),
     getAyahsByKeys: jest.fn(),
     searchAyahsFts: jest.fn(),
     searchAyahsFtsPage: jest.fn(),
@@ -107,6 +107,20 @@ const SAMPLE_HIT: QuranSearchHit = {
   page: 7,
 };
 
+const SAMPLE_TOPIC: QuranTopic = {
+  id: 'larangan-khamr',
+  category: 'rulings',
+  reviewStatus: 'ai-draft',
+  featured: true,
+  titleId: 'Larangan Khamr',
+  titleEn: 'Prohibition of Intoxicants',
+  titleDe: 'Verbot von Berauschendem',
+  keywordsId: ['khamr', 'alkohol'],
+  keywordsEn: ['alcohol'],
+  keywordsDe: ['alkohol'],
+  sortOrder: 1,
+};
+
 beforeEach(async () => {
   jest.clearAllMocks();
   useQuranStore.getState().reset();
@@ -114,6 +128,7 @@ beforeEach(async () => {
   await i18n.changeLanguage('id');
 
   jest.mocked(getAllSurahs).mockResolvedValue(SAMPLE_SURAHS);
+  jest.mocked(getAllTopics).mockResolvedValue([]);
   jest.mocked(getBookmarks).mockResolvedValue([]);
   jest.mocked(getReadingProgress).mockResolvedValue(null);
   jest.mocked(getAyahsByKeys).mockResolvedValue([]);
@@ -259,6 +274,77 @@ describe('QuranScreen', () => {
 
     await fireEvent.press(view2.getByTestId('bookmark-remove-2-255'));
     await waitFor(() => expect(view2.getByTestId('bookmarks-empty-state')).toBeTruthy());
+  });
+
+  it('shows featured topic chips only while the query is empty and opens the topic', async () => {
+    jest.mocked(getAllTopics).mockResolvedValue([
+      SAMPLE_TOPIC,
+      { ...SAMPLE_TOPIC, id: 'hidden-topic', featured: false },
+    ]);
+    const view = await render(<QuranScreen />);
+    await waitFor(() => expect(view.getByTestId('topic-chip-larangan-khamr')).toBeTruthy());
+
+    expect(view.queryByTestId('topic-chip-hidden-topic')).toBeNull();
+    expect(view.getByText('Larangan Khamr')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(view.getByTestId('topic-chip-larangan-khamr').props.style),
+    ).toMatchObject({ minHeight: 48 });
+
+    await fireEvent.press(view.getByTestId('topic-chip-larangan-khamr'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/quran/topic/[topicId]',
+      params: { topicId: 'larangan-khamr' },
+    });
+
+    await fireEvent.changeText(view.getByTestId('quran-search-input'), 'sabar');
+    expect(view.queryByTestId('topic-chip-larangan-khamr')).toBeNull();
+  });
+
+  it('orders topic, surah, then ayah matches and discloses expanded search terms', async () => {
+    jest.mocked(getAllTopics).mockResolvedValue([SAMPLE_TOPIC]);
+    // Fixture surah whose meaning matches the query so all three sections render.
+    jest.mocked(getAllSurahs).mockResolvedValue([{ ...SAMPLE_SURAHS[0]!, nameId: 'Alkohol' }]);
+    jest.mocked(searchAyahsFtsPage).mockResolvedValue({
+      hits: [SAMPLE_HIT],
+      totalCount: 1,
+      hasMore: false,
+      expandedTerms: ['khamr', 'memabukkan'],
+    });
+    const view = await render(<QuranScreen />);
+    await waitFor(() => expect(view.getByTestId('quran-search-input')).toBeTruthy());
+
+    await fireEvent.changeText(view.getByTestId('quran-search-input'), 'alkohol');
+    await waitFor(() => expect(view.getByTestId('hdr-ayahs')).toBeTruthy());
+
+    const headers = view.getAllByTestId(/^hdr-/).map((node) => node.props.testID);
+    expect(headers).toEqual(['hdr-topics', 'hdr-surahs', 'hdr-ayahs']);
+    expect(view.getByText('Topik Cocok (1)')).toBeTruthy();
+    expect(view.getByTestId('search-expanded-note').props.children).toContain('khamr, memabukkan');
+
+    await fireEvent.press(view.getByTestId('search-topic-larangan-khamr'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/quran/topic/[topicId]',
+      params: { topicId: 'larangan-khamr' },
+    });
+  });
+
+  it('shows the saved bookmark note and edits it through the ayah action sheet', async () => {
+    jest.mocked(getBookmarks).mockResolvedValue([
+      { surahId: 2, ayahNumber: 255, createdAt: 5000, note: 'Hafalkan ayat kursi' },
+    ]);
+    jest.mocked(getAyahsByKeys).mockResolvedValue([SAMPLE_AYAH]);
+    const view = await render(<QuranScreen />);
+    await waitFor(() => expect(view.getByText('Bookmark (1)')).toBeTruthy());
+    await fireEvent.press(view.getByTestId('segment-bookmarks'));
+    await waitFor(() => expect(view.getByTestId('bookmark-item-2-255')).toBeTruthy());
+
+    expect(
+      within(view.getByTestId('bookmark-item-2-255')).getByText('Hafalkan ayat kursi'),
+    ).toBeTruthy();
+    expect(view.queryByTestId('action-bookmark-note-input')).toBeNull();
+
+    await fireEvent.press(view.getByTestId('bookmark-edit-2-255'));
+    expect(view.getByTestId('action-bookmark-note-input').props.value).toBe('Hafalkan ayat kursi');
   });
 
   it('renders German locale labels cleanly', async () => {

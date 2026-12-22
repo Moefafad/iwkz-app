@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform } from 'react-native';
 import notifee, { AuthorizationStatus } from 'react-native-notify-kit';
 
 import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
@@ -47,7 +47,8 @@ it('switches language and theme', async () => {
   const view = await render(<SettingsScreen />);
   await fireEvent.press(view.getByText('Deutsch'));
   expect(view.getByText('Einstellungen')).toBeTruthy();
-  expect(view.getByText('Nur Arabisch')).toBeTruthy();
+  expect(view.queryByText('Nur Arabisch')).toBeNull();
+  expect(view.queryByTestId('arabic-preview-text')).toBeNull();
   expect(useSettingsStore.getState().locale).toBe('de');
 
   await fireEvent.press(view.getByText('Dunkel'));
@@ -57,11 +58,16 @@ it('switches language and theme', async () => {
   expect(mockBack).toHaveBeenCalled();
 });
 
-it('applies the XL Arabic preset to the preview', async () => {
+it('discloses the AI-assisted topic index as navigation only in ID, EN, and DE', async () => {
   const view = await render(<SettingsScreen />);
-  await fireEvent.press(view.getByText('XL'));
-  const style = StyleSheet.flatten(view.getByTestId('arabic-preview-text').props.style);
-  expect(style).toMatchObject({ fontSize: 38, lineHeight: 80, includeFontPadding: true, paddingVertical: 8 });
+  const disclosure = () => within(view.getByTestId('topic-curation-disclosure'));
+
+  expect(view.queryByTestId('arabic-preview-text')).toBeNull();
+  expect(disclosure().getByText(/bantuan AI.*navigasi, bukan fatwa/)).toBeTruthy();
+  await fireEvent.press(view.getByText('English'));
+  expect(disclosure().getByText(/AI assistance.*navigation aid, not a fatwa/)).toBeTruthy();
+  await fireEvent.press(view.getByText('Deutsch'));
+  expect(disclosure().getByText(/KI-Unterstützung.*Navigationshilfe, keine Fatwa/)).toBeTruthy();
 });
 
 it('renders the Impressum, full Tanzil copyright, pressable tanzil.net link, and enables Auto GPS', async () => {

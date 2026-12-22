@@ -267,6 +267,26 @@
       "copyAyah": "Vers kopieren",
       "copied": "Vers kopiert.",
       "copyError": "Vers konnte nicht kopiert werden."
+    },
+    "searchTopicSection": "Passende Themen ({{count}})",
+    "searchExpandedLabel": "Auch gesucht: {{terms}}",
+    "bookmarks": {
+      "editNoteA11y": "Notiz zu {{surah}} Vers {{ayah}} bearbeiten"
+    },
+    "topics": {
+      "popularTitle": "Beliebte Themen",
+      "discoveryHint": "Sie können auch nach Themen suchen, z. B. Geduld oder Eltern.",
+      "aiNote": "Die Versliste zu diesem Thema wurde mit KI-Unterstützung erstellt und ist noch nicht geprüft. Sie ist keine Fatwa und kein Tafsir.",
+      "categories": {
+        "prophets": "Propheten",
+        "rulings": "Regeln",
+        "character": "Charakter",
+        "dua": "Bittgebete",
+        "faith": "Glaube"
+      },
+      "notFound": "Thema nicht gefunden.",
+      "loading": "Thema wird geladen...",
+      "ayahCount": "{{count}} Verse"
     }
   },
   "settings": {
@@ -275,7 +295,6 @@
       "language": "App-Sprache",
       "appearance": "Darstellung",
       "prayer": "Gebet & Hinweise",
-      "quran": "Koran",
       "about": "Info, Impressum & Datenschutz"
     },
     "languageOptions": {
@@ -363,7 +382,9 @@
       "translationNote": "Übersetzungen: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
       "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
       "audioCredits": "Adhan-Audio nutzt vorerst einen lokalen Platzhalterton bis zur finalen Aufnahme von Masjid Al-Falah IWKZ / CC0.",
-      "appVersionLabel": "App-Version"
+      "appVersionLabel": "App-Version",
+      "topicCurationTitle": "KI-gestützter Themenindex",
+      "topicCurationNote": "Der erste Themenindex wurde beim Erstellen der App mit KI-Unterstützung zusammengestellt. Er ist nur eine Navigationshilfe, keine Fatwa und kein Tafsir, und kann schrittweise von den religiösen Verantwortlichen der IWKZ geprüft werden."
     }
   }
 }

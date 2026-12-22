@@ -30,6 +30,7 @@ export {
   getSurahLocalizedMeaning,
   getTopicAyahs,
   getTopicById,
+  getTopicTitle,
   normalizeSurahSearchText,
   searchAyahsFts,
   searchAyahsFtsPage,
