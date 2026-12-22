@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-rea
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { refreshAutoGpsLocation, useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
 import {
@@ -186,7 +186,6 @@ function GpsStatusLine() {
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const { tokens } = useAppTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const settings = useSettingsStore();
   const muted = tokens.textSecondary;
@@ -239,7 +238,7 @@ export default function SettingsScreen() {
   const testStatusKey = { idle: null, sent: 'testSent', denied: 'testDenied', error: 'testError' }[testStatus];
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: tokens.background }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: tokens.background }}>
       <View
         style={{
           flexDirection: 'row',
@@ -261,7 +260,7 @@ export default function SettingsScreen() {
       <ScrollView
         contentContainerStyle={{
           padding: 16,
-          paddingBottom: insets.bottom + 24,
+          paddingBottom: 24,
           gap: 24,
           width: '100%',
           maxWidth: 640,

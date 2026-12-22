@@ -4,7 +4,7 @@ import { AlertTriangle, ChevronLeft, SlidersHorizontal, X } from 'lucide-react-n
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   getAyahsBySurah,
@@ -24,6 +24,7 @@ import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
 
 const MAX_SCROLL_ATTEMPTS = 3;
 const SCROLL_RETRY_DELAY_MS = 80;
+const POST_LOAD_SETTLE_MS = 120;
 
 function parsePositiveInt(value: string | string[] | undefined): number | null {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -35,7 +36,6 @@ function parsePositiveInt(value: string | string[] | undefined): number | null {
 export default function QuranReaderScreen() {
   const { t } = useTranslation();
   const { tokens } = useAppTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ surahId?: string | string[]; ayah?: string | string[] }>();
 
@@ -65,7 +65,10 @@ export default function QuranReaderScreen() {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [listLoadedKey, setListLoadedKey] = useState<string | null>(null);
   const listRef = useRef<FlashListRef<Ayah>>(null);
-  const scrolledTargetRef = useRef<string | null>(null);
+  const activeScrollKeyRef = useRef<string | null>(null);
+  const initialScrolledRef = useRef<string | null>(null);
+  const postLoadScrolledRef = useRef<string | null>(null);
+  const userDraggedRef = useRef(false);
 
   const isCurrentLoaded = validSurahId !== null && loaded?.surahId === validSurahId;
   const loading = validSurahId !== null && !isCurrentLoaded;
@@ -123,51 +126,98 @@ export default function QuranReaderScreen() {
       return;
     }
     const scrollKey = `${surah.id}:${targetAyah}`;
-    if (scrolledTargetRef.current === scrollKey) {
-      return;
+    if (activeScrollKeyRef.current !== scrollKey) {
+      activeScrollKeyRef.current = scrollKey;
+      userDraggedRef.current = false;
+      initialScrolledRef.current = null;
+      postLoadScrolledRef.current = null;
     }
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
     let attempts = 0;
 
-    const attemptScroll = () => {
-      if (cancelled || scrolledTargetRef.current === scrollKey) {
-        return;
-      }
-      attempts += 1;
-      const ref = listRef.current;
-      if (!ref) {
-        if (attempts < MAX_SCROLL_ATTEMPTS) {
-          timer = setTimeout(attemptScroll, SCROLL_RETRY_DELAY_MS);
+    // Pass 1: immediate attempt with retry loop while initial layout mounts.
+    if (initialScrolledRef.current !== scrollKey) {
+      const attemptScroll = () => {
+        if (cancelled || initialScrolledRef.current === scrollKey || userDraggedRef.current) {
+          return;
         }
-        return;
-      }
-
-      Promise.resolve()
-        .then(() =>
-          ref.scrollToIndex({
-            index: targetIndex,
-            animated: false,
-            viewPosition: 0,
-          }),
-        )
-        .then(() => {
-          if (!cancelled) {
-            scrolledTargetRef.current = scrollKey;
-          }
-        })
-        .catch(() => {
-          if (!cancelled && attempts < MAX_SCROLL_ATTEMPTS) {
+        attempts += 1;
+        const ref = listRef.current;
+        if (!ref) {
+          if (attempts < MAX_SCROLL_ATTEMPTS) {
             timer = setTimeout(attemptScroll, SCROLL_RETRY_DELAY_MS);
           }
-        });
-    };
+          return;
+        }
 
-    timer = setTimeout(attemptScroll, 0);
+        Promise.resolve()
+          .then(() =>
+            ref.scrollToIndex({
+              index: targetIndex,
+              animated: false,
+              viewPosition: 0,
+            }),
+          )
+          .then(() => {
+            if (!cancelled) {
+              initialScrolledRef.current = scrollKey;
+            }
+          })
+          .catch(() => {
+            if (!cancelled && attempts < MAX_SCROLL_ATTEMPTS) {
+              timer = setTimeout(attemptScroll, SCROLL_RETRY_DELAY_MS);
+            }
+          });
+      };
+
+      timer = setTimeout(attemptScroll, 0);
+    }
+
+    // Pass 2 + 3: after FlashList v2 reports onLoad, re-center once heights settle.
+    if (
+      listLoadedKey === scrollKey &&
+      postLoadScrolledRef.current !== scrollKey &&
+      !userDraggedRef.current
+    ) {
+      postLoadScrolledRef.current = scrollKey;
+      const ref = listRef.current;
+      if (ref) {
+        Promise.resolve()
+          .then(() =>
+            ref.scrollToIndex({
+              index: targetIndex,
+              animated: false,
+              viewPosition: 0,
+            }),
+          )
+          .then(() => {
+            if (cancelled || userDraggedRef.current) return;
+            settleTimer = setTimeout(() => {
+              if (cancelled || userDraggedRef.current) return;
+              const settledRef = listRef.current;
+              if (!settledRef) return;
+              Promise.resolve()
+                .then(() =>
+                  settledRef.scrollToIndex({
+                    index: targetIndex,
+                    animated: false,
+                    viewPosition: 0,
+                  }),
+                )
+                .catch(() => {});
+            }, POST_LOAD_SETTLE_MS);
+          })
+          .catch(() => {});
+      }
+    }
+
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
+      if (settleTimer) clearTimeout(settleTimer);
     };
   }, [loading, surah, targetAyah, targetIndex, listLoadedKey]);
 
@@ -205,8 +255,8 @@ export default function QuranReaderScreen() {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 16,
+        gap: 8,
+        paddingHorizontal: 12,
         paddingVertical: 8,
         borderBottomWidth: 1,
         borderBottomColor: tokens.border,
@@ -221,12 +271,12 @@ export default function QuranReaderScreen() {
         accessibilityLabel={t('common.back')}
         onPress={() => router.back()}
       />
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <AppText
           testID="reader-header-title"
           font="lexendSemiBold"
-          size={18}
-          lineHeight={24}
+          size={16}
+          lineHeight={22}
           numberOfLines={2}
         >
           {surah ? surah.nameLatin : t('quran.title')}
@@ -273,7 +323,7 @@ export default function QuranReaderScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: tokens.background }}>
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: tokens.background }}>
         {header}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <ActivityIndicator size="large" color={tokens.primary} />
@@ -285,7 +335,7 @@ export default function QuranReaderScreen() {
 
   if (validSurahId === null || loadFailed || !surah) {
     return (
-      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: tokens.background }}>
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: tokens.background }}>
         {header}
         <View
           style={{
@@ -313,7 +363,7 @@ export default function QuranReaderScreen() {
   const revelation = t(`quran.revelation.${surah.revelationType}`);
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: tokens.background }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: tokens.background }}>
       {header}
       {mutationError ? (
         <View
@@ -354,17 +404,20 @@ export default function QuranReaderScreen() {
 
       <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
         <FlashList<Ayah>
+          key={surah.id}
           ref={listRef}
           data={ayahs}
           keyExtractor={(item) => `${item.surahId}:${item.ayahNumber}`}
-          initialScrollIndex={targetIndex ?? undefined}
           onLoad={() => setListLoadedKey(`${surah.id}:${targetAyah ?? 0}`)}
+          onScrollBeginDrag={() => {
+            userDraggedRef.current = true;
+          }}
           extraData={{ quranTranslation, quranFontSize, bookmarkKeys, readingProgress }}
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           contentContainerStyle={{
             paddingHorizontal: 16,
             paddingTop: 12,
-            paddingBottom: insets.bottom + 48,
+            paddingBottom: 32,
           }}
           ListHeaderComponent={
             <View style={{ gap: 12, paddingBottom: 12 }}>

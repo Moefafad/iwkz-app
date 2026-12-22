@@ -44,7 +44,7 @@ export function PrayerRow({ prayerKey, displayTime, alertMode, isNext, onPressAl
         minHeight: 56,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: 8,
         paddingHorizontal: 12,
         paddingVertical: 4,
         backgroundColor: isNext ? tokens.primarySubtle : tokens.surface,
@@ -54,8 +54,8 @@ export function PrayerRow({ prayerKey, displayTime, alertMode, isNext, onPressAl
         <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: tokens.primary }} />
       ) : null}
       <Icon size={20} color={isNext ? tokens.primaryTextOnSubtle : tokens.iconMuted} strokeWidth={1.75} />
-      <View style={{ flex: 1 }}>
-        <AppText font="sansSemiBold">{name}</AppText>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText font="sansSemiBold" size={15} lineHeight={20}>{name}</AppText>
         {/* German already names Syuruq "Sonnenaufgang"; do not print it twice. */}
         {subtitle && subtitle !== name ? (
           <AppText size={12} lineHeight={16} color={tokens.textSecondary}>
@@ -63,7 +63,7 @@ export function PrayerRow({ prayerKey, displayTime, alertMode, isNext, onPressAl
           </AppText>
         ) : null}
       </View>
-      <AppText font="lexendSemiBold" size={18} lineHeight={22} style={{ fontVariant: ['tabular-nums'] }}>
+      <AppText font="lexendSemiBold" size={17} lineHeight={22} style={{ fontVariant: ['tabular-nums'] }}>
         {displayTime}
       </AppText>
       <IconButton
