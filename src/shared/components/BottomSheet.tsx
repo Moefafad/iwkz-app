@@ -1,7 +1,7 @@
 import { X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, useAppTheme } from './Card';
@@ -20,7 +20,7 @@ export function BottomSheet({ visible, title, onClose, children }: BottomSheetPr
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable
           accessible={false}
           onPress={onClose}
@@ -47,12 +47,13 @@ export function BottomSheet({ visible, title, onClose, children }: BottomSheetPr
             <IconButton icon={X} accessibilityLabel={t('common.close')} onPress={onClose} />
           </View>
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16, gap: 8 }}
           >
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

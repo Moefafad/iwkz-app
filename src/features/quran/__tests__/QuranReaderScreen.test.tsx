@@ -1,8 +1,12 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Linking from 'expo-linking';
+import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { FlatList, StyleSheet } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
 import i18n from '@/shared/i18n';
+import { LIGHT_TOKENS } from '@/shared/theme';
 
 import QuranReaderScreen from '../../../../app/quran/[surahId]';
 import {
@@ -16,9 +20,10 @@ import {
   getBookmarks,
   getReadingProgress,
   logReadingPage,
+  removeBookmark,
   removeReadingPage,
   setReadingProgress,
-  toggleBookmark as toggleBookmarkRepo,
+  upsertBookmark,
 } from '../userQuranRepository';
 
 jest.setTimeout(30_000);
@@ -321,30 +326,134 @@ describe('QuranReaderScreen', () => {
     expect(view.queryByTestId('ayah-trans-2-1')).toBeNull();
   });
 
-  it('toggles bookmark and marks ayah as last read', async () => {
+  it('marks an ayah as last read from the action sheet, passing its page', async () => {
     mockParams = { surahId: '2' };
-    jest.mocked(toggleBookmarkRepo).mockResolvedValue({
-      bookmarked: true,
-      bookmarks: [{ surahId: 2, ayahNumber: 1, createdAt: 100, note: null }],
-    });
-    jest.mocked(setReadingProgress).mockResolvedValue({
-      surahId: 2,
-      ayahNumber: 1,
-      updatedAt: 200,
-    });
+    jest.mocked(setReadingProgress).mockResolvedValue({ surahId: 2, ayahNumber: 1, updatedAt: 200 });
+    const original = useQuranStore.getState().markLastRead;
+    const markLastRead = jest.fn(original);
+    useQuranStore.setState({ markLastRead });
 
     const view = await render(<QuranReaderScreen />);
-    await waitFor(() => expect(view.getByTestId('bookmark-toggle-2-1')).toBeTruthy());
+    await waitFor(() => expect(view.getByTestId('ayah-actions-2-1')).toBeTruthy());
+    expect(view.queryByTestId('action-mark-last-read')).toBeNull();
 
-    await fireEvent.press(view.getByTestId('bookmark-toggle-2-1'));
-    await waitFor(() =>
-      expect(view.getByTestId('bookmark-toggle-2-1').props.accessibilityState?.selected).toBe(true),
-    );
+    await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
+    await fireEvent.press(view.getByTestId('action-mark-last-read'));
 
-    await fireEvent.press(view.getByTestId('mark-last-read-2-1'));
+    expect(markLastRead).toHaveBeenCalledWith(2, 1, 2);
+    await waitFor(() => expect(view.getByText('Terakhir dibaca')).toBeTruthy());
+    expect(view.queryByTestId('action-mark-last-read')).toBeNull();
+    useQuranStore.setState({ markLastRead: original });
+  });
+
+  it('saves, previews, and removes a bookmark note; the whole card opens the sheet', async () => {
+    mockParams = { surahId: '2' };
+    jest.mocked(upsertBookmark).mockResolvedValue([
+      { surahId: 2, ayahNumber: 1, createdAt: 100, note: 'Doa perlindungan' },
+    ]);
+    jest.mocked(removeBookmark).mockResolvedValue([]);
+
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('ayah-card-2-1')).toBeTruthy());
+
+    await fireEvent.press(view.getByTestId('ayah-card-2-1'));
+    const input = view.getByTestId('action-bookmark-note-input');
+    expect(input.props.maxLength).toBe(140);
+    expect(view.getByText('0/140')).toBeTruthy();
+    expect(view.queryByTestId('action-bookmark-remove')).toBeNull();
+
+    await fireEvent.changeText(input, 'Doa perlindungan');
+    expect(view.getByText('16/140')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('action-bookmark-save'));
+
+    await waitFor(() => expect(view.getByTestId('ayah-note-2-1')).toBeTruthy());
+    expect(upsertBookmark).toHaveBeenCalledWith(2, 1, 'Doa perlindungan');
+    expect(view.getByTestId('ayah-note-2-1').props.numberOfLines).toBe(2);
+    expect(view.getByTestId('ayah-bookmarked-2-1')).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
+    expect(view.getByTestId('action-bookmark-note-input').props.value).toBe('Doa perlindungan');
+    await fireEvent.press(view.getByTestId('action-bookmark-remove'));
+    await waitFor(() => expect(view.queryByTestId('ayah-note-2-1')).toBeNull());
+    expect(view.queryByTestId('ayah-bookmarked-2-1')).toBeNull();
+  });
+
+  it('opens tafsir only while the internet is reachable', async () => {
+    mockParams = { surahId: '2' };
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('ayah-actions-2-1')).toBeTruthy());
+
+    await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
     await waitFor(() =>
-      expect(view.getByTestId('mark-last-read-2-1').props.accessibilityState?.selected).toBe(true),
+      expect(view.getByTestId('action-open-tafsir').props.accessibilityState?.disabled).toBe(false),
     );
+    await fireEvent.press(view.getByTestId('action-open-tafsir'));
+    expect(Linking.openURL).toHaveBeenCalledWith('https://quran.com/2:1/tafsirs');
+
+    const listener = jest.mocked(addNetworkStateListener).mock.calls.at(-1)![0];
+    await act(async () => listener({ isInternetReachable: false }));
+
+    const button = view.getByTestId('action-open-tafsir');
+    expect(button.props.accessibilityState?.disabled).toBe(true);
+    expect(StyleSheet.flatten(button.props.style).backgroundColor).toBe(LIGHT_TOKENS.disabledBg);
+    expect(view.getByText(i18n.t('quran.actions.offlineRequiresInternet'))).toBeTruthy();
+  });
+
+  it('keeps tafsir disabled when the device starts offline', async () => {
+    mockParams = { surahId: '2' };
+    jest.mocked(getNetworkStateAsync).mockResolvedValueOnce({ isInternetReachable: false });
+
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('ayah-actions-2-1')).toBeTruthy());
+    await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
+
+    expect(view.getByTestId('action-open-tafsir').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(view.getByTestId('action-open-tafsir'));
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it('copies Arabic, the active translation, and the reference', async () => {
+    mockParams = { surahId: '2' };
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('ayah-actions-2-1')).toBeTruthy());
+
+    await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
+    await fireEvent.press(view.getByTestId('action-copy-ayah'));
+
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
+      'الٓمٓ\n\nAlif laam miim.\n\nAl-Baqara 2:1',
+    );
+    await waitFor(() => expect(view.getByText(i18n.t('quran.actions.copied'))).toBeTruthy());
+  });
+
+  it('omits translation when off and reports a failed copy', async () => {
+    mockParams = { surahId: '2' };
+    useSettingsStore.getState().setQuranTranslation('none');
+    jest.mocked(Clipboard.setStringAsync).mockRejectedValueOnce(new Error('denied'));
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('ayah-actions-2-1')).toBeTruthy());
+
+    await fireEvent.press(view.getByTestId('ayah-actions-2-1'));
+    await fireEvent.press(view.getByTestId('action-copy-ayah'));
+
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('الٓمٓ\n\nAl-Baqara 2:1');
+    await waitFor(() => expect(view.getByText(i18n.t('quran.actions.copyError'))).toBeTruthy());
+  });
+
+  it('switches to Mushaf mode and replaces translation chips with a note', async () => {
+    mockParams = { surahId: '2' };
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('reading-options-button')).toBeTruthy());
+
+    await fireEvent.press(view.getByTestId('reading-options-button'));
+    expect(view.getByTestId('reading-opt-mode-cards').props.accessibilityState?.checked).toBe(true);
+    expect(view.queryByTestId('mushaf-translation-note')).toBeNull();
+
+    await fireEvent.press(view.getByTestId('reading-opt-mode-mushaf'));
+
+    expect(useSettingsStore.getState().quranReaderMode).toBe('mushaf');
+    expect(view.getByTestId('mushaf-translation-note')).toBeTruthy();
+    expect(view.queryByTestId('reading-opt-trans-de')).toBeNull();
   });
 
   it('renders compact German header (up to 2 lines) and two-button footer without middle attribution', async () => {
@@ -372,10 +481,10 @@ describe('QuranReaderScreen', () => {
       .mockImplementationOnce(() => {});
 
     mockParams = { surahId: '2', ayah: '282' };
-    jest.mocked(toggleBookmarkRepo).mockRejectedValueOnce(new Error('write failed'));
+    jest.mocked(upsertBookmark).mockRejectedValueOnce(new Error('write failed'));
 
     const view = await render(<QuranReaderScreen />);
-    await waitFor(() => expect(view.getByTestId('bookmark-toggle-2-282')).toBeTruthy());
+    await waitFor(() => expect(view.getByTestId('ayah-actions-2-282')).toBeTruthy());
     await waitFor(() => expect(scrollSpy).toHaveBeenCalledTimes(2));
     expect(scrollSpy).toHaveBeenLastCalledWith({
       index: 1,
@@ -383,9 +492,13 @@ describe('QuranReaderScreen', () => {
       viewPosition: 0,
     });
 
-    await fireEvent.press(view.getByTestId('bookmark-toggle-2-282'));
+    await fireEvent.press(view.getByTestId('ayah-actions-2-282'));
+    await fireEvent.changeText(view.getByTestId('action-bookmark-note-input'), 'catatan');
+    await fireEvent.press(view.getByTestId('action-bookmark-save'));
     await waitFor(() => expect(view.getByTestId('reader-mutation-error')).toBeTruthy());
-    expect(view.getByText('Gagal menyimpan perubahan. Coba lagi.')).toBeTruthy();
+    // Sheet stays open with the draft, and shows the failure above the modal backdrop.
+    expect(view.getByTestId('action-error')).toBeTruthy();
+    expect(view.getByTestId('action-bookmark-note-input').props.value).toBe('catatan');
     scrollSpy.mockRestore();
   });
 });

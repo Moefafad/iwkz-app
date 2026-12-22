@@ -16,6 +16,7 @@ import {
   type Ayah,
   type Surah,
 } from '@/features/quran';
+import { AyahActionSheet } from '@/features/quran/components/AyahActionSheet';
 import { AyahCard } from '@/features/quran/components/AyahCard';
 import { ReadingOptionsSheet } from '@/features/quran/components/ReadingOptionsSheet';
 import { useSettingsStore } from '@/features/settings/store';
@@ -49,11 +50,10 @@ export default function QuranReaderScreen() {
   const meaningLang = resolveSearchLanguage(quranTranslation, locale);
 
   const bookmarkKeys = useQuranStore((s) => s.bookmarkKeys);
+  const bookmarks = useQuranStore((s) => s.bookmarks);
   const readingProgress = useQuranStore((s) => s.readingProgress);
   const mutationError = useQuranStore((s) => s.mutationError);
   const hydrate = useQuranStore((s) => s.hydrate);
-  const toggleBookmark = useQuranStore((s) => s.toggleBookmark);
-  const markLastRead = useQuranStore((s) => s.markLastRead);
   const clearMutationError = useQuranStore((s) => s.clearMutationError);
 
   const [loaded, setLoaded] = useState<{
@@ -63,6 +63,7 @@ export default function QuranReaderScreen() {
     failed: boolean;
   } | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [actionAyah, setActionAyah] = useState<Ayah | null>(null);
   const [listLoadedKey, setListLoadedKey] = useState<string | null>(null);
   const listRef = useRef<FlashListRef<Ayah>>(null);
   const activeScrollKeyRef = useRef<string | null>(null);
@@ -221,18 +222,9 @@ export default function QuranReaderScreen() {
     };
   }, [loading, surah, targetAyah, targetIndex, listLoadedKey]);
 
-  const handleToggleBookmark = useCallback(
-    (sId: number, aNum: number) => {
-      void toggleBookmark(sId, aNum).catch(() => {});
-    },
-    [toggleBookmark],
-  );
-
-  const handleMarkLastRead = useCallback(
-    (sId: number, aNum: number) => {
-      void markLastRead(sId, aNum).catch(() => {});
-    },
-    [markLastRead],
+  const bookmarkNotes = useMemo(
+    () => new Map(bookmarks.map((b) => [makeAyahKey(b.surahId, b.ayahNumber), b.note])),
+    [bookmarks],
   );
 
   const navigateSurah = useCallback(
@@ -412,7 +404,7 @@ export default function QuranReaderScreen() {
           onScrollBeginDrag={() => {
             userDraggedRef.current = true;
           }}
-          extraData={{ quranTranslation, quranFontSize, bookmarkKeys, readingProgress }}
+          extraData={{ quranTranslation, quranFontSize, bookmarkKeys, bookmarkNotes, readingProgress }}
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           contentContainerStyle={{
             paddingHorizontal: 16,
@@ -477,8 +469,8 @@ export default function QuranReaderScreen() {
                 readingProgress?.surahId === item.surahId &&
                 readingProgress?.ayahNumber === item.ayahNumber
               }
-              onToggleBookmark={handleToggleBookmark}
-              onMarkLastRead={handleMarkLastRead}
+              bookmarkNote={bookmarkNotes.get(makeAyahKey(item.surahId, item.ayahNumber))}
+              onOpenActions={setActionAyah}
             />
           )}
           ListFooterComponent={
@@ -512,6 +504,12 @@ export default function QuranReaderScreen() {
       </View>
 
       <ReadingOptionsSheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} />
+      <AyahActionSheet
+        ayah={actionAyah}
+        surahNameLatin={surah.nameLatin}
+        translation={quranTranslation}
+        onClose={() => setActionAyah(null)}
+      />
     </SafeAreaView>
   );
 }

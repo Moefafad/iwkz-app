@@ -232,11 +232,17 @@
       "bookmarkRemoveA11y": "Remove bookmark {{surah}} verse {{ayah}}",
       "prevSurah": "← Previous",
       "nextSurah": "Next →",
-      "invalidSurah": "Surah not found."
+      "invalidSurah": "Surah not found.",
+      "modeLabel": "Display Mode",
+      "modeCards": "Verse Cards",
+      "modeMushaf": "Mushaf 604",
+      "mushafTranslationNote": "Mushaf 604 shows Uthmani Arabic text only.",
+      "actionsA11y": "Open actions for {{surah}} verse {{ayah}}",
+      "bookmarkedA11y": "Bookmarked verse"
     },
     "empty": {
       "bookmarksTitle": "No saved verses yet",
-      "bookmarksDesc": "Tap the bookmark icon on any verse while reading to save it here.",
+      "bookmarksDesc": "Open the menu on any verse while reading to save it here.",
       "searchTitle": "No results for \"{{query}}\"",
       "clearSearchAction": "Clear Search"
     },
@@ -246,6 +252,21 @@
       "searchFailed": "Search failed. Please try again.",
       "bookmarksLoadFailed": "Could not load saved bookmarks.",
       "saveFailed": "Could not save changes. Please try again."
+    },
+    "actions": {
+      "title": "Verse Actions",
+      "markLastRead": "Mark as Last Read",
+      "bookmarkAdd": "Save Bookmark",
+      "bookmarkUpdate": "Update Note",
+      "bookmarkRemove": "Remove Bookmark",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "Write a short note...",
+      "noteCounter": "{{length}}/{{max}}",
+      "tafsirCta": "View Tafsir (Quran.com)",
+      "offlineRequiresInternet": "Tafsir opens on Quran.com and needs an internet connection.",
+      "copyAyah": "Copy Verse",
+      "copied": "Verse copied.",
+      "copyError": "Could not copy the verse."
     }
   },
   "settings": {

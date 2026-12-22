@@ -232,11 +232,17 @@
       "bookmarkRemoveA11y": "Lesezeichen für {{surah}} Vers {{ayah}} entfernen",
       "prevSurah": "← Vorherige",
       "nextSurah": "Nächste →",
-      "invalidSurah": "Sure nicht gefunden."
+      "invalidSurah": "Sure nicht gefunden.",
+      "modeLabel": "Anzeigemodus",
+      "modeCards": "Verskarten",
+      "modeMushaf": "Mushaf 604",
+      "mushafTranslationNote": "Mushaf 604 zeigt nur den arabischen Uthmani-Text.",
+      "actionsA11y": "Aktionen für {{surah}} Vers {{ayah}} öffnen",
+      "bookmarkedA11y": "Vers mit Lesezeichen"
     },
     "empty": {
       "bookmarksTitle": "Noch keine Verse gespeichert",
-      "bookmarksDesc": "Tippe beim Lesen auf das Lesezeichen-Symbol, um einen Vers hier zu speichern.",
+      "bookmarksDesc": "Öffne beim Lesen das Menü eines Verses, um ihn hier zu speichern.",
       "searchTitle": "Keine Treffer für \"{{query}}\"",
       "clearSearchAction": "Suche löschen"
     },
@@ -246,6 +252,21 @@
       "searchFailed": "Suche fehlgeschlagen. Bitte erneut versuchen.",
       "bookmarksLoadFailed": "Lesezeichen konnten nicht geladen werden.",
       "saveFailed": "Änderung konnte nicht gespeichert werden."
+    },
+    "actions": {
+      "title": "Vers-Aktionen",
+      "markLastRead": "Als zuletzt gelesen merken",
+      "bookmarkAdd": "Lesezeichen speichern",
+      "bookmarkUpdate": "Notiz aktualisieren",
+      "bookmarkRemove": "Lesezeichen entfernen",
+      "noteLabel": "Notiz (optional)",
+      "notePlaceholder": "Kurze Notiz schreiben...",
+      "noteCounter": "{{length}}/{{max}}",
+      "tafsirCta": "Tafsir ansehen (Quran.com)",
+      "offlineRequiresInternet": "Tafsir öffnet Quran.com und benötigt eine Internetverbindung.",
+      "copyAyah": "Vers kopieren",
+      "copied": "Vers kopiert.",
+      "copyError": "Vers konnte nicht kopiert werden."
     }
   },
   "settings": {

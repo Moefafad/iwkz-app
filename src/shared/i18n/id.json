@@ -232,11 +232,17 @@
       "bookmarkRemoveA11y": "Hapus bookmark {{surah}} ayat {{ayah}}",
       "prevSurah": "← Sebelumnya",
       "nextSurah": "Berikutnya →",
-      "invalidSurah": "Surah tidak ditemukan."
+      "invalidSurah": "Surah tidak ditemukan.",
+      "modeLabel": "Mode Tampilan",
+      "modeCards": "Kartu Ayat",
+      "modeMushaf": "Mushaf 604",
+      "mushafTranslationNote": "Mushaf 604 hanya menampilkan teks Arab Utsmani.",
+      "actionsA11y": "Buka aksi {{surah}} ayat {{ayah}}",
+      "bookmarkedA11y": "Ayat di-bookmark"
     },
     "empty": {
       "bookmarksTitle": "Belum ada ayat disimpan",
-      "bookmarksDesc": "Ketuk ikon bookmark pada ayat saat membaca untuk menyimpannya di sini.",
+      "bookmarksDesc": "Buka menu pada ayat saat membaca untuk menyimpannya di sini.",
       "searchTitle": "Tidak ada hasil untuk \"{{query}}\"",
       "clearSearchAction": "Hapus Pencarian"
     },
@@ -246,6 +252,21 @@
       "searchFailed": "Pencarian gagal dijalankan. Coba lagi.",
       "bookmarksLoadFailed": "Gagal memuat daftar bookmark.",
       "saveFailed": "Gagal menyimpan perubahan. Coba lagi."
+    },
+    "actions": {
+      "title": "Aksi Ayat",
+      "markLastRead": "Tandai Terakhir Dibaca",
+      "bookmarkAdd": "Simpan Bookmark",
+      "bookmarkUpdate": "Perbarui Catatan",
+      "bookmarkRemove": "Hapus Bookmark",
+      "noteLabel": "Catatan (opsional)",
+      "notePlaceholder": "Tulis catatan singkat...",
+      "noteCounter": "{{length}}/{{max}}",
+      "tafsirCta": "Lihat Tafsir (Quran.com)",
+      "offlineRequiresInternet": "Tafsir dibuka di Quran.com dan memerlukan koneksi internet.",
+      "copyAyah": "Salin Ayat",
+      "copied": "Ayat disalin.",
+      "copyError": "Gagal menyalin ayat."
     }
   },
   "settings": {

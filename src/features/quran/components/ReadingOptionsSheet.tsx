@@ -2,11 +2,19 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
-import type { QuranFontSize, QuranTranslation } from '@/features/settings/types';
+import type {
+  QuranFontSize,
+  QuranReaderMode,
+  QuranTranslation,
+} from '@/features/settings/types';
 import { ActionButton, AppText, BottomSheet, useAppTheme } from '@/shared/components';
 import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
 
 const TRANSLATIONS: readonly QuranTranslation[] = ['id', 'en', 'de', 'none'];
+const READER_MODES: readonly { mode: QuranReaderMode; labelKey: string }[] = [
+  { mode: 'cards', labelKey: 'quran.reader.modeCards' },
+  { mode: 'mushaf', labelKey: 'quran.reader.modeMushaf' },
+];
 const FONT_SIZES: readonly QuranFontSize[] = ['S', 'M', 'L', 'XL'];
 
 export interface ReadingOptionsSheetProps {
@@ -24,6 +32,8 @@ export function ReadingOptionsSheet({
   const quranFontSize = useSettingsStore((s) => s.quranFontSize);
   const setQuranTranslation = useSettingsStore((s) => s.setQuranTranslation);
   const setQuranFontSize = useSettingsStore((s) => s.setQuranFontSize);
+  const quranReaderMode = useSettingsStore((s) => s.quranReaderMode);
+  const setQuranReaderMode = useSettingsStore((s) => s.setQuranReaderMode);
 
   return (
     <BottomSheet
@@ -32,21 +42,50 @@ export function ReadingOptionsSheet({
       onClose={onClose}
     >
       <View style={{ gap: 8 }}>
-        <AppText font="sansSemiBold">{t('settings.quranTranslation.label')}</AppText>
+        <AppText font="sansSemiBold">{t('quran.reader.modeLabel')}</AppText>
         <View
           accessibilityRole="radiogroup"
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
         >
-          {TRANSLATIONS.map((translation) => (
+          {READER_MODES.map(({ mode, labelKey }) => (
             <ActionButton
-              key={translation}
-              testID={`reading-opt-trans-${translation}`}
-              label={t(`settings.quranTranslation.${translation}`)}
-              selected={quranTranslation === translation}
-              onPress={() => setQuranTranslation(translation)}
+              key={mode}
+              testID={`reading-opt-mode-${mode}`}
+              label={t(labelKey)}
+              selected={quranReaderMode === mode}
+              onPress={() => setQuranReaderMode(mode)}
             />
           ))}
         </View>
+      </View>
+
+      <View style={{ gap: 8, marginTop: 8 }}>
+        <AppText font="sansSemiBold">{t('settings.quranTranslation.label')}</AppText>
+        {quranReaderMode === 'mushaf' ? (
+          <AppText
+            testID="mushaf-translation-note"
+            size={13}
+            lineHeight={18}
+            color={tokens.textSecondary}
+          >
+            {t('quran.reader.mushafTranslationNote')}
+          </AppText>
+        ) : (
+          <View
+            accessibilityRole="radiogroup"
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+          >
+            {TRANSLATIONS.map((translation) => (
+              <ActionButton
+                key={translation}
+                testID={`reading-opt-trans-${translation}`}
+                label={t(`settings.quranTranslation.${translation}`)}
+                selected={quranTranslation === translation}
+                onPress={() => setQuranTranslation(translation)}
+              />
+            ))}
+          </View>
+        )}
       </View>
 
       <View style={{ gap: 8, marginTop: 8 }}>
