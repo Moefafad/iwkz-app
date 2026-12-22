@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-background: #F8FAFC;
+  --color-card: #FFFFFF;
+  --color-elevated: #F1F5F9;
+  --color-border: #E2E8F0;
+  --color-foreground: #0F172A;
+  --color-muted-foreground: #475569;
+  --color-icon-muted: #64748B;
+  --color-primary: #007956;
+  --color-primary-pressed: #005F46;
+  --color-on-primary: #FFFFFF;
+  --color-primary-subtle: #ECFDF5;
+  --color-primary-on-subtle: #005F46;
+  --color-accent-text: #B45309;
+  --color-accent-border: #F59E0B;
+  --color-accent-subtle: #FEF3C7;
+  --color-destructive-text: #B91C1C;
+  --color-destructive-subtle: #FEF2F2;
+  --color-success: #047857;
+  --color-disabled-bg: #E2E8F0;
+  --color-disabled-text: #475569;
+}
+
+.dark {
+  --color-background: #0B1117;
+  --color-card: #131C24;
+  --color-elevated: #1A2632;
+  --color-border: #253341;
+  --color-foreground: #F1F5F9;
+  --color-muted-foreground: #94A3B8;
+  --color-icon-muted: #94A3B8;
+  --color-primary: #10B981;
+  --color-primary-pressed: #34D399;
+  --color-on-primary: #052E1F;
+  --color-primary-subtle: #0D261F;
+  --color-primary-on-subtle: #34D399;
+  --color-accent-text: #F59E0B;
+  --color-accent-border: #92400E;
+  --color-accent-subtle: #2B1F0A;
+  --color-destructive-text: #F87171;
+  --color-destructive-subtle: #2D1416;
+  --color-success: #34D399;
+  --color-disabled-bg: #1A2632;
+  --color-disabled-text: #94A3B8;
+}

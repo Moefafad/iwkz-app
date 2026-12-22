@@ -1,0 +1,192 @@
+{
+  "tabs": {
+    "prayer": "Gebet",
+    "qibla": "Qibla",
+    "quran": "Koran"
+  },
+  "common": {
+    "settings": "Einstellungen",
+    "back": "Zurück",
+    "close": "Schließen",
+    "save": "Speichern",
+    "retry": "Erneut",
+    "cancel": "Abbrechen",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "tbd": "TBD",
+    "version": "Version"
+  },
+  "prayer": {
+    "sourceBerlin": "Berlin · IWKZ Al-Falah",
+    "sourceAutoCity": "Auto · {{city}}",
+    "sourceAutoGps": "Auto · GPS",
+    "nextPrayer": "Nächstes Gebet",
+    "tomorrow": "Morgen",
+    "sourceMeta": "Quelle: Offizieller Plan iwkz.de · {{tz}}",
+    "sourceMetaBootstrap": "Vorläufiger Berlin-Plan (Bootstrap) · {{tz}}",
+    "preReminderActive": "{{minutes}} Min. vorher",
+    "preReminderOff": "Vorerinnerung aus",
+    "names": {
+      "subuh": "Fadschr",
+      "terbit": "Sonnenaufgang",
+      "dzuhur": "Dhuhr",
+      "ashr": "Asr",
+      "maghrib": "Maghrib",
+      "isya": "Ischa"
+    },
+    "syuruqSub": "Sonnenaufgang",
+    "alerts": {
+      "adhan": "Adhan",
+      "standard": "Standard",
+      "off": "Aus",
+      "sheetTitle": "Hinweis {{prayer}}",
+      "sheetDesc": "Wählen Sie den lokalen Erinnerungsmodus für {{prayer}}.",
+      "syuruqHint": "Für Sonnenaufgang ist nur Standard oder Aus verfügbar.",
+      "a11yLabel": "Benachrichtigung {{prayer}}: {{mode}}",
+      "notifDisabledNote": "Benachrichtigungen sind deaktiviert. Bitte in den Geräteeinstellungen aktivieren."
+    },
+    "friday": {
+      "title": "Freitagsgebet Al-Falah",
+      "subtitle": "{{time}} ({{tz}}) · iwkz.de",
+      "subtitleNeutral": "12:30 (MEZ) · 13:30 (MESZ) · iwkz.de"
+    },
+    "hijriMonths": {
+      "MUHARRAM": "Muharram",
+      "SAFAR": "Safar",
+      "RABI_AL_AWWAL": "Rabi' al-Awwal",
+      "RABI_AL_THANI": "Rabi' al-Thani",
+      "JUMADA_AL_AWWAL": "Dschumada al-Awwal",
+      "JUMADA_AL_THANI": "Dschumada al-Thani",
+      "RAJAB": "Radschab",
+      "SHABAN": "Schaban",
+      "RAMADAN": "Ramadan",
+      "SHAWWAL": "Schawwal",
+      "DHU_AL_QADAH": "Dhu l-Qa'da",
+      "DHU_AL_HIJJAH": "Dhu l-Hiddscha"
+    },
+    "weekdays": {
+      "0": "Sonntag",
+      "1": "Montag",
+      "2": "Dienstag",
+      "3": "Mittwoch",
+      "4": "Donnerstag",
+      "5": "Freitag",
+      "6": "Samstag"
+    },
+    "monthsShort": {
+      "0": "Jan",
+      "1": "Feb",
+      "2": "Mär",
+      "3": "Apr",
+      "4": "Mai",
+      "5": "Jun",
+      "6": "Jul",
+      "7": "Aug",
+      "8": "Sep",
+      "9": "Okt",
+      "10": "Nov",
+      "11": "Dez"
+    },
+    "rukyatNote": "Kann ±1 Tag von der Mondsichtung abweichen.",
+    "staleGpsBanner": "Letzte GPS-Position ist älter als 24 Stunden.",
+    "switchBackToBerlin": "Zurück zu IWKZ Berlin",
+    "fallbackNotice": "Offline berechnet mit MWL (Seventh of the Night).",
+    "polarUnavailableBanner": "Offline-Berechnung an dieser Polarbreite nicht verfügbar. Zurück zu IWKZ Berlin.",
+    "bootstrapDataNote": "Vorläufige Startdaten. Der offizielle IWKZ-Plan wird vor Veröffentlichung ergänzt.",
+    "exactAlarmBannerPlaceholder": "Exakte Alarme werden in Meilenstein 2 aktiviert."
+  },
+  "qibla": {
+    "title": "Qibla-Finder",
+    "subtitle": "Genaue Richtung zur Kaaba ab der Al-Falah-Moschee Berlin.",
+    "milestoneNote": "Der hochgenaue Kompasssensor folgt in Meilenstein 3.",
+    "noStaticCompassNote": "Kein statischer Pfeil: Anzeige erst nach gültiger Sensorkalibrierung.",
+    "bearingLabel": "136,6° SO",
+    "distanceLabel": "4.133 km zur Kaaba"
+  },
+  "quran": {
+    "title": "Koran",
+    "subtitle": "114 Suren offline lesen mit ID-, EN- und DE-Übersetzung.",
+    "milestoneNote": "Offline-SQLite-Datenbank und Suche folgen in Meilenstein 4.",
+    "attributionShort": "Uthmani-Text: Tanzil Project (CC BY 3.0)"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "sections": {
+      "language": "App-Sprache",
+      "appearance": "Darstellung",
+      "prayer": "Gebet & Hinweise",
+      "quran": "Koran",
+      "about": "Info, Impressum & Datenschutz"
+    },
+    "languageOptions": {
+      "id": "Indonesia",
+      "en": "English",
+      "de": "Deutsch"
+    },
+    "themeOptions": {
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "locationMode": {
+      "label": "Standortmodus",
+      "berlin": "IWKZ Berlin",
+      "auto": "Auto-GPS",
+      "berlinDesc": "Nutzt den offiziellen Dauerplan der Al-Falah-Moschee Berlin (MEZ/MESZ).",
+      "autoDesc": "Wechselt ab 30 km Entfernung von Berlin zur Offline-Berechnung.",
+      "autoPendingNote": "Automatische GPS-Updates folgen in Meilenstein 2."
+    },
+    "preReminder": {
+      "label": "Vorerinnerung",
+      "off": "Aus",
+      "m10": "10 Min.",
+      "m15": "15 Min."
+    },
+    "permissions": {
+      "notifLabel": "Benachrichtigungen",
+      "exactAlarmLabel": "Exakte Alarme",
+      "batteryLabel": "Akku-Optimierung",
+      "pendingMilestone2": "Ab Meilenstein 2 verfügbar",
+      "milestone2Badge": "Meilenstein 2",
+      "testNotifLabel": "Test-Hinweis"
+    },
+    "quranTranslation": {
+      "label": "Standardübersetzung",
+      "id": "Indonesia (ID)",
+      "en": "English (EN)",
+      "de": "Deutsch (DE)",
+      "none": "Nur Arabisch"
+    },
+    "quranFontSize": {
+      "label": "Arabische Schriftgröße",
+      "previewLabel": "Vorschau",
+      "previewSample": "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+      "S": "S",
+      "M": "M",
+      "L": "L",
+      "XL": "XL"
+    },
+    "about": {
+      "privacyBadge": "Zero-Telemetry · 100% Lokal",
+      "privacyDesc": "Keine Werbung, keine Tracker, kein Konto und kein automatischer Datenupload.",
+      "privacyPolicyCta": "Datenschutz (iwkz.de/app-privacy)",
+      "impressumTitle": "Impressum (§ 5 DDG)",
+      "orgName": "Indonesischer Weisheits- & Kulturzentrum e.V.",
+      "orgAddress": "Feldzeugmeisterstr. 1, 10557 Berlin, Deutschland",
+      "orgEmail": "info@iwkz.de",
+      "vorstandLabel": "Vertretungsberechtigter Vorstand",
+      "vorstandValue": "TBD — vor Veröffentlichung ergänzen",
+      "registerCourtLabel": "Registergericht",
+      "registerCourtValue": "TBD",
+      "vrNumberLabel": "VR-Nummer",
+      "vrNumberValue": "TBD",
+      "creditsTitle": "Lizenzen & Quellen",
+      "tanzilHeading": "Tanzil Project (CC BY 3.0)",
+      "tanzilLinkLabel": "tanzil.net",
+      "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
+      "translationNote": "Übersetzungen: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
+      "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
+      "appVersionLabel": "App-Version"
+    }
+  }
+}

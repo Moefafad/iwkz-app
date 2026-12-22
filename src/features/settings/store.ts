@@ -1,0 +1,219 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { mmkvStateStorage } from '@/lib/storage';
+import { detectInitialLocale } from '@/shared/i18n';
+
+import type {
+  AppLocale,
+  EffectivePrayerSource,
+  LastKnownLocation,
+  LocationMode,
+  ObligatoryAlertMode,
+  PrayerAlertKey,
+  PrayerAlerts,
+  PreReminderMinutes,
+  QuranFontSize,
+  QuranTranslation,
+  SettingsActions,
+  SettingsState,
+  TerbitAlertMode,
+  ThemePreference,
+} from './types';
+
+export const DEFAULT_PRAYER_ALERTS: PrayerAlerts = {
+  subuh: 'adhan',
+  terbit: 'off',
+  dzuhur: 'adhan',
+  ashr: 'standard',
+  maghrib: 'adhan',
+  isya: 'standard',
+};
+
+const VALID_OBLIGATORY_MODES = new Set<ObligatoryAlertMode>(['adhan', 'standard', 'off']);
+const VALID_TERBIT_MODES = new Set<TerbitAlertMode>(['standard', 'off']);
+const VALID_LOCALES = new Set<AppLocale>(['id', 'en', 'de']);
+const VALID_THEMES = new Set<ThemePreference>(['system', 'light', 'dark']);
+const VALID_PRE_REMINDERS = new Set<PreReminderMinutes>([0, 10, 15]);
+const VALID_TRANSLATIONS = new Set<QuranTranslation>(['id', 'en', 'de', 'none']);
+const VALID_FONT_SIZES = new Set<QuranFontSize>(['S', 'M', 'L', 'XL']);
+
+function roundCoordToTwoDecimals(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function sanitizePrayerAlerts(raw: unknown): PrayerAlerts {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const obligatory = (
+    key: Exclude<PrayerAlertKey, 'terbit'>,
+    fallback: ObligatoryAlertMode,
+  ): ObligatoryAlertMode => {
+    const val = obj[key];
+    return typeof val === 'string' && VALID_OBLIGATORY_MODES.has(val as ObligatoryAlertMode)
+      ? (val as ObligatoryAlertMode)
+      : fallback;
+  };
+  const rawTerbit = obj.terbit;
+  const safeTerbit: TerbitAlertMode =
+    typeof rawTerbit === 'string' && VALID_TERBIT_MODES.has(rawTerbit as TerbitAlertMode)
+      ? (rawTerbit as TerbitAlertMode)
+      : rawTerbit === 'adhan'
+        ? 'standard'
+        : DEFAULT_PRAYER_ALERTS.terbit;
+
+  return {
+    subuh: obligatory('subuh', DEFAULT_PRAYER_ALERTS.subuh),
+    terbit: safeTerbit,
+    dzuhur: obligatory('dzuhur', DEFAULT_PRAYER_ALERTS.dzuhur),
+    ashr: obligatory('ashr', DEFAULT_PRAYER_ALERTS.ashr),
+    maghrib: obligatory('maghrib', DEFAULT_PRAYER_ALERTS.maghrib),
+    isya: obligatory('isya', DEFAULT_PRAYER_ALERTS.isya),
+  };
+}
+
+export function sanitizePersistedSettings(
+  persisted: unknown,
+  current: SettingsStore,
+): SettingsStore {
+  if (!persisted || typeof persisted !== 'object') return current;
+  const raw = persisted as Partial<Record<keyof SettingsState, unknown>>;
+  const locationRaw = raw.lastKnownLocation as Partial<LastKnownLocation> | null | undefined;
+  const safeLocation: LastKnownLocation | null =
+    locationRaw &&
+    typeof locationRaw === 'object' &&
+    typeof locationRaw.lat === 'number' &&
+    Number.isFinite(locationRaw.lat) &&
+    typeof locationRaw.lon === 'number' &&
+    Number.isFinite(locationRaw.lon) &&
+    typeof locationRaw.updatedAtMs === 'number' &&
+    Number.isFinite(locationRaw.updatedAtMs)
+      ? {
+          lat: roundCoordToTwoDecimals(locationRaw.lat),
+          lon: roundCoordToTwoDecimals(locationRaw.lon),
+          updatedAtMs: locationRaw.updatedAtMs,
+          cityName: typeof locationRaw.cityName === 'string' ? locationRaw.cityName : null,
+        }
+      : current.lastKnownLocation;
+
+  return {
+    ...current,
+    locale:
+      typeof raw.locale === 'string' && VALID_LOCALES.has(raw.locale as AppLocale)
+        ? (raw.locale as AppLocale)
+        : current.locale,
+    themePreference:
+      typeof raw.themePreference === 'string' && VALID_THEMES.has(raw.themePreference as ThemePreference)
+        ? (raw.themePreference as ThemePreference)
+        : current.themePreference,
+    locationMode:
+      raw.locationMode === 'berlin' || raw.locationMode === 'auto'
+        ? raw.locationMode
+        : current.locationMode,
+    effectivePrayerSource:
+      raw.effectivePrayerSource === 'iwkz-berlin' || raw.effectivePrayerSource === 'adhan-fallback'
+        ? raw.effectivePrayerSource
+        : current.effectivePrayerSource,
+    lastKnownLocation: safeLocation,
+    prayerAlerts: sanitizePrayerAlerts(raw.prayerAlerts),
+    preReminderMinutes:
+      typeof raw.preReminderMinutes === 'number' &&
+      VALID_PRE_REMINDERS.has(raw.preReminderMinutes as PreReminderMinutes)
+        ? (raw.preReminderMinutes as PreReminderMinutes)
+        : current.preReminderMinutes,
+    quranTranslation:
+      typeof raw.quranTranslation === 'string' &&
+      VALID_TRANSLATIONS.has(raw.quranTranslation as QuranTranslation)
+        ? (raw.quranTranslation as QuranTranslation)
+        : current.quranTranslation,
+    quranFontSize:
+      typeof raw.quranFontSize === 'string' && VALID_FONT_SIZES.has(raw.quranFontSize as QuranFontSize)
+        ? (raw.quranFontSize as QuranFontSize)
+        : current.quranFontSize,
+  };
+}
+
+export function createInitialSettings(): SettingsState {
+  const initialLocale = detectInitialLocale();
+  return {
+    locale: initialLocale,
+    themePreference: 'system',
+    locationMode: 'berlin',
+    effectivePrayerSource: 'iwkz-berlin',
+    lastKnownLocation: null,
+    prayerAlerts: { ...DEFAULT_PRAYER_ALERTS },
+    preReminderMinutes: 10,
+    quranTranslation: initialLocale,
+    quranFontSize: 'M',
+  };
+}
+
+export type SettingsStore = SettingsState & SettingsActions;
+
+export const useSettingsStore = create<SettingsStore>()(
+  persist(
+    (set) => ({
+      ...createInitialSettings(),
+
+      setLocale: (locale: AppLocale) => set({ locale }),
+
+      setThemePreference: (themePreference: ThemePreference) =>
+        set({ themePreference }),
+
+      setLocationMode: (locationMode: LocationMode) => set({ locationMode }),
+
+      setEffectivePrayerSource: (effectivePrayerSource: EffectivePrayerSource) =>
+        set({ effectivePrayerSource }),
+
+      setLastKnownLocation: (location: LastKnownLocation | null) =>
+        set({
+          lastKnownLocation: location
+            ? {
+                lat: roundCoordToTwoDecimals(location.lat),
+                lon: roundCoordToTwoDecimals(location.lon),
+                updatedAtMs: location.updatedAtMs,
+                cityName: location.cityName,
+              }
+            : null,
+        }),
+
+      setPrayerAlert: (
+        key: PrayerAlertKey,
+        mode: ObligatoryAlertMode | TerbitAlertMode,
+      ) =>
+        set((state) => {
+          if (key === 'terbit') {
+            const safeMode: TerbitAlertMode =
+              mode === 'off' ? 'off' : 'standard';
+            return {
+              prayerAlerts: {
+                ...state.prayerAlerts,
+                terbit: safeMode,
+              },
+            };
+          }
+          return {
+            prayerAlerts: {
+              ...state.prayerAlerts,
+              [key]: mode,
+            },
+          };
+        }),
+
+      setPreReminderMinutes: (preReminderMinutes: PreReminderMinutes) =>
+        set({ preReminderMinutes }),
+
+      setQuranTranslation: (quranTranslation: QuranTranslation) =>
+        set({ quranTranslation }),
+
+      setQuranFontSize: (quranFontSize: QuranFontSize) => set({ quranFontSize }),
+
+      resetSettings: () => set(createInitialSettings()),
+    }),
+    {
+      name: 'iwkz-settings-v1',
+      storage: createJSONStorage(() => mmkvStateStorage),
+      merge: (persistedState, currentState) =>
+        sanitizePersistedSettings(persistedState, currentState),
+    },
+  ),
+);

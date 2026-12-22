@@ -9,10 +9,14 @@ dist/
 web-build/
 expo-env.d.ts
 
+# coverage
+coverage/
+
 # Native
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key

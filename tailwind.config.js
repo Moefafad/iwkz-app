@@ -1,0 +1,42 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
+  presets: [require('nativewind/preset')],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        background: 'var(--color-background)',
+        card: 'var(--color-card)',
+        elevated: 'var(--color-elevated)',
+        border: 'var(--color-border)',
+        foreground: 'var(--color-foreground)',
+        'muted-foreground': 'var(--color-muted-foreground)',
+        'icon-muted': 'var(--color-icon-muted)',
+        primary: 'var(--color-primary)',
+        'primary-pressed': 'var(--color-primary-pressed)',
+        'on-primary': 'var(--color-on-primary)',
+        'primary-subtle': 'var(--color-primary-subtle)',
+        'primary-on-subtle': 'var(--color-primary-on-subtle)',
+        'accent-text': 'var(--color-accent-text)',
+        'accent-border': 'var(--color-accent-border)',
+        'accent-subtle': 'var(--color-accent-subtle)',
+        'destructive-text': 'var(--color-destructive-text)',
+        'destructive-subtle': 'var(--color-destructive-subtle)',
+        success: 'var(--color-success)',
+        'disabled-bg': 'var(--color-disabled-bg)',
+        'disabled-text': 'var(--color-disabled-text)',
+      },
+      fontFamily: {
+        'lexend-medium': ['Lexend_500Medium'],
+        'lexend-semibold': ['Lexend_600SemiBold'],
+        'lexend-bold': ['Lexend_700Bold'],
+        'sans-regular': ['SourceSans3_400Regular'],
+        'sans-medium': ['SourceSans3_500Medium'],
+        'sans-semibold': ['SourceSans3_600SemiBold'],
+        'arabic-regular': ['ScheherazadeNew_400Regular'],
+      },
+    },
+  },
+  plugins: [],
+};

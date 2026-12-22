@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IWKZ Berlin App — MVP v1 Screen Mockups (v1.1 Reviewed)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Scheherazade+New:wght@400;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+      color: var(--foreground, #0F172A);
+      -webkit-font-smoothing: antialiased;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      width: 100%;
+    }
+    @media (max-width: 620px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .cell {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--foreground, #0F172A);
+      padding: 0 2px;
+    }
+    .caption-sub {
+      font-family: 'Source Sans 3', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted-foreground, #475569);
+    }
+
+    /* Phone Shell — 356px visual frame representing 360dp Android viewport */
+    .phone {
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid #CBD5E1;
+      display: flex;
+      flex-direction: column;
+      height: 752px;
+      position: relative;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    .phone.light {
+      background: #F8FAFC;
+      color: #0F172A;
+    }
+    .phone.dark {
+      background: #0B1117;
+      color: #F1F5F9;
+      border-color: #253341;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Status bar */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px 6px;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Screen body */
+    .screen-body {
+      flex: 1;
+      padding: 4px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .loc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ECFDF5;
+      color: #005F46;
+      border: 1px solid #A7F3D0;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .dark .loc-pill {
+      background: #0D261F;
+      color: #34D399;
+      border-color: #065F46;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #007956;
+      flex-shrink: 0;
+    }
+    .dark .dot { background: #10B981; }
+    .date-sub {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 4px;
+    }
+    .dark .date-sub { color: #94A3B8; }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      color: #0F172A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dark .icon-btn {
+      background: #131C24;
+      border-color: #253341;
+      color: #F1F5F9;
+    }
+    .pill-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid #253341;
+      background: #131C24;
+      color: #F1F5F9;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Screen 1: Hero Card */
+    .hero-card {
+      background: linear-gradient(135deg, #007956 0%, #005F46 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 13px 15px;
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #D1FAE5;
+    }
+    .hero-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+    .hero-name {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .hero-time {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #ECFDF5;
+    }
+    .hero-countdown {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+    .hero-meta {
+      font-size: 12px;
+      color: #D1FAE5;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .progress-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      margin-top: 9px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 62%;
+      height: 100%;
+      background: #FFFFFF;
+      border-radius: 999px;
+    }
+
+    /* Prayer list card */
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .dark .card {
+      background: #131C24;
+      border-color: #253341;
+    }
+    .prayer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px 6px 13px;
+      min-height: 50px;
+      border-bottom: 1px solid #F1F5F9;
+    }
+    .prayer-row:last-child { border-bottom: none; }
+    .prayer-row.active {
+      background: #ECFDF5;
+      box-shadow: inset 3px 0 0 #007956;
+    }
+    .prayer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .prayer-icon {
+      color: #475569;
+      display: flex;
+      align-items: center;
+    }
+    .prayer-row.active .prayer-icon { color: #005F46; }
+    .prayer-name {
+      font-family: 'Source Sans 3', system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: #0F172A;
+      line-height: 1.2;
+    }
+    .prayer-row.active .prayer-name { color: #005F46; font-weight: 700; }
+    .prayer-sub {
+      font-size: 12px;
+      color: #475569;
+    }
+    .prayer-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .prayer-clock {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #0F172A;
+    }
+    .prayer-row.active .prayer-clock { color: #005F46; }
+    .bell-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      color: #475569;
+    }
+    .bell-btn.adhan {
+      background: #ECFDF5;
+      border-color: #A7F3D0;
+      color: #005F46;
+    }
+    .bell-btn.off {
+      background: #FFFFFF;
+      border-color: #E2E8F0;
+      color: #64748B;
+    }
+
+    /* Neutral Friday Card (Tuesday Dec 22 — amber highlight only on Friday pre-Dzuhur) */
+    .friday-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 9px 12px;
+      min-height: 48px;
+      font-size: 12px;
+      color: #0F172A;
+    }
+    .friday-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .friday-title {
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.2;
+    }
+    .friday-sub {
+      font-size: 12px;
+      color: #475569;
+    }
+
+    /* Bottom Navigation */
+    .tabbar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      padding: 8px 6px 10px;
+    }
+    .dark .tabbar {
+      background: #131C24;
+      border-top-color: #253341;
+    }
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748B;
+    }
+    .dark .tab-item { color: #94A3B8; }
+    .tab-item.active { color: #007956; }
+    .dark .tab-item.active { color: #10B981; }
+
+    /* Screen 2: Qibla Dark (Rotating Dial + Phone-Fixed Top Index) */
+    .screen-title {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .badge-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+    .tiny-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #1A2632;
+      color: #94A3B8;
+      border: 1px solid #253341;
+    }
+    .tiny-badge.ok {
+      background: #0D261F;
+      color: #34D399;
+      border-color: #065F46;
+    }
+    .compass-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .turn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #1A2632;
+      border: 1px solid #334155;
+      color: #F1F5F9;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .degree-readout {
+      text-align: center;
+    }
+    .degree-label {
+      font-size: 12px;
+      color: #94A3B8;
+      font-weight: 600;
+    }
+    .degree-val {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #F1F5F9;
+      line-height: 1.15;
+    }
+    .degree-sub {
+      font-size: 12px;
+      color: #94A3B8;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+    .info-note {
+      background: #131C24;
+      border: 1px solid #253341;
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #94A3B8;
+    }
+
+    /* Screen 3: Quran Reader (DARK MODE PARITY) */
+    .reader-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #253341;
+    }
+    .reader-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .reader-title {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: #F1F5F9;
+      line-height: 1.2;
+    }
+    .reader-sub {
+      font-size: 12px;
+      color: #94A3B8;
+    }
+    .ayah-list {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+    .ayah-item {
+      padding: 6px 2px;
+      border-bottom: 1px solid #253341;
+    }
+    .ayah-item:last-child { border-bottom: none; }
+    .ayah-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .ayah-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: #0D261F;
+      color: #34D399;
+      border: 1px solid #065F46;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ayah-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ayah-btn {
+      min-width: 36px;
+      height: 36px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1px solid #253341;
+      background: #131C24;
+      color: #94A3B8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ayah-btn.saved {
+      background: #0D261F;
+      border-color: #065F46;
+      color: #34D399;
+    }
+    .arabic {
+      font-family: 'Scheherazade New', 'Amiri', 'Traditional Arabic', serif;
+      font-size: 24px;
+      line-height: 52px;
+      padding: 0;
+      text-align: right;
+      direction: rtl;
+      color: #F1F5F9;
+    }
+    .trans {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #CBD5E1;
+      margin-top: 0;
+    }
+    .reader-footer {
+      border-top: 1px solid #253341;
+      background: #131C24;
+      padding: 8px 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .nav-surah-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #253341;
+      background: #1A2632;
+      color: #34D399;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-surah-btn.disabled {
+      color: #94A3B8;
+      background: #131C24;
+    }
+
+    /* Screen 4: Qibla Strict Offline + No-Sensor Error State (Light) */
+    .err-card {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      border-radius: 16px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .err-icon-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid #FECACA;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #B91C1C;
+    }
+    .err-title {
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: #B91C1C;
+      line-height: 1.25;
+    }
+    .err-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #475569;
+    }
+    .diag-list {
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .diag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .diag-label { color: #475569; font-weight: 500; flex: 1; }
+    .diag-val-err { color: #B91C1C; font-weight: 700; flex-shrink: 0; }
+    .diag-val-warn { color: #B45309; font-weight: 700; flex-shrink: 0; }
+    .btn-disabled {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #E2E8F0;
+      color: #475569;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid #CBD5E1;
+      text-align: center;
+    }
+    .helper-outside {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #475569;
+      padding: 0 4px;
+    }
+    .btn-secondary {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1px solid #CBD5E1;
+      font-family: 'Lexend', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <!-- SCREEN 1: JADWAL SHOLAT (LIGHT) -->
+    <div class="cell">
+      <div class="caption">
+        <span>1. Jadwal Sholat (Light)</span>
+        <span class="caption-sub">IWKZ Berlin · Offline</span>
+      </div>
+      <div class="phone light">
+        <div class="statusbar">
+          <span>10:28</span>
+          <div class="status-icons">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+            <svg width="18" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="1" y="1" width="19" height="12" rx="2"/><path d="M22 5v4"/><rect x="3" y="3" width="13" height="8" rx="1" fill="currentColor"/></svg>
+          </div>
+        </div>
+        <div class="screen-body">
+          <div class="app-header">
+            <div>
+              <div class="loc-pill"><span class="dot"></span>Berlin · IWKZ Al-Falah</div>
+              <div class="date-sub">Selasa, 22 Des 2026 · 13 Rajab 1448</div>
+            </div>
+            <div class="icon-btn" aria-label="Pengaturan">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            </div>
+          </div>
+
+          <div class="hero-card">
+            <div class="hero-eyebrow">Sholat Berikutnya</div>
+            <div class="hero-row">
+              <div class="hero-name">Dzuhur</div>
+              <div class="hero-time">12:10</div>
+            </div>
+            <div class="hero-countdown">01:42:15</div>
+            <div class="hero-meta">
+              <span>Jadwal iwkz.de · CET</span>
+              <span>10 mnt sebelum aktif</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="prayer-row">
+              <div class="prayer-left">
+                <span class="prayer-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/></svg></span>
+                <div class="prayer-name">Subuh</div>
+              </div>
+              <div class="prayer-right">
+                <span class="prayer-clock">06:07</span>
+                <span class="bell-btn adhan" aria-label="Notifikasi Subuh: Adzan"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
+              </div>
+            </div>
+            <div class="prayer-row">
+              <div class="prayer-left">
+                <span class="prayer-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/></svg></span>
+                <div>
+                  <div class="prayer-name">Syuruq</div>
+                  <div class="prayer-sub">Terbit matahari</div>
+                </div>
+              </div>
+              <div class="prayer-right">
+                <span class="prayer-clock">08:08</span>
+                <span class="bell-btn off" aria-label="Notifikasi Syuruq: Mati"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
+              </div>
+            </div>
+            <div class="prayer-row active">
+              <div class="prayer-left">
+                <span class="prayer-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+                <div class="prayer-name">Dzuhur</div>
+              </div>
+              <div class="prayer-right">
+                <span class="prayer-clock">12:10</span>
+                <span class="bell-btn adhan" aria-label="Notifikasi Dzuhur: Adzan"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
+              </div>
+            </div>
+            <div class="prayer-row">
+              <div class="prayer-left">
+                <span class="prayer-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></svg></span>
+                <div class="prayer-name">Ashar</div>
+              </div>
+              <div class="prayer-right">
+                <span class="prayer-clock">13:43</span>
+                <span class="bell-btn" aria-label="Notifikasi Ashar: Standar"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+              </div>
+            </div>
+            <div class="prayer-row">
+              <div class="prayer-left">
+                <span class="prayer-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/></svg></span>
+                <div class="prayer-name">Maghrib</div>
+              </div>
+              <div class="prayer-right">
+                <span class="prayer-clock">16:01</span>
+                <span class="bell-btn adhan" aria-label="Notifikasi Maghrib: Adzan"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
+              </div>
+            </div>
+            <div class="prayer-row">
+              <div class="prayer-left">
+                <span class="prayer-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+                <div class="prayer-name">Isya</div>
+              </div>
+              <div class="prayer-right">
+                <span class="prayer-clock">17:48</span>
+                <span class="bell-btn" aria-label="Notifikasi Isya: Standar"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="friday-card">
+            <div class="friday-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.75" style="flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <div>
+                <div class="friday-title">Sholat Jumat · Masjid Al-Falah</div>
+                <div class="friday-sub">12:30 (CET) · 13:30 (CEST) · iwkz.de</div>
+              </div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.75" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab-item active">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Jadwal</span>
+          </div>
+          <div class="tab-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Kiblat</span>
+          </div>
+          <div class="tab-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Al-Qur'an</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: KIBLAT FINDER (DARK · LIVE TRACKING ROTATING-DIAL MODEL) -->
+    <div class="cell">
+      <div class="caption">
+        <span>2. Kiblat Finder (Dark · Live)</span>
+        <span class="caption-sub">Rotating Dial · Guidance</span>
+      </div>
+      <div class="phone dark">
+        <div class="statusbar">
+          <span>10:28</span>
+          <div class="status-icons">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+            <svg width="18" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="1" y="1" width="19" height="12" rx="2"/><path d="M22 5v4"/><rect x="3" y="3" width="13" height="8" rx="1" fill="currentColor"/></svg>
+          </div>
+        </div>
+        <div class="screen-body">
+          <div class="app-header">
+            <div>
+              <div class="screen-title">Arah Kiblat</div>
+              <div class="badge-row">
+                <span class="tiny-badge ok"><span class="dot"></span>True North · Tinggi</span>
+                <span class="tiny-badge">Berlin</span>
+              </div>
+            </div>
+            <div class="pill-btn" aria-label="Panduan Kalibrasi Kompas">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2"/><path d="m15.194 13.707 3.814 1.86-1.86 3.814"/><path d="M19 15.57c-1.804.885-4.274 1.43-7 1.43-5.523 0-10-2.239-10-5s4.477-5 10-5c4.838 0 8.873 1.718 9.8 4"/></svg>
+              Kalibrasi
+            </div>
+          </div>
+
+          <div class="compass-wrap">
+            <!-- Live tracking instruction: phone heading 112.6°, Qibla bearing 136.6° -> turn right 24° -->
+            <div class="turn-pill">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><polyline points="17 3 21 3 21 7"/></svg>
+              Putar ke kanan 24°
+            </div>
+
+            <!-- SINGLE MENTAL MODEL: Fixed top phone index + Rotating dial (rotated -112.6°) with Ka'bah marker fixed at 136.6° on the dial (+24° clockwise from top!) -->
+            <svg width="260" height="270" viewBox="0 0 260 270" role="img" aria-label="Dial kompas Kiblat. Putar ke kanan 24 derajat untuk sejajar dengan penanda Ka'bah pada 136,6 derajat Tenggara">
+              <!-- Fixed top phone alignment index -->
+              <path d="M130 14 L138 28 L122 28 Z" fill="#10B981"/>
+              <line x1="130" y1="28" x2="130" y2="42" stroke="#10B981" stroke-width="2.5" stroke-linecap="round"/>
+
+              <!-- Outer static frame -->
+              <circle cx="130" cy="144" r="108" fill="#131C24" stroke="#253341" stroke-width="2"/>
+              <!-- Arc showing 24° gap from top index to Ka'bah marker -->
+              <path d="M130 36 A108 108 0 0 1 173.9 45.3" fill="none" stroke="#10B981" stroke-width="4" stroke-linecap="round"/>
+
+              <!-- ROTATING DIAL: rotated by -112.6° (current phone heading = 112.6° ESE) -->
+              <g transform="rotate(-112.6 130 144)">
+                <circle cx="130" cy="144" r="90" fill="#0B1117" stroke="#253341" stroke-width="1.5"/>
+                <!-- Major cardinal ticks at 0 (U), 90 (T), 180 (S), 270 (B) -->
+                <line x1="130" y1="54" x2="130" y2="66" stroke="#F87171" stroke-width="2.5"/>
+                <line x1="220" y1="144" x2="208" y2="144" stroke="#64748B" stroke-width="2"/>
+                <line x1="130" y1="234" x2="130" y2="222" stroke="#64748B" stroke-width="2"/>
+                <line x1="40" y1="144" x2="52" y2="144" stroke="#64748B" stroke-width="2"/>
+
+                <!-- Localized Indonesian cardinals (U/T/S/B), counter-rotated upright -->
+                <text x="130" y="80" text-anchor="middle" fill="#F87171" font-family="Lexend, sans-serif" font-size="12" font-weight="700" transform="rotate(112.6 130 76)">U</text>
+                <text x="195" y="148" text-anchor="middle" fill="#94A3B8" font-family="Lexend, sans-serif" font-size="12" font-weight="600" transform="rotate(112.6 195 144)">T</text>
+                <text x="130" y="213" text-anchor="middle" fill="#94A3B8" font-family="Lexend, sans-serif" font-size="12" font-weight="600" transform="rotate(112.6 130 209)">S</text>
+                <text x="65" y="148" text-anchor="middle" fill="#94A3B8" font-family="Lexend, sans-serif" font-size="12" font-weight="600" transform="rotate(112.6 65 144)">B</text>
+
+                <!-- KA'BAH MARKER anchored at exact 136.6° on the dial (so relative to top: 136.6 - 112.6 = +24° clockwise!) -->
+                <g transform="rotate(136.6 130 144)">
+                  <line x1="130" y1="144" x2="130" y2="50" stroke="#10B981" stroke-width="2" stroke-dasharray="4 4"/>
+                  <circle cx="130" cy="40" r="14" fill="#0D261F" stroke="#10B981" stroke-width="2.5"/>
+                  <!-- Minimal geometric Ka'bah emblem (upright) -->
+                  <g transform="rotate(-24 130 40)">
+                    <rect x="123" y="33" width="14" height="14" rx="2" fill="#0B1117" stroke="#F1F5F9" stroke-width="1.5"/>
+                    <line x1="123" y1="38" x2="137" y2="38" stroke="#F59E0B" stroke-width="2"/>
+                  </g>
+                </g>
+              </g>
+
+              <!-- Phone center crosshair -->
+              <circle cx="130" cy="144" r="6" fill="#131C24" stroke="#94A3B8" stroke-width="2"/>
+            </svg>
+
+            <div class="degree-readout">
+              <div class="degree-label">Bearing Kiblat</div>
+              <div class="degree-val">136,6° <span style="font-size:17px;color:#34D399;">SE</span></div>
+              <div class="degree-sub">Jarak ke Ka'bah: 4.133 km<br>Posisi ponsel datar · Akurasi tinggi</div>
+            </div>
+          </div>
+
+          <div class="info-note">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.75" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Sejajarkan ikon Ka'bah ke penanda segitiga di atas. Jauhkan ponsel dari casing magnetik.</span>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Jadwal</span>
+          </div>
+          <div class="tab-item active">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Kiblat</span>
+          </div>
+          <div class="tab-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Al-Qur'an</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: AL-QUR'AN READER (DARK MODE PARITY) -->
+    <div class="cell">
+      <div class="caption">
+        <span>3. Al-Qur'an Reader (Dark)</span>
+        <span class="caption-sub">Utsmani 24/52 · ID / EN / DE</span>
+      </div>
+      <div class="phone dark">
+        <div class="statusbar">
+          <span>10:28</span>
+          <div class="status-icons">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+            <svg width="18" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="1" y="1" width="19" height="12" rx="2"/><path d="M22 5v4"/><rect x="3" y="3" width="13" height="8" rx="1" fill="currentColor"/></svg>
+          </div>
+        </div>
+        <div class="screen-body" style="gap: 4px;">
+          <div class="reader-bar">
+            <div class="reader-left">
+              <div class="icon-btn" aria-label="Kembali">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="15 18 9 12 15 6"/></svg>
+              </div>
+              <div>
+                <div class="reader-title">Al-Fatihah</div>
+                <div class="reader-sub">1 · 7 ayat</div>
+              </div>
+            </div>
+            <!-- Single merged Reading Options trigger -->
+            <div class="pill-btn" aria-label="Pengaturan Bacaan: Terjemahan ID dan Ukuran Huruf">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="1.75"><line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/></svg>
+              <span>ID · Aa</span>
+            </div>
+          </div>
+
+          <div class="ayah-list">
+            <div class="ayah-item">
+              <div class="ayah-top">
+                <span class="ayah-num">1</span>
+                <div class="ayah-actions">
+                  <span class="ayah-btn saved" aria-label="Bookmark tersimpan">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <span class="ayah-btn saved" aria-label="Ditandai sebagai terakhir dibaca">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><polyline points="10 2 10 10 13 7 16 10 16 2"/></svg>
+                    Terakhir
+                  </span>
+                </div>
+              </div>
+              <div class="arabic">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+              <div class="trans">Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.</div>
+            </div>
+
+            <div class="ayah-item">
+              <div class="ayah-top">
+                <span class="ayah-num">2</span>
+                <div class="ayah-actions">
+                  <span class="ayah-btn" aria-label="Simpan bookmark">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <span class="ayah-btn" aria-label="Tandai terakhir dibaca">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><polyline points="10 2 10 10 13 7 16 10 16 2"/></svg>
+                    Tandai
+                  </span>
+                </div>
+              </div>
+              <div class="arabic">ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ</div>
+              <div class="trans">Segala puji bagi Allah, Tuhan seluruh alam,</div>
+            </div>
+
+            <div class="ayah-item">
+              <div class="ayah-top">
+                <span class="ayah-num">3</span>
+                <div class="ayah-actions">
+                  <span class="ayah-btn" aria-label="Simpan bookmark">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <span class="ayah-btn" aria-label="Tandai terakhir dibaca">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><polyline points="10 2 10 10 13 7 16 10 16 2"/></svg>
+                    Tandai
+                  </span>
+                </div>
+              </div>
+              <div class="arabic">ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+              <div class="trans">Yang Maha Pengasih, Maha Penyayang,</div>
+            </div>
+
+            <div class="ayah-item">
+              <div class="ayah-top">
+                <span class="ayah-num">4</span>
+                <div class="ayah-actions">
+                  <span class="ayah-btn" aria-label="Simpan bookmark">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <span class="ayah-btn" aria-label="Tandai terakhir dibaca">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><polyline points="10 2 10 10 13 7 16 10 16 2"/></svg>
+                    Tandai
+                  </span>
+                </div>
+              </div>
+              <div class="arabic">مَـٰلِكِ يَوْمِ ٱلدِّينِ</div>
+              <div class="trans">Pemilik hari pembalasan.</div>
+            </div>
+          </div>
+        </div>
+        <div class="reader-footer">
+          <span class="nav-surah-btn disabled">← Sebelumnya</span>
+          <span class="nav-surah-btn">Al-Baqarah →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: KIBLAT STRICT OFFLINE + NO-SENSOR ERROR STATE (LIGHT) -->
+    <div class="cell">
+      <div class="caption">
+        <span>4. Kiblat Error · Offline (Light)</span>
+        <span class="caption-sub">Tanpa Kompas Palsu</span>
+      </div>
+      <div class="phone light">
+        <div class="statusbar">
+          <span>10:28</span>
+          <div class="status-icons">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+            <svg width="18" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="1" y="1" width="19" height="12" rx="2"/><path d="M22 5v4"/><rect x="3" y="3" width="13" height="8" rx="1" fill="currentColor"/></svg>
+          </div>
+        </div>
+        <div class="screen-body">
+          <div class="app-header">
+            <div>
+              <div class="screen-title">Arah Kiblat</div>
+              <div class="date-sub">Status perangkat & jaringan</div>
+            </div>
+            <div class="icon-btn" aria-label="Bantuan Akurasi Kiblat">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </div>
+          </div>
+
+          <div class="err-card">
+            <div class="err-icon-circle">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="err-title">Kiblat Tidak Dapat Ditemukan</div>
+            <div class="err-desc">Perangkat ini tidak memiliki sensor kompas magnetik dan sedang tidak terhubung ke internet. Demi akurasi ibadah, panah manual tidak ditampilkan.</div>
+          </div>
+
+          <div class="diag-list">
+            <div class="diag-row">
+              <span class="diag-label">Sensor Magnetometer</span>
+              <span class="diag-val-err">Tidak Tersedia</span>
+            </div>
+            <div class="diag-row">
+              <span class="diag-label">Koneksi Internet</span>
+              <span class="diag-val-warn">Offline</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+            <button class="btn-disabled" type="button" disabled>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Buka Google Qibla Finder (Online)
+            </button>
+            <div class="helper-outside">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.75" style="flex-shrink:0;"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              <span>Memerlukan koneksi internet untuk membuka panduan peta/AR akurasi tinggi.</span>
+            </div>
+          </div>
+
+          <button class="btn-secondary" type="button" style="margin-top:4px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            Cek Ulang Jaringan
+          </button>
+        </div>
+        <div class="tabbar">
+          <div class="tab-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Jadwal</span>
+          </div>
+          <div class="tab-item active">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Kiblat</span>
+          </div>
+          <div class="tab-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Al-Qur'an</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,192 @@
+{
+  "tabs": {
+    "prayer": "Jadwal",
+    "qibla": "Kiblat",
+    "quran": "Al-Qur'an"
+  },
+  "common": {
+    "settings": "Pengaturan",
+    "back": "Kembali",
+    "close": "Tutup",
+    "save": "Simpan",
+    "retry": "Coba Lagi",
+    "cancel": "Batal",
+    "active": "Aktif",
+    "inactive": "Nonaktif",
+    "tbd": "TBD",
+    "version": "Versi"
+  },
+  "prayer": {
+    "sourceBerlin": "Berlin · IWKZ Al-Falah",
+    "sourceAutoCity": "Auto · {{city}}",
+    "sourceAutoGps": "Auto · GPS",
+    "nextPrayer": "Sholat Berikutnya",
+    "tomorrow": "Besok",
+    "sourceMeta": "Sumber: Jadwal resmi iwkz.de · {{tz}}",
+    "sourceMetaBootstrap": "Jadwal Berlin sementara (bootstrap) · {{tz}}",
+    "preReminderActive": "{{minutes}} mnt sebelum",
+    "preReminderOff": "Pengingat awal mati",
+    "names": {
+      "subuh": "Subuh",
+      "terbit": "Syuruq",
+      "dzuhur": "Dzuhur",
+      "ashr": "Ashar",
+      "maghrib": "Maghrib",
+      "isya": "Isya"
+    },
+    "syuruqSub": "Terbit matahari",
+    "alerts": {
+      "adhan": "Adzan",
+      "standard": "Standar",
+      "off": "Mati",
+      "sheetTitle": "Notifikasi {{prayer}}",
+      "sheetDesc": "Pilih mode pengingat lokal untuk waktu {{prayer}}.",
+      "syuruqHint": "Syuruq hanya mendukung pengingat Standar atau Mati.",
+      "a11yLabel": "Notifikasi {{prayer}}: {{mode}}",
+      "notifDisabledNote": "Izin notifikasi belum aktif. Aktifkan di pengaturan perangkat agar pengingat berbunyi."
+    },
+    "friday": {
+      "title": "Sholat Jumat Al-Falah",
+      "subtitle": "{{time}} ({{tz}}) · iwkz.de",
+      "subtitleNeutral": "12:30 (CET) · 13:30 (CEST) · iwkz.de"
+    },
+    "hijriMonths": {
+      "MUHARRAM": "Muharram",
+      "SAFAR": "Safar",
+      "RABI_AL_AWWAL": "Rabiul Awal",
+      "RABI_AL_THANI": "Rabiul Akhir",
+      "JUMADA_AL_AWWAL": "Jumadil Awal",
+      "JUMADA_AL_THANI": "Jumadil Akhir",
+      "RAJAB": "Rajab",
+      "SHABAN": "Syaban",
+      "RAMADAN": "Ramadan",
+      "SHAWWAL": "Syawal",
+      "DHU_AL_QADAH": "Dzulqadah",
+      "DHU_AL_HIJJAH": "Dzulhijjah"
+    },
+    "weekdays": {
+      "0": "Minggu",
+      "1": "Senin",
+      "2": "Selasa",
+      "3": "Rabu",
+      "4": "Kamis",
+      "5": "Jumat",
+      "6": "Sabtu"
+    },
+    "monthsShort": {
+      "0": "Jan",
+      "1": "Feb",
+      "2": "Mar",
+      "3": "Apr",
+      "4": "Mei",
+      "5": "Jun",
+      "6": "Jul",
+      "7": "Agu",
+      "8": "Sep",
+      "9": "Okt",
+      "10": "Nov",
+      "11": "Des"
+    },
+    "rukyatNote": "Dapat berbeda ±1 hari dari hasil rukyat.",
+    "staleGpsBanner": "Posisi GPS terakhir sudah lebih dari 24 jam.",
+    "switchBackToBerlin": "Kembali ke IWKZ Berlin",
+    "fallbackNotice": "Jadwal dihitung offline dengan metode MWL (Seventh of the Night).",
+    "polarUnavailableBanner": "Jadwal otomatis tidak tersedia pada lintang kutub ini. Kembali ke jadwal IWKZ Berlin.",
+    "bootstrapDataNote": "Data bootstrap awal. Jadwal resmi NocoDB IWKZ akan disinkronkan sebelum rilis.",
+    "exactAlarmBannerPlaceholder": "Pengingat tepat waktu akan diaktifkan pada Milestone 2."
+  },
+  "qibla": {
+    "title": "Kiblat Finder",
+    "subtitle": "Arah akurat menuju Ka'bah dari Masjid Al-Falah Berlin.",
+    "milestoneNote": "Sensor kompas akurasi tinggi sedang disiapkan untuk Milestone 3.",
+    "noStaticCompassNote": "Demi kejujuran arah ibadah, panah statis tidak ditampilkan sebelum sensor terkalibrasi.",
+    "bearingLabel": "136,6° SE",
+    "distanceLabel": "4.133 km ke Ka'bah"
+  },
+  "quran": {
+    "title": "Al-Qur'an",
+    "subtitle": "Baca offline 114 surah dengan terjemahan ID, EN, dan DE.",
+    "milestoneNote": "Basis data SQLite offline dan pencarian cepat akan hadir pada Milestone 4.",
+    "attributionShort": "Teks Utsmani: Tanzil Project (CC BY 3.0)"
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "sections": {
+      "language": "Bahasa Aplikasi",
+      "appearance": "Tampilan",
+      "prayer": "Jadwal & Notifikasi",
+      "quran": "Al-Qur'an",
+      "about": "Tentang, Impressum & Privasi"
+    },
+    "languageOptions": {
+      "id": "Indonesia",
+      "en": "English",
+      "de": "Deutsch"
+    },
+    "themeOptions": {
+      "system": "Sistem",
+      "light": "Terang",
+      "dark": "Gelap"
+    },
+    "locationMode": {
+      "label": "Mode Lokasi",
+      "berlin": "IWKZ Berlin",
+      "auto": "Otomatis GPS",
+      "berlinDesc": "Menggunakan jadwal resmi Masjid Al-Falah Berlin (perpetual CET/CEST).",
+      "autoDesc": "Beralih ke kalkulasi offline di luar radius 30 km dari Berlin.",
+      "autoPendingNote": "Pembaruan GPS otomatis akan diaktifkan pada Milestone 2."
+    },
+    "preReminder": {
+      "label": "Pengingat Awal",
+      "off": "Mati",
+      "m10": "10 mnt",
+      "m15": "15 mnt"
+    },
+    "permissions": {
+      "notifLabel": "Izin Notifikasi",
+      "exactAlarmLabel": "Alarm Tepat Waktu",
+      "batteryLabel": "Optimalisasi Baterai",
+      "pendingMilestone2": "Tersedia di Milestone 2",
+      "milestone2Badge": "Milestone 2",
+      "testNotifLabel": "Tes Notifikasi"
+    },
+    "quranTranslation": {
+      "label": "Terjemahan Default",
+      "id": "Indonesia (ID)",
+      "en": "English (EN)",
+      "de": "Deutsch (DE)",
+      "none": "Arab saja"
+    },
+    "quranFontSize": {
+      "label": "Ukuran Huruf Arab",
+      "previewLabel": "Pratinjau",
+      "previewSample": "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+      "S": "S",
+      "M": "M",
+      "L": "L",
+      "XL": "XL"
+    },
+    "about": {
+      "privacyBadge": "Zero-Telemetry · 100% Data Lokal",
+      "privacyDesc": "Tidak ada iklan, pelacak, akun, atau pengiriman data otomatis ke server eksternal.",
+      "privacyPolicyCta": "Kebijakan Privasi (iwkz.de/app-privacy)",
+      "impressumTitle": "Impressum (§ 5 DDG)",
+      "orgName": "Indonesischer Weisheits- & Kulturzentrum e.V.",
+      "orgAddress": "Feldzeugmeisterstr. 1, 10557 Berlin, Jerman",
+      "orgEmail": "info@iwkz.de",
+      "vorstandLabel": "Vertretungsberechtigter Vorstand",
+      "vorstandValue": "TBD — diisi sebelum rilis",
+      "registerCourtLabel": "Registergericht",
+      "registerCourtValue": "TBD",
+      "vrNumberLabel": "VR-Nummer",
+      "vrNumberValue": "TBD",
+      "creditsTitle": "Lisensi & Atribusi",
+      "tanzilHeading": "Tanzil Project (CC BY 3.0)",
+      "tanzilLinkLabel": "tanzil.net",
+      "tanzilCopyright": "Copyright (C) 2007-2026 Tanzil Project. Permission is granted for copying and distributing verbatim copies of this text, but changing it is not allowed. Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).",
+      "translationNote": "Terjemahan: Kemenag RI (ID), Sahih International (EN), Bubenheim & Elyas (DE).",
+      "fontCredits": "Lexend (SIL OFL 1.1), Source Sans 3 (Adobe · SIL OFL 1.1), Scheherazade New (SIL International · SIL OFL 1.1).",
+      "appVersionLabel": "Versi Aplikasi"
+    }
+  }
+}
