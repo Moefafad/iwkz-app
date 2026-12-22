@@ -29,7 +29,7 @@ import type {
   ThemePreference,
 } from '@/features/settings/types';
 import { ActionButton, AppText, Badge, Card, IconButton, useAppTheme } from '@/shared/components';
-import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
+import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE, FONT_OFL_NOTICE } from '@/shared/theme';
 
 const LOCALES: readonly AppLocale[] = ['id', 'en', 'de'];
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
@@ -447,6 +447,9 @@ export default function SettingsScreen() {
           <LinkRow label={t('settings.about.tanzilLinkLabel')} url="https://tanzil.net" />
           <AppText color={muted}>{t('settings.about.translationNote')}</AppText>
           <AppText color={muted}>{t('settings.about.fontCredits')}</AppText>
+          <AppText testID="font-ofl-license-notice" size={12} lineHeight={18} color={muted}>
+            {FONT_OFL_NOTICE}
+          </AppText>
           <AppText color={muted}>{t('settings.about.audioCredits')}</AppText>
           <AppText font="sansSemiBold">{`${t('settings.about.appVersionLabel')} 1.0.0`}</AppText>
         </Card>

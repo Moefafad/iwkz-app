@@ -1,0 +1,129 @@
+# Checklist QA End-to-End — Milestone 5 (`iwkz-app`)
+
+**Tanggal Audit:** 2026-12-22  
+**Direktori Proyek:** `C:\Users\Moe Fafad\Production\iwkz-app`  
+**Base Commit:** `master` @ `b05ac81` (`docs: add Milestone 4 to Milestone 5 handoff`; kode M4: `a71f978`)  
+**Target Stack:** Expo SDK `58.0.0` (`expo@~58.1.4`), React Native `0.88.2`, React `19.3.0`, AGP `9.2.1`, Kotlin `2.2.0`
+
+---
+
+## 1. Ringkasan Gate Otomatis & Audit Prebuild CNG (Mesin Dev)
+
+| Gate | Perintah / Artefak | Hasil Terverifikasi |
+| :--- | :--- | :--- |
+| **Expo Doctor** | `npx.cmd --yes expo-doctor --verbose` | **20/20 checks passed** (setelah `newArchEnabled` dihapus dari `app.json`) |
+| **Expo Public Config** | `npx.cmd expo config --type public --json` | `allowBackup: false`, 7 izin Android disetujui (5 di `app.json` + 2 dari `expo-location`), 8 `blockedPermissions`, `expo-sqlite` `enableFTS: true`, `ios.infoPlist.ITSAppUsesNonExemptEncryption: false` |
+| **CNG Prebuild Android** | `npx.cmd expo prebuild --platform android --clean --no-install` | PASS (`exit 0`); manifest, `res/raw/adhan_short.mp3`, `keep.xml`, `notifykit_keep.xml`, 5× `ic_notification.png`, `gradle.properties`, `settings.gradle` teraudit (folder `android/` dibersihkan & `package.json` dipulihkan) |
+| **CNG Prebuild iOS (Dry-Run)** | `expo prebuild --platform ios --clean --no-install` + `expo config --type introspect --json` | Prebuild iOS di-skip di Windows (butuh macOS/Linux/EAS). Introspect PASS: `ITSAppUsesNonExemptEncryption: false`, `NSLocationWhenInUseUsageDescription`, `UIBackgroundModes: ["fetch","processing"]`, `BGTaskSchedulerPermittedIdentifiers`, `expo.sqlite.enableFTS: "true"`, `expo.location.motionActivityEnabled: "false"`, tanpa izin Always/Motion |
+| **Autolinking Native** | `expo-modules-autolinking resolve` (Android & Apple) + `react-native-config` | `qibla-sensor` v1.0.0 resolve di Android (`de.iwkz.qiblasensor.QiblaSensorModule`) & Apple (`QiblaSensorModule` / `QiblaSensor.podspec`); 9 paket RN native (`notify-kit`, `mmkv`, `nitro-modules`, `reanimated`, `worklets`, dll.) terdeteksi |
+| **Metro Export Android** | `npx.cmd expo export --platform android --output-dir dist-qa-android` | PASS (`exit 0`): `index-394f739809e08134d57cb0b10a8cf4e2.hbc` (`8.1MB`, `4,288` modul, `56` aset), `quran_v1.db` cocok **`7,331,840` byte** (`66588E90...`) |
+| **Metro Export iOS** | `npx.cmd expo export --platform ios --output-dir dist-qa-ios` | PASS (`exit 0`): `index-44e0d8167ac2cc3b8386f74897b9825c.hbc` (`8.1MB`, `4,293` modul, `53` aset), `quran_v1.db` cocok **`7,331,840` byte** (`66588E90...`) |
+| **Typecheck (`tsc`)** | `npx.cmd tsc --noEmit` | **PASS** (`0` error) |
+| **Lint (`eslint`)** | `npm.cmd run lint` | **PASS** (`0` error, `0` warning) |
+| **Jest CI** | `npm.cmd test -- --ci` | **PASS** (`19/19` suite, `241/241` test; `1` warning `act(...)` intermiten bawaan pada `VirtualizedList._updateCellsToRender` di `QuranReaderScreen.test.tsx` terlihat pada run awal M5, tidak muncul pada run final) |
+| **Timezone `Asia/Jakarta`** | `$env:TZ='Asia/Jakarta'; npx.cmd jest src/features/prayer/__tests__/prayerEngine.test.ts src/features/qibla/__tests__/qiblaMath.test.ts --ci` | **PASS** (`2/2` suite, `33/33` test) |
+
+> **Penting:** Status di atas adalah **audit konfigurasi, CNG prebuild, dan Metro export**. **Binary EAS Cloud (`.apk` / `.aab` / `.ipa`) belum dikompilasi** — dijadwalkan pada Fase 3. Proxy capture fisik pada **Suite A** tetap menjadi gate otoritatif untuk jaminan zero-network runtime.
+
+---
+
+## 2. Audit Pre-Delivery UI/UX (`docs/DESIGN.md` §7)
+
+| # | Kriteria §7 | Status Kode | Bukti Kode / Verifikasi | Tindak Lanjut Perangkat Fisik |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | Zero emoji sebagai ikon UI (`lucide-react-native`, `strokeWidth={1.75}`) | **PASS (Otomatis)** | `src/__tests__/releaseHygiene.test.ts` AST literal/JSX check (mendeteksi flag & emoji, mengecualikan `©®™` dan komentar) + `i18n.test.ts` (0 emoji di `id`/`en`/`de`); `strokeWidth={1.75}` seragam pada komponen UI (garis SVG dial di `QiblaCompassDial.tsx` dikecualikan) | Cek visual tidak ada fallback glyph kotak/emoji |
+| 2 | Touch target `>= 48dp` Android / `>= 44pt` iOS, celah `>= 8dp`, tombol `minHeight: 48` fleksibel | **PASS (Kode)** | `ActionButton.tsx` (`minHeight: 48`, `minWidth: 48`, tanpa fixed height), `IconButton.tsx` (`48×48`), `PrayerRow.tsx` (`minHeight: 56`), `SurahRow.tsx` (`minHeight: 68`), `AyahCard.tsx` (`48×48` Bookmark & `minHeight: 48` Tandai), `quran.tsx` (`minHeight: 48` search & segment), `[surahId].tsx` (`minWidth: 48`, `minHeight: 48` options), `settings.tsx` (`minHeight: 56` permission rows) | Uji ketuk satu tangan di `360×640dp` + TalkBack touch bounds |
+| 3 | Kontras teks normal `>= 4.5:1` di Light & Dark (termasuk `disabledBg/Text`, `errorText`, `primaryPressed`) | **PASS (Otomatis)** | `src/__tests__/releaseHygiene.test.ts` menghitung **rasio luminance relatif WCAG 2.1 sebenarnya (`>= 4.5:1`)** untuk seluruh pasangan token `LIGHT_TOKENS`, `DARK_TOKENS`, `HERO_TOKENS.light`, dan `HERO_TOKENS.dark` | Inspeksi visual Light & Dark mode di layar OLED/LCD outdoor |
+| 4 | Minimum font `12sp`; custom font per-weight eksplisit & splash ditahan sampai loaded | **PASS (Kode)** | `MIN_FONT_SIZE = 12` & AST check `fontSize` / `<AppText size={...}>` (mendukung spasi/newline/parentheses) = 0 `< 12`; `app/_layout.tsx` memanggil `SplashScreen.preventAutoHideAsync()` lalu `hideAsync()` setelah `fontsLoaded \|\| fontError`; `FONT_FAMILIES` memakai nama per-weight eksplisit | Verifikasi tidak ada flash font sistem (FOUT) & `tabular-nums` Lexend lurus |
+| 5 | Arab Utsmani `lineHeight` absolut (`52/60/68/80`), `includeFontPadding: true`, `paddingVertical: 8`; lolos Surah 1, 2:282, 9, 95, 97 | **PASS (Otomatis)** | `ARABIC_PRESETS` & `ARABIC_TEXT_BASE_STYLE` dikunci di `releaseHygiene.test.ts`; `allowFontScaling={false}`; diuji di `bismillah.test.ts`, `quranDatabase.test.ts`, `QuranReaderScreen.test.tsx` | Verifikasi visual harakat atas/bawah (`S`/`M`/`L`/`XL`) & scroll alami Al-Baqarah `2:282` |
+| 6 | Jadwal memakai `ScrollView` & `react-native-safe-area-context` (`paddingBottom: 16` tab standar) | **PASS (Kode)** | `app/(tabs)/index.tsx` memakai `SafeAreaView` dari `react-native-safe-area-context` + `ScrollView` dengan `paddingBottom: 16`; AST scanner menolak impor/require/namespace `SafeAreaView` dari `react-native` | Uji gesture navigation bar & notch/cutout di Android 14/15 + iPhone |
+| 7 | Uji `360×640dp`, bahasa **`DE`**, skala font **`1.35×`**, dan `reduced-motion` aktif | **Menunggu Perangkat** | `MAX_FONT_SIZE_MULTIPLIER = 1.35`, `numberOfLines={2}` pada judul Reader (`Al-Munaafiqoon`), `flexWrap: 'wrap'` pada badge/chips, dan `useReducedMotion()` pada `QiblaCompassDial.tsx` | Jalankan **Suite E** pada perangkat fisik / emulator `360×640dp` |
+| 8 | Kompas single rotating-dial + phone-fixed top index + `announceForAccessibility` throttled `<= 1/2s` | **PASS (Dengan Pengecualian)** | `QiblaCompassDial.tsx` memakai 1 dial berputar `-heading` + indeks atas tetap + `Upright` counter-rotation; `useQiblaController.ts` menerapkan throttle **`2000 ms`** untuk pengumuman `LIVE_TRACKING` & `LIVE_ALIGNED`, sementara peringatan transisi keselamatan `TILT_WARNING` dan `NEEDS_CALIBRATION` diumumkan langsung saat `stateChanged` (pengecualian desain agar pengguna segera tahu arah tidak valid) | Jalankan **Suite D & E5**; pantau apakah osilasi cepat sekitar kemiringan `25°` terasa mengganggu di TalkBack/VoiceOver |
+| 9 | Semua tombol ikon-only punya `accessibilityLabel` & `accessibilityState`; warna bukan satu-satunya penanda | **PARTIAL (Kode) / Verifikasi Perangkat** | Kontrol stateful (`ActionButton.tsx`, `AyahCard.tsx`, `quran.tsx`) menetapkan `accessibilityState`; **`IconButton.tsx` saat ini stateless** dan menetapkan `accessibilityRole="button"` + `accessibilityLabel` tanpa `accessibilityState` (bila state `disabled` ditambahkan kelak, wajib pasang `accessibilityState={{ disabled }}`) | Verifikasi pembacaan TalkBack (Android) & VoiceOver (iOS) di **Suite E** |
+
+---
+
+## 3. Checklist Uji Perangkat Fisik (Android Utama + Paritas iOS)
+
+> Gunakan build **`preview` `.apk`** (release-mode JS bundle, tanpa koneksi Metro) untuk Suite A–F agar hasil jaringan, performa 60fps, dan R8/resource shrinking mencerminkan kondisi rilis sesungguhnya.
+
+### Suite A — Mode Pesawat (Offline Penuh) & Proxy Capture Zero-Telemetry
+- [ ] **A1.** Instal `.apk` `preview` secara bersih pada perangkat Android dalam **Airplane Mode** (Wi-Fi & seluler mati sejak sebelum first launch).
+- [ ] **A2.** Buka **Jadwal** → verifikasi jadwal Berlin tampil, countdown berjalan tiap detik, dan kartu Jumat benar.
+- [ ] **A3.** Buka **Kiblat** → tanpa magnetometer menampilkan `ERROR_NO_MAGNETOMETER` dengan tombol Google Qibla Finder **disabled** + teks `"Memerlukan koneksi internet"`; dengan magnetometer + izin + GPS fix menampilkan dial aktif.
+- [ ] **A4.** Buka **Al-Qur'an** → muat 114 surah, buka Surah 1, 2, 9, 27, 95, 97, cari `sabar` / `patience` / `Geduld`, simpan bookmark, tandai "Terakhir Dibaca".
+- [ ] **A5.** Konfigurasi proxy capture (**Charles / mitmproxy**) pada Wi-Fi lokal (tanpa membuka tautan eksternal Google Qibla Finder / `iwkz.de` / `tanzil.net`): jalankan cold boot + seluruh alur Jadwal, Kiblat, Al-Qur'an, Settings selama 3 menit → konfirmasi **`0` request HTTP/HTTPS** dari `de.iwkz.app`. *(Ini adalah gate otoritatif zero-network.)*
+- [ ] **A6.** Tutup paksa app dan buka ulang → seluruh pengaturan MMKV (bahasa, tema, ukuran Arab, mode alert) dan `user.db` (bookmark + `reading_progress`) tetap utuh.
+
+### Suite B — Al-Qur'an Native (`expo-sqlite` FTS5 + `FlashList` v2)
+- [ ] **B1.** Verifikasi `ScheherazadeNew_400Regular` ter-render tanpa clipping harakat atas/bawah pada preset **`S` (24/52)**, **`M` (28/60)**, **`L` (32/68)**, dan **`XL` (38/80)**.
+- [ ] **B2.** Buka **Al-Baqarah `2:282`** (ayat terpanjang) pada ukuran `XL` di `360dp`: verifikasi natural wrap penuh tanpa teks terpotong atau overlap kartu.
+- [ ] **B3.** Verifikasi Bismillah: Surah **`1`** (7 ayat, Bismillah = Ayat 1, tanpa banner duplikat), Surah **`2:1`** (banner terpisah + `الٓمٓ`), Surah **`9`** (tanpa banner), Surah **`27:30`** (Bismillah tengah ayat utuh), Surah **`95`** & **`97`** (tanpa Bismillah ganda).
+- [ ] **B4.** Uji jump **"Terakhir Dibaca"** dari banner Tab Al-Qur'an ke ayat awal (`2:1`), tengah (`2:255`), dan terakhir pendek (mis. `2:286`, `114:6`) — pastikan kartu target terlihat jelas di atas lipatan layar dan tombol footer tidak terpotong gesture bar.
+- [ ] **B5.** Uji FTS5 offline: `"sabar"` (ID, 41 hasil), `"patience"` (EN, 18 hasil), `"Geduld"` (DE, 14 hasil), `"Allah"` (paginasi `"Muat Lebih Banyak"`), umlaut `"Gute"` vs `"Güte"`, alias `"Al-Kahfi"` / `"At-Taubah"`, serta input khusus `"sabar (test"` / `OR -` → latensi terasa **`<= 200 ms`** tanpa crash.
+- [ ] **B6.** Scroll cepat Surah 2 (286 ayat) dengan `FlashList` v2 → verifikasi kelancaran mendekati 60fps tanpa layar putih/flicker berlebihan.
+- [ ] **B7.** Tap bookmark beruntun sangat cepat pada 1 ayat & beberapa ayat → tidak ada banner error `saveFailed` / `UNIQUE constraint failed`; restart app → status bookmark konsisten di tab Bookmark & Reader.
+
+### Suite C — Waktu Sholat, Notifikasi & Headless Background Task
+- [ ] **C1.** Uji **Test Notification** di Settings → notifikasi muncul menggunakan **small icon monokrom `ic_notification`** (bukan kotak putih solid!) dan channel `prayer-adhan-v1` memutar `adhan_short.mp3` (atau `default` bila semua alert non-adzan).
+- [ ] **C2.** Uji **Silent / DND OS**: aktifkan mode Silent atau Do Not Disturb lalu kirim Tes Notifikasi → aplikasi **menghormati** Silent/DND (tidak mem-bypass).
+- [ ] **C3.** Uji **Android 14+ `SCHEDULE_EXACT_ALARM` denied**: cabut izin *Alarms & Reminders* dari Settings OS → kembali ke app → pastikan banner peringatan persisten tampil, status di Settings berubah `"Ditolak"`, dan sync tetap menjadwalkan fallback inexact tanpa crash. Berikan izin kembali → banner hilang.
+- [ ] **C4.** Uji **Headless WorkManager Top-Up (`expo-background-task`)**:
+  ```powershell
+  adb shell dumpsys jobscheduler | Select-String -Pattern "de.iwkz.app" -Context 0,5
+  adb shell dumpsys alarm | Select-String -Pattern "de.iwkz.app|notifee" -Context 0,3
+  ```
+  Picu paksa job WorkManager (ganti `<JOB_ID>` dari output `dumpsys`):
+  ```powershell
+  adb shell cmd jobscheduler run -f de.iwkz.app <JOB_ID>
+  ```
+  Verifikasi pending trigger tetap `<= 45` dan trigger pengaman (`iwkz-prayer:safeguard`) terpasang.
+- [ ] **C5.** Uji **`BOOT_COMPLETED`**: jadwalkan notifikasi aktif, reboot perangkat fisik, cek ulang `dumpsys alarm` → trigger notifikasi aktif kembali pasca reboot.
+- [ ] **C6a — Replenishment 14 Hari (Terkoneksi):** Dengan default 10 notifikasi/hari (5 wajib + 5 pra-sholat) terhadap 44 slot konten (`45 - 1 safeguard`), jendela awal hanya mencakup **~4 hari**. Biarkan perangkat **terkoneksi internet** (memenuhi constraint `NetworkType.CONNECTED` milik `expo-background-task` Android) tanpa membuka app selama > 4 hari hingga 14 hari (atau majukan jam bertahap + picu WorkManager): **wajib** buktikan lewat `adb shell dumpsys alarm` munculnya **timestamp trigger BARU di luar jendela awal** (bukan sekadar trigger lama).
+- [ ] **C6b — Exhaustion Permanen Offline & Safeguard:** Dalam **Airplane Mode penuh** selama > 5 hari tanpa pernah online, pastikan trigger pengaman (`iwkz-prayer:safeguard`) berbunyi tepat di akhir jendela awal (~hari ke-4), dan membuka app langsung mengisi ulang jendela berikutnya. *Delta PRD §3.1 yang wajib diputuskan sebelum rilis:* karena `expo-background-task` Android mensyaratkan koneksi, perangkat permanen offline **tidak** melakukan replenishment otomatis tanpa membuka app.
+- [ ] **C7.** Uji **Timezone Perangkat `Asia/Jakarta`**: ubah timezone OS ke `Asia/Jakarta` dalam mode `IWKZ Berlin` → pastikan jam & countdown tetap mengikuti `Europe/Berlin`.
+- [ ] **C8.** Uji **Auto GPS & Histeresis 25/30 km**: mock GPS di Munich (`48.14, 11.58`) → badge berubah `Auto · Munich` (sumber `adhan-fallback`); mock kembali ke Berlin (`< 25 km`) → kembali ke `Berlin · IWKZ Al-Falah`.
+
+### Suite D — Kiblat Native (`modules/qibla-sensor`)
+- [ ] **D1.** Kalibrasi & akurasi True North di luar ruangan (jauh dari mobil/besi): bandingkan bearing Berlin (`136,6° SE/SO`) terhadap kompas referensi / Google Qibla Finder (deviasi target `<= 5°`).
+- [ ] **D2.** Rotasi dial 60fps di UI thread + uji putaran melewati Utara (`359° ↔ 0°`): dial tidak boleh berputar balik `358°`.
+- [ ] **D3.** Uji kemiringan `> 25°` → dial meredup + banner amber `"Letakkan ponsel mendatar"`; kembalikan datar → dial kembali aktif.
+- [ ] **D4.** Uji interferensi magnet (dekatkan magnet/casing magsafe/laptop) → masuk `NEEDS_CALIBRATION` (medan di luar `25–75 µT`); jauhkan lalu lakukan gerakan angka-8 + `"Cek Lagi"`. Verifikasi: pemulihan ke **`LIVE_TRACKING` tidak bergetar**, sedangkan **1× haptic success** hanya berbunyi saat masuk **`LIVE_ALIGNED`** (dengan cooldown 3 detik).
+- [ ] **D5.** Uji perangkat tanpa magnetometer (atau emulator tanpa sensor): pastikan tampil `ERROR_NO_MAGNETOMETER` tanpa dial/panah; toggle Wi-Fi on/off → tombol Google Qibla Finder aktif hanya saat `isInternetReachable === true`.
+- [ ] **D6.** Uji berpindah tab / kunci layar → sensor langsung berhenti (`stop()`) tanpa drain baterai di latar belakang.
+- [ ] **D7.** **(iOS / iPad):** uji `CLLocationManager` heading & rotasi orientasi **iPad Landscape** (`headingOrientation`).
+
+### Suite E — Layout `360×640dp`, Bahasa `DE` `1.35×` & Aksesibilitas
+- [ ] **E1.** Set lebar layar ke **`360×640dp`** (atau `adb shell wm size 720x1280` + `adb shell wm density 320`), bahasa app **`Deutsch` (`DE`)**, skala font sistem **`1.35×`**.
+- [ ] **E2.** Cek **semua 5 layar** + seluruh BottomSheet (`PrayerAlertSheet`, `CalibrationSheet`, `ReadingOptionsSheet`):
+  - **Jadwal (`Gebet`):** header badge wrapping, hero `MEZ/MESZ`, 6 baris jadwal, kartu Jumat 2 baris, banner exact alarm.
+  - **Kiblat (`Qibla`):** badge `Geografisch Nord · Hoch`, pill `Kalibrieren`, readout 2 baris, CTA error `Google Qibla Finder öffnen (Online)` tanpa clipping.
+  - **Daftar Surah (`Koran`):** `Suren (114)` | `Lesezeichen (N)`, banner `Zuletzt gelesen`, tombol `Mehr laden`.
+  - **Reader:** header `Al-Munaafiqoon` (`numberOfLines={2}`), sub `63 · 11 Verse`, tombol `← Vorherige` | `Nächste →`.
+  - **Settings (`Einstellungen`):** 4 opsi `Nur Arabisch`, baris izin + badge `status`, Impressum, notice Tanzil penuh, **dan notice SIL OFL 1.1 lengkap (`font-ofl-license-notice`)**.
+- [ ] **E3.** Ulangi spot-check pada **Dark Mode** dan **Light Mode** (termasuk `disabledBg/Text` tombol Google Qibla offline).
+- [ ] **E4.** Aktifkan **Reduced Motion** OS → putaran dial Kiblat langsung mengikuti target tanpa timing animation berlebihan.
+- [ ] **E5.** Aktifkan **TalkBack** (Android) / **VoiceOver** (iOS) → pastikan urutan fokus logis, label tombol lonceng/bookmark/tandai jelas, pengumuman `LIVE_TRACKING`/`LIVE_ALIGNED` throttled `<= 1/2 dtk`, dan evaluasi kenyamanan peringatan langsung `TILT_WARNING` saat ponsel sedikit goyang di dekat `25°`.
+
+### Suite F — Audit Manifest & Izin Final dari Binary Release (`.apk` & `.aab`)
+Jalankan terhadap **kedua** artefak hasil EAS Build sebelum rilis publik (`apkanalyzer` dan `aapt2` dari Android SDK, `bundletool` untuk `.aab` produksi):
+```powershell
+# 1. APK QA internal: baca seluruh AndroidManifest.xml (termasuk allowBackup & merged uses-permission)
+apkanalyzer manifest print .\iwkz-app-preview.apk
+# Alternatif jika hanya aapt2 tersedia:
+aapt2 dump xmltree .\iwkz-app-preview.apk --file AndroidManifest.xml
+aapt2 dump permissions .\iwkz-app-preview.apk
+
+# 2. WAJIB sebelum upload Play Store — AAB produksi:
+java -jar .\bundletool.jar dump manifest --bundle=.\iwkz-app-production.aab | Select-String -Pattern "uses-permission|allowBackup"
+```
+**Set izin merged yang disetujui (eksak):**
+- **7 izin deklarasi app:** `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `VIBRATE`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`.
+- **3 izin network-state library/template yang diketahui:** `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` (0 traffic runtime dibuktikan di **Suite A5**).
+- **8 izin terblokir (WAJIB tidak hadir):** `SYSTEM_ALERT_WINDOW`, `ACCESS_NOTIFICATION_POLICY`, `READ_PHONE_STATE`, `ACCESS_BACKGROUND_LOCATION`, `USE_EXACT_ALARM`, `RECORD_AUDIO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`.
+
+Kriteria wajib lulus:
+- [ ] `android:allowBackup="false"` hadir di `<application>` pada `.apk` **dan** `.aab`.
+- [ ] Merged `<uses-permission>` cocok dengan set yang disetujui di atas (7 app + 3 network-state library).
+- [ ] **Resolusi wajib `android.permission.FOREGROUND_SERVICE` sebelum submit Play Store:** izin ini berasal dari `react-native-notify-kit` AAR. Sebelum rilis publik, pilih salah satu dan dokumentasikan: (a) tambahkan `android.permission.FOREGROUND_SERVICE` ke `blockedPermissions` di `app.json` lalu uji ulang alarm & notifikasi pada perangkat fisik, **atau** (b) bila tetap dipertahankan, lengkapi justifikasi kebijakan Play Store.
+- [ ] Kembalikan ukuran/densitas layar emulator bila diubah di E1 (`adb shell wm size reset; adb shell wm density reset`).

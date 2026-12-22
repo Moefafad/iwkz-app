@@ -9,6 +9,8 @@ export {
   type ThemeTokens,
 } from './tokens';
 
+export { FONT_OFL_COPYRIGHTS, FONT_OFL_NOTICE, SIL_OFL_1_1_LICENSE } from './fontLicenses';
+
 export {
   ARABIC_PRESETS,
   ARABIC_TEXT_BASE_STYLE,

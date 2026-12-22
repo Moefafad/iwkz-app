@@ -6,6 +6,7 @@ import notifee, { AuthorizationStatus } from 'react-native-notify-kit';
 import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
 import { useNotificationStatusStore } from '@/features/prayer/notifications/controller';
 import { TANZIL_COPYRIGHT_NOTICE } from '@/features/quran/tanzilLicense';
+import { FONT_OFL_NOTICE } from '@/shared/theme';
 import {
   DEFAULT_PRAYER_ALERTS,
   sanitizePersistedSettings,
@@ -67,6 +68,7 @@ it('renders the Impressum, full Tanzil copyright, pressable tanzil.net link, and
   const view = await render(<SettingsScreen />);
   expect(view.getByText('Indonesischer Weisheits- & Kulturzentrum e.V.')).toBeTruthy();
   expect(view.getByTestId('tanzil-copyright-notice').props.children).toBe(TANZIL_COPYRIGHT_NOTICE);
+  expect(view.getByTestId('font-ofl-license-notice').props.children).toBe(FONT_OFL_NOTICE);
   expect(view.getByText('tanzil.net')).toBeTruthy();
 
   const autoGpsBtn = view.getByRole('radio', { name: 'Otomatis GPS' });
