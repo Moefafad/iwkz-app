@@ -28,6 +28,7 @@ const LOCKED_ANDROID_PERMISSIONS = [
 const LOCKED_BLOCKED_PERMISSIONS = [
   'android.permission.ACCESS_BACKGROUND_LOCATION',
   'android.permission.ACCESS_NOTIFICATION_POLICY',
+  'android.permission.FOREGROUND_SERVICE',
   'android.permission.READ_EXTERNAL_STORAGE',
   'android.permission.READ_PHONE_STATE',
   'android.permission.RECORD_AUDIO',

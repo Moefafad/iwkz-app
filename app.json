@@ -39,7 +39,8 @@
         "android.permission.USE_EXACT_ALARM",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.FOREGROUND_SERVICE"
       ]
     },
     "web": {
@@ -96,6 +97,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9c37bcd6-8450-4ed2-ad26-f7500a6b3450"
+      }
+    },
+    "owner": "moefafad"
   }
 }
