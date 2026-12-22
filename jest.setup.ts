@@ -96,3 +96,63 @@ jest.mock('expo-location', () => ({
   })),
   getLastKnownPositionAsync: jest.fn(async () => null),
 }));
+
+jest.mock('expo-network', () => ({
+  NetworkStateType: {
+    NONE: 'NONE',
+    UNKNOWN: 'UNKNOWN',
+    CELLULAR: 'CELLULAR',
+    WIFI: 'WIFI',
+    OTHER: 'OTHER',
+  },
+  getNetworkStateAsync: jest.fn(async () => ({
+    isConnected: true,
+    isInternetReachable: true,
+    type: 'WIFI',
+  })),
+  addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
+
+jest.mock('react-native-reanimated', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: { View },
+    useSharedValue: (initial: number) => {
+      const valueRef = React.useRef(initial);
+      const handleRef = React.useRef(null) as {
+        current: {
+          value: number;
+          get: () => number;
+          set: (next: number) => void;
+        } | null;
+      };
+      if (!handleRef.current) {
+        handleRef.current = {
+          get value() {
+            return valueRef.current;
+          },
+          set value(next: number) {
+            valueRef.current = next;
+          },
+          get: () => valueRef.current,
+          set: (next: number) => {
+            valueRef.current = next;
+          },
+        };
+      }
+      return handleRef.current;
+    },
+    useAnimatedStyle: (style: () => object) => style(),
+    useReducedMotion: jest.fn(() => false),
+    withTiming: jest.fn((target: number) => target),
+    Easing: {
+      linear: (value: number) => value,
+      out: (fn: (value: number) => number) => fn,
+      quad: (value: number) => value,
+    },
+  };
+});

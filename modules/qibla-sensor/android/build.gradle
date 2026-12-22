@@ -1,0 +1,11 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'de.iwkz.qiblasensor'
+version = '1.0.0'
+
+android {
+  namespace "de.iwkz.qiblasensor"
+}

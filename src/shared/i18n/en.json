@@ -124,11 +124,77 @@
   },
   "qibla": {
     "title": "Qibla Finder",
-    "subtitle": "Accurate bearing toward the Ka'bah from Masjid Al-Falah Berlin.",
-    "milestoneNote": "High-accuracy compass sensor integration is planned for Milestone 3.",
-    "noStaticCompassNote": "To stay truthful, no static arrow is shown before sensor calibration is ready.",
-    "bearingLabel": "136.6° SE",
-    "distanceLabel": "4,133 km to Ka'bah"
+    "subtitle": "Accurate bearing toward the Ka'bah using True North and your device compass.",
+    "calibrateButton": "Calibrate",
+    "calibrateA11y": "Open compass calibration guide",
+    "badges": {
+      "trueNorthHigh": "True North · High",
+      "trueNorthMedium": "True North · Medium",
+      "gpsLocation": "GPS Active"
+    },
+    "guidance": {
+      "aligned": "Qibla Aligned",
+      "turnRight": "Turn right {{degrees}}°",
+      "turnLeft": "Turn left {{degrees}}°",
+      "dialA11yAligned": "Qibla compass aligned at bearing {{bearing}}",
+      "dialA11yTurnRight": "Turn right {{degrees}} degrees toward bearing {{bearing}}",
+      "dialA11yTurnLeft": "Turn left {{degrees}} degrees toward bearing {{bearing}}",
+      "dialA11yDimmed": "Qibla compass is temporarily dimmed. Target bearing {{bearing}}"
+    },
+    "readout": {
+      "bearingTitle": "Qibla Bearing: {{bearing}}",
+      "distance": "{{distance}} km to Ka'bah",
+      "statusFlatHigh": "Phone is flat · High accuracy",
+      "statusFlatMedium": "Phone is flat · Medium accuracy",
+      "statusTilted": "Phone is tilted too far",
+      "statusCalibrationNeeded": "Calibration needed"
+    },
+    "footerInfo": "Align the Ka'bah marker with the top triangle. Keep your phone away from magnetic cases and metal objects.",
+    "states": {
+      "noMagnetometerTitle": "Qibla Unavailable",
+      "noMagnetometerDescOnline": "This device does not have the magnetic compass sensor needed for local Qibla direction.",
+      "noMagnetometerDescOffline": "No compass sensor is available and the device is currently offline.",
+      "needsPermissionTitle": "Location Permission Needed",
+      "needsPermissionDesc": "Location is required to compute True North and an accurate bearing to the Ka'bah.",
+      "locationOffTitle": "GPS / Location Is Off",
+      "locationOffDesc": "Turn on device location services so Qibla direction can be calculated accurately.",
+      "acquiringLocationTitle": "Finding Accurate Location...",
+      "acquiringLocationDesc": "Acquiring GPS coordinates (up to 10 sec).",
+      "acquiringLocationTimeoutDesc": "Could not obtain a GPS fix in time. Try again or use Google Qibla Finder while online.",
+      "checkingTitle": "Checking Compass Sensor...",
+      "checkingDesc": "Waiting for stable magnetic sensor readings.",
+      "tiltWarningBanner": "Hold your phone flat for accurate compass readings.",
+      "needsCalibrationTitle": "Low Compass Accuracy",
+      "needsCalibrationBanner": "Move your phone in a figure-8 motion and keep away from metal or magnets.",
+      "needsCalibrationTimeoutBanner": "The compass sensor did not report stable data yet. Calibrate and check again.",
+      "needsCalibrationInterferenceBanner": "Magnetic interference detected. Move away from metal, laptops, or magnetic cases.",
+      "needsCalibrationRetryExhaustedNote": "If accuracy remains low after retrying, use Google Qibla Finder while online."
+    },
+    "diagnostics": {
+      "magnetometerLabel": "Magnetometer Sensor",
+      "magnetometerUnavailable": "Unavailable",
+      "internetLabel": "Internet Connection",
+      "online": "Online",
+      "offline": "Offline",
+      "locationPermissionLabel": "Location Permission (True North)",
+      "locationServicesLabel": "Location Services / GPS"
+    },
+    "actions": {
+      "openGoogleQibla": "Open Google Qibla Finder (Online)",
+      "offlineRequiresInternet": "Requires an internet connection",
+      "recheckNetwork": "Recheck Network",
+      "allowLocation": "Allow Location",
+      "openPermissionSettings": "Open Permission Settings",
+      "enableLocation": "Enable Location",
+      "checkAgain": "Check Again",
+      "browserOpenError": "Could not open the browser. Please ensure a browser app is available."
+    },
+    "calibrationSheet": {
+      "title": "Calibrate Compass",
+      "step1": "Remove magnetic cases and move away from metal objects or electronics.",
+      "step2": "Hold your phone flat and move it smoothly in a figure-8 pattern a few times.",
+      "step3": "Rest the phone flat in your hand, then tap Check Again."
+    }
   },
   "quran": {
     "title": "Qur'an",

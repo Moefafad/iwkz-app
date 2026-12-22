@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["QiblaSensorModule"] },
+  "android": { "modules": ["de.iwkz.qiblasensor.QiblaSensorModule"] }
+}

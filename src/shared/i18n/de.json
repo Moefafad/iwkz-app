@@ -124,11 +124,77 @@
   },
   "qibla": {
     "title": "Qibla-Finder",
-    "subtitle": "Genaue Richtung zur Kaaba ab der Al-Falah-Moschee Berlin.",
-    "milestoneNote": "Der hochgenaue Kompasssensor folgt in Meilenstein 3.",
-    "noStaticCompassNote": "Kein statischer Pfeil: Anzeige erst nach gültiger Sensorkalibrierung.",
-    "bearingLabel": "136,6° SO",
-    "distanceLabel": "4.133 km zur Kaaba"
+    "subtitle": "Genaue Richtung zur Kaaba mit geografisch Nord und Gerätekompass.",
+    "calibrateButton": "Kalibrieren",
+    "calibrateA11y": "Anleitung zur Kompasskalibrierung öffnen",
+    "badges": {
+      "trueNorthHigh": "Geografisch Nord · Hoch",
+      "trueNorthMedium": "Geografisch Nord · Mittel",
+      "gpsLocation": "GPS aktiv"
+    },
+    "guidance": {
+      "aligned": "Qibla ausgerichtet",
+      "turnRight": "{{degrees}}° nach rechts drehen",
+      "turnLeft": "{{degrees}}° nach links drehen",
+      "dialA11yAligned": "Qibla-Kompass ausgerichtet auf Peilung {{bearing}}",
+      "dialA11yTurnRight": "{{degrees}} Grad nach rechts drehen zu Peilung {{bearing}}",
+      "dialA11yTurnLeft": "{{degrees}} Grad nach links drehen zu Peilung {{bearing}}",
+      "dialA11yDimmed": "Qibla-Kompass vorübergehend gedimmt. Zielpeilung {{bearing}}"
+    },
+    "readout": {
+      "bearingTitle": "Qibla-Peilung: {{bearing}}",
+      "distance": "{{distance}} km zur Kaaba",
+      "statusFlatHigh": "Gerät liegt flach · Hoch",
+      "statusFlatMedium": "Gerät liegt flach · Mittel",
+      "statusTilted": "Gerät zu stark geneigt",
+      "statusCalibrationNeeded": "Kalibrierung nötig"
+    },
+    "footerInfo": "Kaaba-Markierung am oberen Dreieck ausrichten. Magnetische Hüllen und Metall fernhalten.",
+    "states": {
+      "noMagnetometerTitle": "Qibla nicht verfügbar",
+      "noMagnetometerDescOnline": "Dieses Gerät hat keinen magnetischen Kompasssensor für die lokale Qibla-Anzeige.",
+      "noMagnetometerDescOffline": "Kein Kompasssensor vorhanden und das Gerät ist offline.",
+      "needsPermissionTitle": "Standortfreigabe nötig",
+      "needsPermissionDesc": "Der Standort wird für geografisch Nord und die genaue Kaaba-Peilung benötigt.",
+      "locationOffTitle": "GPS / Standort ist aus",
+      "locationOffDesc": "Standortdienst aktivieren, damit die Qibla-Richtung genau berechnet wird.",
+      "acquiringLocationTitle": "Standort wird ermittelt...",
+      "acquiringLocationDesc": "GPS-Position wird gesucht (max. 10 Sek.).",
+      "acquiringLocationTimeoutDesc": "GPS-Zeitüberschreitung. Erneut prüfen oder online Google Qibla Finder öffnen.",
+      "checkingTitle": "Kompass wird geprüft...",
+      "checkingDesc": "Warte auf stabile Messwerte des Magnetometers.",
+      "tiltWarningBanner": "Gerät flach halten für genaue Kompasswerte.",
+      "needsCalibrationTitle": "Geringe Kompassgenauigkeit",
+      "needsCalibrationBanner": "Gerät in einer Acht bewegen und von Metall oder Magneten fernhalten.",
+      "needsCalibrationTimeoutBanner": "Keine stabilen Kompassdaten erhalten. Kalibrieren und erneut prüfen.",
+      "needsCalibrationInterferenceBanner": "Magnetstörung erkannt. Abstand zu Metall, Laptops oder Magnethüllen halten.",
+      "needsCalibrationRetryExhaustedNote": "Bleibt die Genauigkeit gering, online Google Qibla Finder nutzen."
+    },
+    "diagnostics": {
+      "magnetometerLabel": "Magnetometer-Sensor",
+      "magnetometerUnavailable": "Nicht verfügbar",
+      "internetLabel": "Internetverbindung",
+      "online": "Online",
+      "offline": "Offline",
+      "locationPermissionLabel": "Standortberechtigung (Geografisch Nord)",
+      "locationServicesLabel": "Standortdienst / GPS"
+    },
+    "actions": {
+      "openGoogleQibla": "Google Qibla Finder öffnen (Online)",
+      "offlineRequiresInternet": "Internetverbindung erforderlich",
+      "recheckNetwork": "Netzwerk prüfen",
+      "allowLocation": "Standort erlauben",
+      "openPermissionSettings": "Berechtigungen öffnen",
+      "enableLocation": "Standort aktivieren",
+      "checkAgain": "Erneut prüfen",
+      "browserOpenError": "Browser konnte nicht geöffnet werden. Bitte prüfen, ob ein Browser installiert ist."
+    },
+    "calibrationSheet": {
+      "title": "Kompass kalibrieren",
+      "step1": "Magnetische Hüllen entfernen und Abstand zu Metall oder Elektronik halten.",
+      "step2": "Gerät flach halten und mehrfach ruhig in Form einer Acht bewegen.",
+      "step3": "Gerät flach auf die Hand legen und auf Erneut prüfen tippen."
+    }
   },
   "quran": {
     "title": "Koran",

@@ -124,11 +124,77 @@
   },
   "qibla": {
     "title": "Kiblat Finder",
-    "subtitle": "Arah akurat menuju Ka'bah dari Masjid Al-Falah Berlin.",
-    "milestoneNote": "Sensor kompas akurasi tinggi sedang disiapkan untuk Milestone 3.",
-    "noStaticCompassNote": "Demi kejujuran arah ibadah, panah statis tidak ditampilkan sebelum sensor terkalibrasi.",
-    "bearingLabel": "136,6° SE",
-    "distanceLabel": "4.133 km ke Ka'bah"
+    "subtitle": "Arah akurat menuju Ka'bah berdasarkan True North dan sensor kompas perangkat.",
+    "calibrateButton": "Kalibrasi",
+    "calibrateA11y": "Buka panduan kalibrasi kompas",
+    "badges": {
+      "trueNorthHigh": "True North · Tinggi",
+      "trueNorthMedium": "True North · Sedang",
+      "gpsLocation": "GPS Aktif"
+    },
+    "guidance": {
+      "aligned": "Arah Kiblat Tepat",
+      "turnRight": "Putar ke kanan {{degrees}}°",
+      "turnLeft": "Putar ke kiri {{degrees}}°",
+      "dialA11yAligned": "Kompas Kiblat sejajar menuju bearing {{bearing}}",
+      "dialA11yTurnRight": "Putar ke kanan {{degrees}} derajat menuju bearing {{bearing}}",
+      "dialA11yTurnLeft": "Putar ke kiri {{degrees}} derajat menuju bearing {{bearing}}",
+      "dialA11yDimmed": "Kompas Kiblat tidak aktif sementara. Bearing target {{bearing}}"
+    },
+    "readout": {
+      "bearingTitle": "Bearing Kiblat: {{bearing}}",
+      "distance": "{{distance}} km ke Ka'bah",
+      "statusFlatHigh": "Ponsel mendatar · Akurasi tinggi",
+      "statusFlatMedium": "Ponsel mendatar · Akurasi sedang",
+      "statusTilted": "Ponsel terlalu miring",
+      "statusCalibrationNeeded": "Perlu kalibrasi kompas"
+    },
+    "footerInfo": "Sejajarkan penanda Ka'bah dengan segitiga di puncak dial. Jauhkan ponsel dari casing magnetik dan logam.",
+    "states": {
+      "noMagnetometerTitle": "Kiblat Tidak Dapat Ditemukan",
+      "noMagnetometerDescOnline": "Perangkat ini tidak memiliki sensor kompas magnetik yang diperlukan untuk arah Kiblat lokal.",
+      "noMagnetometerDescOffline": "Sensor kompas tidak tersedia dan perangkat sedang offline.",
+      "needsPermissionTitle": "Izin Lokasi Dibutuhkan",
+      "needsPermissionDesc": "Lokasi diperlukan untuk menghitung arah True North dan bearing Ka'bah yang akurat.",
+      "locationOffTitle": "GPS / Lokasi Nonaktif",
+      "locationOffDesc": "Aktifkan layanan lokasi perangkat agar arah Kiblat dapat dihitung secara akurat.",
+      "acquiringLocationTitle": "Menentukan Posisi Akurat...",
+      "acquiringLocationDesc": "Sedang memperoleh koordinat GPS (maks. 10 dtk).",
+      "acquiringLocationTimeoutDesc": "Belum mendapatkan koordinat GPS tepat waktu. Coba lagi atau gunakan Google Qibla Finder saat online.",
+      "checkingTitle": "Memeriksa Sensor Kompas...",
+      "checkingDesc": "Menunggu pembacaan sensor magnetik yang stabil.",
+      "tiltWarningBanner": "Letakkan ponsel mendatar untuk akurasi kompas.",
+      "needsCalibrationTitle": "Akurasi Kompas Rendah",
+      "needsCalibrationBanner": "Gerakkan ponsel membentuk angka 8 dan jauhkan dari logam atau magnet.",
+      "needsCalibrationTimeoutBanner": "Sensor kompas belum mengirim data stabil. Lakukan kalibrasi lalu cek lagi.",
+      "needsCalibrationInterferenceBanner": "Terdeteksi gangguan medan magnet. Jauhkan ponsel dari logam, laptop, atau casing magnetik.",
+      "needsCalibrationRetryExhaustedNote": "Jika akurasi masih rendah setelah beberapa kali mencoba, gunakan Google Qibla Finder saat online."
+    },
+    "diagnostics": {
+      "magnetometerLabel": "Sensor Magnetometer",
+      "magnetometerUnavailable": "Tidak tersedia",
+      "internetLabel": "Koneksi Internet",
+      "online": "Online",
+      "offline": "Offline",
+      "locationPermissionLabel": "Izin Lokasi (True North)",
+      "locationServicesLabel": "Layanan Lokasi / GPS"
+    },
+    "actions": {
+      "openGoogleQibla": "Buka Google Qibla Finder (Online)",
+      "offlineRequiresInternet": "Memerlukan koneksi internet",
+      "recheckNetwork": "Cek Ulang Jaringan",
+      "allowLocation": "Izinkan Lokasi",
+      "openPermissionSettings": "Buka Pengaturan Izin",
+      "enableLocation": "Aktifkan Lokasi",
+      "checkAgain": "Cek Lagi",
+      "browserOpenError": "Tidak dapat membuka browser. Pastikan perangkat memiliki aplikasi browser aktif."
+    },
+    "calibrationSheet": {
+      "title": "Kalibrasi Kompas",
+      "step1": "Lepaskan casing magnetik dan jauhkan ponsel dari benda logam atau perangkat elektronik.",
+      "step2": "Pegang ponsel mendatar lalu gerakkan membentuk angka 8 di udara sebanyak beberapa kali.",
+      "step3": "Letakkan ponsel kembali secara datar di telapak tangan, lalu ketuk Cek Lagi."
+    }
   },
   "quran": {
     "title": "Al-Qur'an",
