@@ -22,11 +22,12 @@
   - **Keputusan `expo-dev-client`:** sengaja **tidak** dipasang saat ini karena `SYSTEM_ALERT_WINDOW` diblokir pada `blockedPermissions` dan build `preview` `.apk` langsung memvalidasi bundle produksi offline. Jika kelak dibutuhkan interactive Metro launcher, jalankan `npx.cmd expo install expo-dev-client`, tambahkan `"developmentClient": true` hanya pada profil `development`, dan pastikan manifest `release` tidak memuat izin debug.
 
 ### 1.2 Runbook EAS Cloud Build (Windows PowerShell 5.1)
-> Status: **Build `preview` Android `.apk` Fase 3 SUDAH TERBANGUN & DIAUDIT** (commit `f725263`, Build ID `1416f38d-2658-4990-beb1-bc9dc4546795`, `versionCode: 1`, remote cloud keystore dibuat). Build **`production` `.aab`** tetap ditahan sampai Blocker eksternal §3 (1–4) tuntas. Selalu jalankan melalui `npx.cmd --yes eas-cli`.
+> Status: **Build `preview` Android `.apk` RC2 SUDAH TERBANGUN, DIAUDIT, & TERVERIFIKASI** (commit `14f07f9`, Build ID `b5041812-d95b-40b1-92d7-f86b396d54cc`, `versionCode: 1`, remote cloud keystore `EJ9uZbd3fE`; menggantikan RC1 `1416f38d-2658-4990-beb1-bc9dc4546795` setelah Batch Fixes #1–#4). Build **`production` `.aab`** tetap ditahan sampai Blocker eksternal §3 (1–4) tuntas. Selalu jalankan melalui `npx.cmd --yes eas-cli`.
 
 - **EAS Project:** `@moefafad/iwkz-app` (`9c37bcd6-8450-4ed2-ad26-f7500a6b3450`)
-- **Preview `.apk` Build Page:** `https://expo.dev/accounts/moefafad/projects/iwkz-app/builds/1416f38d-2658-4990-beb1-bc9dc4546795`
-- **Preview `.apk` Artifact URL (expires `2027-01-05`):** `https://expo.dev/artifacts/eas/MZs5enV5jNx06iy-w7lH_BCzbl-HxfvDGhZsZVgrO1c.apk`
+- **Preview `.apk` RC2 Build Page / QR:** `https://expo.dev/accounts/moefafad/projects/iwkz-app/builds/b5041812-d95b-40b1-92d7-f86b396d54cc`
+- **Preview `.apk` RC2 Artifact URL (expires `2027-01-05`):** `https://expo.dev/artifacts/eas/6m1PBBJnUUzV5v8WxRW6oZsfTias7PZMMsDsjJ3BMac.apk`
+- *(RC1 sebelumnya: `1416f38d-2658-4990-beb1-bc9dc4546795` @ `f725263`)*
 - **Toolchain Lokal Windows (User-Space, tanpa UAC):**
   - JDK 17 / `keytool`: `C:\Users\Moe Fafad\AppData\Local\Programs\EclipseAdoptium\jdk-17.0.21.1+2\bin\`
   - `adb` (`37.0.3`): `C:\Users\Moe Fafad\AppData\Local\Android\Sdk\platform-tools\adb.exe`
@@ -87,13 +88,13 @@ npx.cmd --yes eas-cli build --profile production --platform ios    # .ipa setela
   - `expoAutolinking.useExpoModules()` + `ex.autolinkLibrariesFromCommand(expoAutolinking.rnConfigCommand)` aktif.
 
 ### 2.2 Baseline Izin Merged & Audit AAR Library (`node_modules/**/AndroidManifest.xml`)
-- **Baseline merged yang disetujui untuk audit `apkanalyzer` / `bundletool` (Suite F) — TERVERIFIKASI pada `.apk` `preview` (`1416f38d-2658-4990-beb1-bc9dc4546795`):**
+- **Baseline merged yang disetujui untuk audit `apkanalyzer` / `bundletool` (Suite F) — TERVERIFIKASI pada `.apk` `preview` RC2 (`b5041812-d95b-40b1-92d7-f86b396d54cc`):**
   - **7 izin app:** `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `VIBRATE`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`.
   - **3 izin network-state library/template:** `INTERNET` (template RN / `expo-file-system` / `notify-kit`), `ACCESS_NETWORK_STATE` (`expo-network` / `notify-kit`), `ACCESS_WIFI_STATE` (`expo-network`). Nol traffic runtime wajib dibuktikan lewat proxy capture fisik (Suite A5).
-  - **1 izin internal AndroidX signature (`0x2`):** `de.iwkz.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
-  - **9 izin terblokir (`tools:node="remove"`):** **seluruhnya ABSEN** di `.apk` `preview` (termasuk `FOREGROUND_SERVICE`). Wajib diverifikasi ulang pada `.aab` produksi via `bundletool dump manifest`.
-  - **Ukuran & Aset Binary `preview` `.apk` (universal 4 ABI: `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`):**
-    - File size: **`121,544,443` byte (`115.9 MB`)** | Download size (`apkanalyzer`): **`48,734,690` byte (`46.5 MB`)**.
+  - **1 izin internal AndroidX signature (`0x2`):** `de.iwkz.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. *(Catatan Android 17 API 37: OS otomatis menambahkan kompatibilitas `ACCESS_LOCAL_NETWORK` `REVOKE_WHEN_REQUESTED` saat runtime untuk `targetSdk=36` + `INTERNET`.)*
+  - **9 izin terblokir (`tools:node="remove"`):** **seluruhnya ABSEN** di `.apk` `preview` RC2 (termasuk `FOREGROUND_SERVICE`). Wajib diverifikasi ulang pada `.aab` produksi via `bundletool dump manifest`.
+  - **Ukuran & Aset Binary `preview` `.apk` RC2 (universal 4 ABI: `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`):**
+    - File size: **`121,545,727` byte (`115.9 MB`)** | Download size (`apkanalyzer`): **`48,734,690` / `46.5 MB`** (RC2 `46,5 MB`).
     - `raw/adhan_short` (`res/ZR.mp3`): **`16,553` byte**, SHA-256 `7C3E38CC2D57F47A2037D2D789EFC42AC11B926E7EC4CE297B3D03B59FE235DB` (lolos R8 shrinking, identik dengan sumber).
     - `raw/assets_db_quran_v1` (`res/NF.db`): **`7,331,840` byte** (`2,823,618` byte terkompresi), SHA-256 `66588E90ECBEB93EFC00FA71FE1BB60E4F9B937E7C2E398E0A09F472191C074F` (identik dengan sumber).
     - `drawable/ic_notification`: seluruh 5 densitas (`mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi`) hadir.
