@@ -12,7 +12,8 @@
 | Gate | Perintah / Artefak | Hasil Terverifikasi |
 | :--- | :--- | :--- |
 | **Expo Doctor** | `npx.cmd --yes expo-doctor --verbose` | **20/20 checks passed** (setelah `newArchEnabled` dihapus dari `app.json`) |
-| **Expo Public Config** | `npx.cmd expo config --type public --json` | `allowBackup: false`, 7 izin Android disetujui (5 di `app.json` + 2 dari `expo-location`), 8 `blockedPermissions`, `expo-sqlite` `enableFTS: true`, `ios.infoPlist.ITSAppUsesNonExemptEncryption: false` |
+| **Expo Public Config** | `npx.cmd expo config --type public --json` | `allowBackup: false`, 7 izin Android disetujui (5 di `app.json` + 2 dari `expo-location`), **9 `blockedPermissions`** (termasuk `FOREGROUND_SERVICE`), `expo-sqlite` `enableFTS: true`, `ios.infoPlist.ITSAppUsesNonExemptEncryption: false`, `extra.eas.projectId: 9c37bcd6-8450-4ed2-ad26-f7500a6b3450` |
+| **EAS Cloud Preview APK (Fase 3)** | Build ID `1416f38d-2658-4990-beb1-bc9dc4546795` (`preview`, commit `f725263`) | **FINISHED** (`versionCode: 1`, `115.9 MB` universal raw / `46.5 MB` download size); `apkanalyzer` + `aapt2` lulus: `allowBackup=false`, 0 dari 9 `blockedPermissions`, `raw/adhan_short` (`16,553` B) & `raw/assets_db_quran_v1` (`7,331,840` B) SHA-256 cocok, `ic_notification` (5 densitas). Smoke test emulator Android 12 (`emulator-5556`): cold launch `2,589 ms`, `0` crash/`SecurityException`, `45` alarm `RTC_WAKEUP`, WorkManager `run -f` lulus idempoten. **QA perangkat fisik Suite A–E masih menunggu.** |
 | **CNG Prebuild Android** | `npx.cmd expo prebuild --platform android --clean --no-install` | PASS (`exit 0`); manifest, `res/raw/adhan_short.mp3`, `keep.xml`, `notifykit_keep.xml`, 5× `ic_notification.png`, `gradle.properties`, `settings.gradle` teraudit (folder `android/` dibersihkan & `package.json` dipulihkan) |
 | **CNG Prebuild iOS (Dry-Run)** | `expo prebuild --platform ios --clean --no-install` + `expo config --type introspect --json` | Prebuild iOS di-skip di Windows (butuh macOS/Linux/EAS). Introspect PASS: `ITSAppUsesNonExemptEncryption: false`, `NSLocationWhenInUseUsageDescription`, `UIBackgroundModes: ["fetch","processing"]`, `BGTaskSchedulerPermittedIdentifiers`, `expo.sqlite.enableFTS: "true"`, `expo.location.motionActivityEnabled: "false"`, tanpa izin Always/Motion |
 | **Autolinking Native** | `expo-modules-autolinking resolve` (Android & Apple) + `react-native-config` | `qibla-sensor` v1.0.0 resolve di Android (`de.iwkz.qiblasensor.QiblaSensorModule`) & Apple (`QiblaSensorModule` / `QiblaSensor.podspec`); 9 paket RN native (`notify-kit`, `mmkv`, `nitro-modules`, `reanimated`, `worklets`, dll.) terdeteksi |
@@ -23,7 +24,7 @@
 | **Jest CI** | `npm.cmd test -- --ci` | **PASS** (`19/19` suite, `241/241` test; `1` warning `act(...)` intermiten bawaan pada `VirtualizedList._updateCellsToRender` di `QuranReaderScreen.test.tsx` terlihat pada run awal M5, tidak muncul pada run final) |
 | **Timezone `Asia/Jakarta`** | `$env:TZ='Asia/Jakarta'; npx.cmd jest src/features/prayer/__tests__/prayerEngine.test.ts src/features/qibla/__tests__/qiblaMath.test.ts --ci` | **PASS** (`2/2` suite, `33/33` test) |
 
-> **Penting:** Status di atas adalah **audit konfigurasi, CNG prebuild, dan Metro export**. **Binary EAS Cloud (`.apk` / `.aab` / `.ipa`) belum dikompilasi** — dijadwalkan pada Fase 3. Proxy capture fisik pada **Suite A** tetap menjadi gate otoritatif untuk jaminan zero-network runtime.
+> **Penting:** Build **EAS Cloud `preview` `.apk` (`1416f38d-2658-4990-beb1-bc9dc4546795`) sudah dikompilasi, diaudit via `apkanalyzer`, dan lulus smoke test emulator Android 12 (`emulator-5556`)**. Build **`production` `.aab`** dan `.ipa` belum dikompilasi (menunggu Blocker eksternal 1–4). **QA perangkat fisik (Suite A–E) termasuk proxy capture A5** tetap menjadi gate otoritatif sebelum rilis publik.
 
 ---
 
@@ -120,10 +121,12 @@ java -jar .\bundletool.jar dump manifest --bundle=.\iwkz-app-production.aab | Se
 **Set izin merged yang disetujui (eksak):**
 - **7 izin deklarasi app:** `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `VIBRATE`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`.
 - **3 izin network-state library/template yang diketahui:** `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` (0 traffic runtime dibuktikan di **Suite A5**).
-- **8 izin terblokir (WAJIB tidak hadir):** `SYSTEM_ALERT_WINDOW`, `ACCESS_NOTIFICATION_POLICY`, `READ_PHONE_STATE`, `ACCESS_BACKGROUND_LOCATION`, `USE_EXACT_ALARM`, `RECORD_AUDIO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`.
+- **1 izin internal AndroidX signature (`0x2`):** `de.iwkz.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+- **9 izin terblokir (WAJIB tidak hadir):** `SYSTEM_ALERT_WINDOW`, `ACCESS_NOTIFICATION_POLICY`, `READ_PHONE_STATE`, `ACCESS_BACKGROUND_LOCATION`, `USE_EXACT_ALARM`, `RECORD_AUDIO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `FOREGROUND_SERVICE`.
 
 Kriteria wajib lulus:
-- [ ] `android:allowBackup="false"` hadir di `<application>` pada `.apk` **dan** `.aab`.
-- [ ] Merged `<uses-permission>` cocok dengan set yang disetujui di atas (7 app + 3 network-state library).
-- [ ] **Resolusi wajib `android.permission.FOREGROUND_SERVICE` sebelum submit Play Store:** izin ini berasal dari `react-native-notify-kit` AAR. Sebelum rilis publik, pilih salah satu dan dokumentasikan: (a) tambahkan `android.permission.FOREGROUND_SERVICE` ke `blockedPermissions` di `app.json` lalu uji ulang alarm & notifikasi pada perangkat fisik, **atau** (b) bila tetap dipertahankan, lengkapi justifikasi kebijakan Play Store.
+- [x] **(`.apk` `preview` `1416f38d-2658-4990-beb1-bc9dc4546795`)** `android:allowBackup="false"` hadir di `<application>` *(wajib ulangi pada `.aab` produksi)*.
+- [x] **(`.apk` `preview`)** Merged `<uses-permission>` cocok dengan set yang disetujui di atas (7 app + 3 network-state library + 1 AndroidX signature; `0` dari 9 blockedPermissions) *(wajib ulangi pada `.aab` produksi)*.
+- [x] **Resolusi `android.permission.FOREGROUND_SERVICE` (build & emulator smoke-test):** sudah ditambahkan ke `blockedPermissions` di `app.json` + `releaseHygiene.test.ts` (`f725263`), terverifikasi absen di `.apk` `preview`, dan smoke test `emulator-5556` lulus (`0` crash/`SecurityException`, `45` alarm terjadwal). *(Tetap uji pengiriman alarm/notifikasi fisik di **Suite C** dan ulangi cek `bundletool` pada `.aab` produksi.)*
+- [ ] **(`.aab` produksi)** Verifikasi ulang `allowBackup="false"`, izin merged, dan ketiadaan `FOREGROUND_SERVICE` via `bundletool dump manifest`.
 - [ ] Kembalikan ukuran/densitas layar emulator bila diubah di E1 (`adb shell wm size reset; adb shell wm density reset`).

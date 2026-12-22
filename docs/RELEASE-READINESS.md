@@ -12,7 +12,8 @@
 - **`app.json`:**
   - Menghapus `"newArchEnabled": true` (tidak lagi valid di skema Expo SDK 58 — satu-satunya temuan gagal pada `expo-doctor` awal `19/20`; sekarang **`20/20 passed`**). New Architecture tetap aktif secara bawaan (`newArchEnabled=true` tetap ditulis oleh CNG ke `android/gradle.properties`).
   - Menambahkan `"infoPlist": { "ITSAppUsesNonExemptEncryption": false }` pada blok `expo.ios` agar build TestFlight / App Store Connect menyatakan tidak memakai enkripsi non-exempt.
-  - Seluruh kunci privasi & izin tetap terkunci: `android.allowBackup: false`, 5 izin eksplisit + 2 izin `expo-location`, dan tepat **8 `android.blockedPermissions`**.
+  - Seluruh kunci privasi & izin tetap terkunci: `android.allowBackup: false`, 5 izin eksplisit + 2 izin `expo-location`, dan tepat **9 `android.blockedPermissions`** (8 izin awal + `android.permission.FOREGROUND_SERVICE` diblokir pada Fase 3).
+  - EAS project tertaut ke **`@moefafad/iwkz-app`** (`extra.eas.projectId: "9c37bcd6-8450-4ed2-ad26-f7500a6b3450"`, `owner: "moefafad"`, commit `f725263`). *(Dapat dipindah ke organisasi Expo milik IWKZ e.V. sebelum rilis publik.)*
 - **`eas.json` (baru):**
   - `cli`: `version: ">= 16.0.1"`, `appVersionSource: "remote"`.
   - `development`: internal debug `.apk` (`:app:assembleDebug`) + iOS simulator build.
@@ -21,7 +22,17 @@
   - **Keputusan `expo-dev-client`:** sengaja **tidak** dipasang saat ini karena `SYSTEM_ALERT_WINDOW` diblokir pada `blockedPermissions` dan build `preview` `.apk` langsung memvalidasi bundle produksi offline. Jika kelak dibutuhkan interactive Metro launcher, jalankan `npx.cmd expo install expo-dev-client`, tambahkan `"developmentClient": true` hanya pada profil `development`, dan pastikan manifest `release` tidak memuat izin debug.
 
 ### 1.2 Runbook EAS Cloud Build (Windows PowerShell 5.1)
-> Status: **Konfigurasi diaudit, binary cloud belum dikompilasi** (dijadwalkan di Fase 3). Selalu jalankan melalui `npx.cmd --yes eas-cli`. Akun Expo/EAS harus ditetapkan terlebih dahulu (lihat §3 #5).
+> Status: **Build `preview` Android `.apk` Fase 3 SUDAH TERBANGUN & DIAUDIT** (commit `f725263`, Build ID `1416f38d-2658-4990-beb1-bc9dc4546795`, `versionCode: 1`, remote cloud keystore dibuat). Build **`production` `.aab`** tetap ditahan sampai Blocker eksternal §3 (1–4) tuntas. Selalu jalankan melalui `npx.cmd --yes eas-cli`.
+
+- **EAS Project:** `@moefafad/iwkz-app` (`9c37bcd6-8450-4ed2-ad26-f7500a6b3450`)
+- **Preview `.apk` Build Page:** `https://expo.dev/accounts/moefafad/projects/iwkz-app/builds/1416f38d-2658-4990-beb1-bc9dc4546795`
+- **Preview `.apk` Artifact URL (expires `2027-01-05`):** `https://expo.dev/artifacts/eas/MZs5enV5jNx06iy-w7lH_BCzbl-HxfvDGhZsZVgrO1c.apk`
+- **Toolchain Lokal Windows (User-Space, tanpa UAC):**
+  - JDK 17 / `keytool`: `C:\Users\Moe Fafad\AppData\Local\Programs\EclipseAdoptium\jdk-17.0.21.1+2\bin\`
+  - `adb` (`37.0.3`): `C:\Users\Moe Fafad\AppData\Local\Android\Sdk\platform-tools\adb.exe`
+  - `aapt2` (`2.20-13193326`): `C:\Users\Moe Fafad\AppData\Local\Android\Sdk\build-tools\36.0.0\aapt2.exe`
+  - `apkanalyzer`: `C:\Users\MOEFAF~1\AppData\Local\Android\Sdk\cmdline-tools\latest\bin\apkanalyzer.bat` *(gunakan path 8.3 karena spasi pada `Moe Fafad`)*
+  - `bundletool` (`1.18.3`): `C:\Users\Moe Fafad\AppData\Local\Android\Sdk\bundletool\bundletool.jar`
 
 ```powershell
 # 1. Login & tautkan project Expo (membuat extra.eas.projectId di app.json)
@@ -52,7 +63,7 @@ npx.cmd --yes eas-cli build --profile production --platform ios    # .ipa setela
 
 - **`android/app/src/main/AndroidManifest.xml`:**
   - `android:allowBackup="false"` **TERVERIFIKASI**.
-  - `tools:node="remove"` hadir untuk **seluruh 8 `blockedPermissions`**:
+  - `tools:node="remove"` hadir untuk **seluruh 9 `blockedPermissions`** (diverifikasi ulang pada binary `.apk` hasil EAS Build Fase 3):
     1. `android.permission.SYSTEM_ALERT_WINDOW`
     2. `android.permission.ACCESS_NOTIFICATION_POLICY`
     3. `android.permission.READ_PHONE_STATE`
@@ -61,6 +72,7 @@ npx.cmd --yes eas-cli build --profile production --platform ios    # .ipa setela
     6. `android.permission.RECORD_AUDIO`
     7. `android.permission.READ_EXTERNAL_STORAGE`
     8. `android.permission.WRITE_EXTERNAL_STORAGE`
+    9. `android.permission.FOREGROUND_SERVICE` *(diblokir di Fase 3; terverifikasi absen di `.apk` `preview`)*
   - Izin deklarasi app manifest: `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`, `VIBRATE`, `WAKE_LOCK` + default template `INTERNET`. **`0` izin `USE_EXACT_ALARM` atau `ACCESS_BACKGROUND_LOCATION`.**
 - **Resource Adzan & Notifikasi:**
   - `android/app/src/main/res/raw/adhan_short.mp3`: **`16,553` byte**, SHA-256 `7C3E38CC2D57F47A2037D2D789EFC42AC11B926E7EC4CE297B3D03B59FE235DB` (identik byte-per-byte dengan `assets/audio/adhan_short.mp3`).
@@ -75,12 +87,19 @@ npx.cmd --yes eas-cli build --profile production --platform ios    # .ipa setela
   - `expoAutolinking.useExpoModules()` + `ex.autolinkLibrariesFromCommand(expoAutolinking.rnConfigCommand)` aktif.
 
 ### 2.2 Baseline Izin Merged & Audit AAR Library (`node_modules/**/AndroidManifest.xml`)
-- **Baseline merged yang disetujui untuk audit `apkanalyzer` / `bundletool` (Suite F):**
+- **Baseline merged yang disetujui untuk audit `apkanalyzer` / `bundletool` (Suite F) — TERVERIFIKASI pada `.apk` `preview` (`1416f38d-2658-4990-beb1-bc9dc4546795`):**
   - **7 izin app:** `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `VIBRATE`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`.
   - **3 izin network-state library/template:** `INTERNET` (template RN / `expo-file-system` / `notify-kit`), `ACCESS_NETWORK_STATE` (`expo-network` / `notify-kit`), `ACCESS_WIFI_STATE` (`expo-network`). Nol traffic runtime wajib dibuktikan lewat proxy capture fisik (Suite A5).
-  - **8 izin terblokir (`tools:node="remove"`):** wajib absen di `.apk` dan `.aab` produksi.
+  - **1 izin internal AndroidX signature (`0x2`):** `de.iwkz.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+  - **9 izin terblokir (`tools:node="remove"`):** **seluruhnya ABSEN** di `.apk` `preview` (termasuk `FOREGROUND_SERVICE`). Wajib diverifikasi ulang pada `.aab` produksi via `bundletool dump manifest`.
+  - **Ukuran & Aset Binary `preview` `.apk` (universal 4 ABI: `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`):**
+    - File size: **`121,544,443` byte (`115.9 MB`)** | Download size (`apkanalyzer`): **`48,734,690` byte (`46.5 MB`)**.
+    - `raw/adhan_short` (`res/ZR.mp3`): **`16,553` byte**, SHA-256 `7C3E38CC2D57F47A2037D2D789EFC42AC11B926E7EC4CE297B3D03B59FE235DB` (lolos R8 shrinking, identik dengan sumber).
+    - `raw/assets_db_quran_v1` (`res/NF.db`): **`7,331,840` byte** (`2,823,618` byte terkompresi), SHA-256 `66588E90ECBEB93EFC00FA71FE1BB60E4F9B937E7C2E398E0A09F472191C074F` (identik dengan sumber).
+    - `drawable/ic_notification`: seluruh 5 densitas (`mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi`) hadir.
+    - Residual `<service>` manifest AAR (tanpa izin `FOREGROUND_SERVICE`): `app.notifee.core.ForegroundService`, `expo.modules.location.services.LocationTaskService` (`foregroundServiceType="0x8"`), `expo.modules.location.next.locationForegroundService.LocationForegroundService` (`foregroundServiceType="0x8"`), `androidx.work.impl.foreground.SystemForegroundService`. Smoke test runtime emulator (`emulator-5556`, Android 12 `x86_64`): cold launch `2,589 ms`, `0` crash/`SecurityException`, `45` alarm `RTC_WAKEUP` `exactAllowReason=permission` (`2026-12-22 17:38` s.d. `2026-12-27 06:11`, jendela awal ~4.5 hari), `jobscheduler run -f de.iwkz.app 0` lulus idempoten (`45` alarm tetap). WorkManager mengonfirmasi constraint `INTERNET&VALIDATED` + `Minimum latency: +12h`.
 - **Sumber AAR yang diaudit:**
-  - `react-native-notify-kit@10.11.0`: menyertakan `POST_NOTIFICATIONS`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `INTERNET`, **`FOREGROUND_SERVICE`**, `SCHEDULE_EXACT_ALARM`, dan `ACCESS_NOTIFICATION_POLICY` (terhapus saat merge oleh `tools:node="remove"`). **Tindak lanjut wajib pra-submit:** selesaikan `FOREGROUND_SERVICE` (uji blokir di `blockedPermissions` atau dokumentasikan justifikasi kebijakan Play Console) dan verifikasi pada `.aab` produksi via `bundletool dump manifest`.
+  - `react-native-notify-kit@10.11.0`: menyertakan `POST_NOTIFICATIONS`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `INTERNET`, `FOREGROUND_SERVICE` *(terhapus saat merge oleh `tools:node="remove"`)*, `SCHEDULE_EXACT_ALARM`, dan `ACCESS_NOTIFICATION_POLICY` *(terhapus saat merge oleh `tools:node="remove"`)*. *(Uji ulang pengiriman notifikasi & alarm di perangkat fisik Suite C setelah `FOREGROUND_SERVICE` diblokir.)*
   - `expo-network@58.0.6`: `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`.
   - `expo-file-system` (nested di `expo`): `INTERNET`, `READ_EXTERNAL_STORAGE` (maxSdk 32, terblokir), `WRITE_EXTERNAL_STORAGE` (maxSdk 32, terblokir).
   - `expo-location@58.0.24`: `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`.
@@ -124,6 +143,6 @@ npx.cmd --yes eas-cli build --profile production --platform ios    # .ipa setela
 | **Blocker 2** | **§ 5 DDG Impressum & Hosted Privacy Policy** (`Vorstand`, `Registergericht`, `VR-Nummer`, serta URL `https://iwkz.de/app-privacy` dalam `DE`/`ID`/`EN`) | Nilai di `settings.about.{vorstand,registerCourt,vrNumber}Value` masih `TBD` | Pengurus IWKZ e.V. & Webmaster `iwkz.de` | `src/shared/i18n/{id,en,de}.json` + deploy halaman statis `https://iwkz.de/app-privacy` | Tidak ada string `TBD` tersisa di Layar Settings; URL `https://iwkz.de/app-privacy` HTTP 200 |
 | **Blocker 3** | **Audio Adzan Final** (rekaman muadzin Masjid Al-Falah IWKZ atau CC0 terverifikasi, `<= 30 dtk`, `<= 1 MB`, lowercase) | Placeholder project-generated `2.0 dtk` `528 Hz` (`16,553` byte); `withAdhanSound.test.ts` hanya menguji fixture sintetis | Pengurus / Muadzin IWKZ | Timpa `assets/audio/adhan_short.mp3`, perbarui `scripts/SOURCES.md` (termasuk SHA-256 final) dan `settings.about.audioCredits` di `src/shared/i18n/{id,en,de}.json` | Validasi decode & durasi aktual via `ffprobe -v error -show_entries format=duration,size,format_name -of default=noprint_wrappers=1 assets/audio/adhan_short.mp3` (`duration <= 30`, `size <= 1048576`), `withAdhanSound.test.ts` PASS, dan uji putar `prayer-adhan-v1` di perangkat fisik |
 | **Blocker 4** | **Aset Ikon & Splash Resmi IWKZ** (termasuk siluet putih solid transparan untuk `android-icon-monochrome.png` → `ic_notification`) | Ikon masih **template default Expo** (chevron biru/abu-abu); **`app.json` plugin `expo-splash-screen` saat ini hanya mengatur `backgroundColor` tanpa properti `image`**, sehingga mengganti file `assets/splash-icon.png` saja **tidak** akan menampilkan logo splash | Desainer / Humas IWKZ | Ganti `assets/icon.png` (`1024×1024`), `assets/android-icon-foreground.png` (`512×512`), `assets/android-icon-background.png` (`512×512`), `assets/android-icon-monochrome.png` (`432×432`), `assets/splash-icon.png` (`1024×1024`), **dan tambahkan `"image": "./assets/splash-icon.png"` (plus `imageWidth` & opsional `dark.image`) di `app.json` plugin `expo-splash-screen`** | `expo prebuild --clean`, rebuild `preview` `.apk`, verifikasi visual cold launch splash release build, launcher icon, dan status bar `ic_notification` Android |
-| **Blocker 5** | **Kepemilikan Akun, Kepatuhan Play Store & Resolusi `FOREGROUND_SERVICE`** (Expo/EAS org, Google Play Console — **rekomendasi: Organisasi IWKZ e.V. via D-U-N-S** agar bebas gate 12 tester × 14 hari; alternatif personal + 15–20 jamaah Closed Testing 14 hari; backup upload keystore; form Data Safety; pendaftaran dini `de.iwkz.app` + signing key untuk Android Developer Verification 2027) | Belum ditetapkan; `FOREGROUND_SERVICE` muncul di AAR `react-native-notify-kit` | Pemilik Proyek & Pengurus IWKZ e.V. | `eas.json` / `npx.cmd --yes eas-cli init` + Play Console + audit `bundletool` pada `.aab` produksi | Upload keystore ter-backup aman; Data Safety = 0 data collected/shared; `FOREGROUND_SERVICE` diselesaikan (diblokir + diuji ulang atau dijustifikasi) |
+| **Blocker 5** | **Kepemilikan Akun, Kepatuhan Play Store & Resolusi `FOREGROUND_SERVICE`** (Expo/EAS org, Google Play Console — **rekomendasi: Organisasi IWKZ e.V. via D-U-N-S** agar bebas gate 12 tester × 14 hari; alternatif personal + 15–20 jamaah Closed Testing 14 hari; backup upload keystore; form Data Safety; pendaftaran dini `de.iwkz.app` + signing key untuk Android Developer Verification 2027) | **`FOREGROUND_SERVICE` SUDAH diblokir & terverifikasi absen di `.apk` `preview`** (`1416f38d-2658-4990-beb1-bc9dc4546795`, remote cloud keystore dibuat di `@moefafad/iwkz-app`). Masih menunggu: keputusan org Expo/Play Console IWKZ e.V., backup keystore produksi, form Data Safety, & verifikasi ulang `bundletool` pada `.aab` produksi | Pemilik Proyek & Pengurus IWKZ e.V. | `eas.json` / Play Console + audit `bundletool` pada `.aab` produksi | Upload keystore ter-backup aman; Data Safety = 0 data collected/shared; `FOREGROUND_SERVICE` tetap absen di `.aab` produksi & lulus Suite C fisik |
 | **Review Legal** | **Redistribusi Terjemahan Tanzil Pihak Ketiga** (`id.indonesian`, `en.sahih`, `de.bubenheim`) | Lisensi non-komersial Tanzil aktif + atribusi penuh `tanzilLicense.ts` sudah terbundel | Pengurus IWKZ e.V. | Dokumentasikan konfirmasi tertulis penerbit (bila diperlukan) di `scripts/SOURCES.md` | Arsip persetujuan / keputusan legal pengurus |
 | **Non-Blocker (iOS)** | **Rilis Apple App Store & Audio Adzan iOS** | Kode Swift `QiblaSensorModule.swift` & `Info.plist` siap; `notifyKitScheduler.ts` memakai `ios: { sound: 'default' }` (belum `.caf`/`.aiff`) | Pemilik Proyek (Pasca-Android MVP) | Apple Developer Program ($99/thn), konversi audio Adzan `.caf` (`<= 30 dtk`) & bundling Xcode resource, QA perangkat fisik iPhone/iPad | EAS iOS `.ipa` + TestFlight QA perangkat fisik |
