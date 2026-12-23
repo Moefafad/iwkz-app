@@ -439,14 +439,20 @@ describe('QuranScreen', () => {
     expect(view.getByTestId('action-bookmark-note-input').props.value).toBe('Hafalkan ayat kursi');
   });
 
-  it('renders German locale labels cleanly', async () => {
+  it('uses the app locale for surah meanings and search when the stored translation is stale', async () => {
     useSettingsStore.getState().setLocale('de');
-    useSettingsStore.getState().setQuranTranslation('de');
+    useSettingsStore.setState({ quranTranslation: 'en' });
     await i18n.changeLanguage('de');
 
     const view = await render(<QuranScreen />);
     await waitFor(() => expect(view.getByText('Suren (2)')).toBeTruthy());
     expect(view.getByText('Lesezeichen (0)')).toBeTruthy();
+    expect(view.getByText('Die Eröffnung · Mekkanisch · 7 Verse')).toBeTruthy();
+
+    await fireEvent.changeText(view.getByTestId('quran-search-input'), 'Eröffnung');
+    await waitFor(() => expect(searchAyahsFtsPage).toHaveBeenCalledWith(
+      'Eröffnung', 'de', { limit: 50, offset: 0 },
+    ));
     expect(view.getByText('Die Eröffnung · Mekkanisch · 7 Verse')).toBeTruthy();
   });
 });

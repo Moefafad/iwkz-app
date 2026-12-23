@@ -25,7 +25,6 @@ import {
   getAyahsByKeys,
   getTopicTitle,
   makeAyahKey,
-  resolveSearchLanguage,
   searchAyahsFtsPage,
   searchSurahsLocal,
   searchTopicsLocal,
@@ -41,6 +40,7 @@ import { QuranTrackerCard } from '@/features/quran/components/QuranTrackerCard';
 import { ShareStreakSheet } from '@/features/quran/components/ShareStreakSheet';
 import { SurahRow } from '@/features/quran/components/SurahRow';
 import { useSettingsStore } from '@/features/settings/store';
+import type { QuranTranslation } from '@/features/settings/types';
 import { ActionButton, AppText, Badge, Card, useAppTheme } from '@/shared/components';
 import {
   ARABIC_PRESETS,
@@ -89,11 +89,12 @@ export default function QuranScreen() {
 
   const locale = useSettingsStore((s) => s.locale);
   const quranTranslation = useSettingsStore((s) => s.quranTranslation);
+  const effectiveTranslation: QuranTranslation = quranTranslation === 'none' ? 'none' : locale;
   const quranTrackerEnabled = useSettingsStore((s) => s.quranTrackerEnabled);
   const quranFontSize = useSettingsStore((s) => s.quranFontSize);
   useTrackerDayRefresh();
   const trackerSummary = useQuranStore((s) => s.trackerSummary);
-  const activeLang = resolveSearchLanguage(quranTranslation, locale);
+  const activeLang = locale;
 
   const status = useQuranStore((s) => s.status);
   const surahs = useQuranStore((s) => s.surahs);
@@ -788,7 +789,7 @@ export default function QuranScreen() {
                 return (
                   <SurahRow
                     surah={item.surah}
-                    displayLang={activeLang}
+                    displayLang={locale}
                     onPress={openSurah}
                   />
                 );
@@ -874,7 +875,7 @@ export default function QuranScreen() {
             renderItem={({ item }) => (
               <SurahRow
                 surah={item}
-                displayLang={activeLang}
+                displayLang={locale}
                 onPress={openSurah}
               />
             )}
@@ -921,9 +922,9 @@ export default function QuranScreen() {
                     >
                       {ayah.textUthmani}
                     </Text>
-                    {quranTranslation !== 'none' ? (
+                    {effectiveTranslation !== 'none' ? (
                       <AppText color={tokens.textSecondary}>
-                        {getAyahTranslationText(ayah, quranTranslation)}
+                        {getAyahTranslationText(ayah, effectiveTranslation)}
                       </AppText>
                     ) : null}
                     {note ? (
@@ -1043,7 +1044,7 @@ export default function QuranScreen() {
       <AyahActionSheet
         ayah={editing?.ayah ?? null}
         surahNameLatin={editing?.surahNameLatin ?? ''}
-        translation={quranTranslation}
+        translation={effectiveTranslation}
         onClose={() => setEditing(null)}
       />
       <ShareStreakSheet

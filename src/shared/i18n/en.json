@@ -524,10 +524,8 @@
       "testNotifLabel": "Test Notification"
     },
     "quranTranslation": {
-      "label": "Default Translation",
-      "id": "Indonesia (ID)",
-      "en": "English (EN)",
-      "de": "Deutsch (DE)",
+      "label": "Translation",
+      "show": "Show Translation",
       "none": "Arabic only"
     },
     "quranFontSize": {

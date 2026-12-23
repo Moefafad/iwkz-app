@@ -38,7 +38,6 @@ const VALID_TERBIT_MODES = new Set<TerbitAlertMode>(['standard', 'off']);
 const VALID_LOCALES = new Set<AppLocale>(['id', 'en', 'de']);
 const VALID_THEMES = new Set<ThemePreference>(['system', 'light', 'dark']);
 const VALID_PRE_REMINDERS = new Set<PreReminderMinutes>([0, 10, 15]);
-const VALID_TRANSLATIONS = new Set<QuranTranslation>(['id', 'en', 'de', 'none']);
 const VALID_FONT_SIZES = new Set<QuranFontSize>(['S', 'M', 'L', 'XL']);
 
 const VALID_READER_MODES = new Set<unknown>(['cards', 'mushaf']);
@@ -85,6 +84,10 @@ export function sanitizePersistedSettings(
 ): SettingsStore {
   if (!persisted || typeof persisted !== 'object') return current;
   const raw = persisted as Partial<Record<keyof SettingsState, unknown>>;
+  const safeLocale: AppLocale =
+    typeof raw.locale === 'string' && VALID_LOCALES.has(raw.locale as AppLocale)
+      ? (raw.locale as AppLocale)
+      : current.locale;
   const locationRaw = raw.lastKnownLocation as Partial<LastKnownLocation> | null | undefined;
   const safeLocation: LastKnownLocation | null =
     locationRaw &&
@@ -105,10 +108,7 @@ export function sanitizePersistedSettings(
 
   return {
     ...current,
-    locale:
-      typeof raw.locale === 'string' && VALID_LOCALES.has(raw.locale as AppLocale)
-        ? (raw.locale as AppLocale)
-        : current.locale,
+    locale: safeLocale,
     themePreference:
       typeof raw.themePreference === 'string' && VALID_THEMES.has(raw.themePreference as ThemePreference)
         ? (raw.themePreference as ThemePreference)
@@ -132,11 +132,7 @@ export function sanitizePersistedSettings(
       typeof raw.notificationPermissionPrompted === 'boolean'
         ? raw.notificationPermissionPrompted
         : current.notificationPermissionPrompted,
-    quranTranslation:
-      typeof raw.quranTranslation === 'string' &&
-      VALID_TRANSLATIONS.has(raw.quranTranslation as QuranTranslation)
-        ? (raw.quranTranslation as QuranTranslation)
-        : current.quranTranslation,
+    quranTranslation: raw.quranTranslation === 'none' ? 'none' : safeLocale,
     quranFontSize:
       typeof raw.quranFontSize === 'string' && VALID_FONT_SIZES.has(raw.quranFontSize as QuranFontSize)
         ? (raw.quranFontSize as QuranFontSize)
@@ -213,9 +209,11 @@ export const useSettingsStore = create<SettingsStore>()(
       ...createInitialSettings(),
 
       setLocale: (locale: AppLocale) =>
-        set((state) => locale === state.locale ? state : {
-          locale,
-          quranTranslation: state.quranTranslation === 'none' ? 'none' : locale,
+        set((state) => {
+          const quranTranslation = state.quranTranslation === 'none' ? 'none' : locale;
+          if (locale === state.locale && quranTranslation === state.quranTranslation) return state;
+
+          return { locale, quranTranslation };
         }),
 
       setThemePreference: (themePreference: ThemePreference) =>
@@ -268,7 +266,7 @@ export const useSettingsStore = create<SettingsStore>()(
         set({ notificationPermissionPrompted }),
 
       setQuranTranslation: (quranTranslation: QuranTranslation) =>
-        set({ quranTranslation }),
+        set((state) => ({ quranTranslation: quranTranslation === 'none' ? 'none' : state.locale })),
 
       setQuranFontSize: (quranFontSize: QuranFontSize) => set({ quranFontSize }),
 

@@ -352,7 +352,7 @@ describe('QuranReaderScreen', () => {
     expect(view.getByTestId('ayah-ar-95-1').props.children).toBe('وَٱلتِّينِ وَٱلزَّيْتُونِ');
   });
 
-  it('switches translation and XL font preset via Reading Options BottomSheet', async () => {
+  it('toggles translation in the app language and applies the XL font preset from Reading Options', async () => {
     mockParams = { surahId: '2' };
     const view = await render(<QuranReaderScreen />);
     await waitFor(() => expect(view.getByTestId('reading-options-button')).toBeTruthy());
@@ -360,11 +360,17 @@ describe('QuranReaderScreen', () => {
     await fireEvent.press(view.getByTestId('reading-options-button'));
     await waitFor(() => expect(view.getByTestId('reading-opt-size-XL')).toBeTruthy());
 
+    expect(view.getByTestId('reading-opt-trans-show').props.accessibilityState.checked).toBe(true);
+    expect(view.getByTestId('reading-opt-trans-none').props.accessibilityState.checked).toBe(false);
+    expect(view.queryByTestId('reading-opt-trans-de')).toBeNull();
+    expect(view.queryByTestId('reading-opt-trans-id')).toBeNull();
+    expect(view.queryByTestId('reading-opt-trans-en')).toBeNull();
+    expect(view.getByText(/^Sapi Betina ·/)).toBeTruthy();
+    expect(view.getByText('Alif laam miim.')).toBeTruthy();
+
     await fireEvent.press(view.getByTestId('reading-opt-size-XL'));
-    await fireEvent.press(view.getByTestId('reading-opt-trans-de'));
 
     expect(useSettingsStore.getState().quranFontSize).toBe('XL');
-    expect(useSettingsStore.getState().quranTranslation).toBe('de');
 
     const arabicStyle = StyleSheet.flatten(view.getByTestId('ayah-ar-2-1').props.style);
     expect(arabicStyle).toMatchObject({
@@ -373,10 +379,23 @@ describe('QuranReaderScreen', () => {
       paddingVertical: 8,
       includeFontPadding: true,
     });
+    await act(async () => {
+      useSettingsStore.getState().setLocale('de');
+      await i18n.changeLanguage('de');
+    });
+
+    expect(view.getByText(/^Die Kuh ·/)).toBeTruthy();
     expect(view.getByText('Alif-Lam-Mim.')).toBeTruthy();
 
     await fireEvent.press(view.getByTestId('reading-opt-trans-none'));
+    expect(view.getByTestId('reading-opt-trans-none').props.accessibilityState.checked).toBe(true);
     expect(view.queryByTestId('ayah-trans-2-1')).toBeNull();
+    expect(view.getByText(/^Die Kuh ·/)).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('reading-opt-trans-show'));
+    expect(view.getByText('Übersetzung anzeigen')).toBeTruthy();
+    expect(view.getByText('Alif-Lam-Mim.')).toBeTruthy();
+    expect(view.queryByText('Alif, Lam, Meem.')).toBeNull();
   });
 
   it('marks an ayah as last read from the action sheet, passing its page', async () => {
@@ -571,12 +590,13 @@ describe('QuranReaderScreen', () => {
 
     expect(useSettingsStore.getState().quranReaderMode).toBe('mushaf');
     expect(view.getByTestId('mushaf-translation-note')).toBeTruthy();
-    expect(view.queryByTestId('reading-opt-trans-de')).toBeNull();
+    expect(view.queryByTestId('reading-opt-trans-show')).toBeNull();
+    expect(view.queryByTestId('reading-opt-trans-none')).toBeNull();
   });
 
   it('renders compact German header (up to 2 lines) and two-button footer without middle attribution', async () => {
     useSettingsStore.getState().setLocale('de');
-    useSettingsStore.getState().setQuranTranslation('de');
+    useSettingsStore.setState({ quranTranslation: 'en' });
     await i18n.changeLanguage('de');
 
     mockParams = { surahId: '1' };
@@ -585,6 +605,9 @@ describe('QuranReaderScreen', () => {
 
     expect(view.getByTestId('reader-header-title').props.numberOfLines).toBe(2);
     expect(view.getByTestId('reader-header-sub').props.children).toBe('1 · 7 Verse');
+    expect(view.getByText(/^Die Eröffnung ·/)).toBeTruthy();
+    expect(view.getByText('Im Namen Allahs, des Allerbarmers, des Barmherzigen.')).toBeTruthy();
+    expect(view.getByText('DE')).toBeTruthy();
     expect(view.getByText('← Vorherige')).toBeTruthy();
     expect(view.getByText('Nächste →')).toBeTruthy();
     expect(view.queryByText(/Tanzil/)).toBeNull();

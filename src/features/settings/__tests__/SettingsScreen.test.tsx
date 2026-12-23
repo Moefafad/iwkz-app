@@ -353,13 +353,40 @@ it.each([
   expect(useSettingsStore.getState().quranTranslation).toBe(expected);
 });
 
-it('preserves a separately chosen Quran translation when tapping the active language', async () => {
-  useSettingsStore.getState().setQuranTranslation('en');
+it.each([
+  { locale: 'id', persistedTranslation: 'en', expected: 'id' },
+  { locale: 'id', persistedTranslation: 'none', expected: 'none' },
+  { locale: 'de', persistedTranslation: 'invalid', expected: 'de' },
+])('hydrates $persistedTranslation as $expected when the app locale is $locale', ({
+  locale,
+  persistedTranslation,
+  expected,
+}) => {
+  useSettingsStore.getState().setLocale('id');
+  const hydrated = sanitizePersistedSettings(
+    { locale, quranTranslation: persistedTranslation },
+    useSettingsStore.getState(),
+  );
+
+  expect(hydrated).toMatchObject({ locale, quranTranslation: expected });
+});
+
+it('enables Quran translation in the app locale when given a different language', () => {
+  useSettingsStore.getState().setLocale('id');
+  useSettingsStore.getState().setQuranTranslation('none');
+
+  useSettingsStore.getState().setQuranTranslation('de');
+
+  expect(useSettingsStore.getState()).toMatchObject({ locale: 'id', quranTranslation: 'id' });
+});
+
+it('repairs a stale Quran translation when reselecting the active language', async () => {
+  useSettingsStore.setState({ locale: 'id', quranTranslation: 'en' });
   const view = await render(<SettingsScreen />);
 
   await fireEvent.press(view.getByText('Indonesia'));
 
-  expect(useSettingsStore.getState()).toMatchObject({ locale: 'id', quranTranslation: 'en' });
+  expect(useSettingsStore.getState()).toMatchObject({ locale: 'id', quranTranslation: 'id' });
 });
 
 it('keeps an explicit Arabic-only Quran choice when the app language changes', async () => {

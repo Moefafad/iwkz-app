@@ -2,15 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
-import type {
-  QuranFontSize,
-  QuranReaderMode,
-  QuranTranslation,
-} from '@/features/settings/types';
+import type { QuranFontSize, QuranReaderMode } from '@/features/settings/types';
 import { ActionButton, AppText, BottomSheet, useAppTheme } from '@/shared/components';
 import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
 
-const TRANSLATIONS: readonly QuranTranslation[] = ['id', 'en', 'de', 'none'];
 const READER_MODES: readonly { mode: QuranReaderMode; labelKey: string }[] = [
   { mode: 'cards', labelKey: 'quran.reader.modeCards' },
   { mode: 'mushaf', labelKey: 'quran.reader.modeMushaf' },
@@ -28,6 +23,7 @@ export function ReadingOptionsSheet({
 }: ReadingOptionsSheetProps) {
   const { t } = useTranslation();
   const { tokens } = useAppTheme();
+  const locale = useSettingsStore((s) => s.locale);
   const quranTranslation = useSettingsStore((s) => s.quranTranslation);
   const quranFontSize = useSettingsStore((s) => s.quranFontSize);
   const setQuranTranslation = useSettingsStore((s) => s.setQuranTranslation);
@@ -75,15 +71,18 @@ export function ReadingOptionsSheet({
             accessibilityRole="radiogroup"
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
           >
-            {TRANSLATIONS.map((translation) => (
-              <ActionButton
-                key={translation}
-                testID={`reading-opt-trans-${translation}`}
-                label={t(`settings.quranTranslation.${translation}`)}
-                selected={quranTranslation === translation}
-                onPress={() => setQuranTranslation(translation)}
-              />
-            ))}
+            <ActionButton
+              testID="reading-opt-trans-show"
+              label={t('settings.quranTranslation.show')}
+              selected={quranTranslation !== 'none'}
+              onPress={() => setQuranTranslation(locale)}
+            />
+            <ActionButton
+              testID="reading-opt-trans-none"
+              label={t('settings.quranTranslation.none')}
+              selected={quranTranslation === 'none'}
+              onPress={() => setQuranTranslation('none')}
+            />
           </View>
         )}
       </View>

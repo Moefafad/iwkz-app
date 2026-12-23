@@ -152,6 +152,18 @@ it('omits the AI note for verified topics and the translation for Arabic-only', 
   expect(view.queryByText(AYAH.transId)).toBeNull();
 });
 
+it('uses the app locale for the topic title and ayah translation when the stored translation is stale', async () => {
+  useSettingsStore.getState().setLocale('de');
+  useSettingsStore.setState({ quranTranslation: 'en' });
+
+  const view = await render(<TopicScreen />);
+  await waitFor(() => expect(view.getByTestId('topic-ayah-2-153')).toBeTruthy());
+
+  expect(view.getByText('Geduld')).toBeTruthy();
+  expect(view.getByText(AYAH.transDe)).toBeTruthy();
+  expect(view.queryByText(AYAH.transEn)).toBeNull();
+});
+
 it('reports an unknown topic', async () => {
   jest.mocked(getTopicById).mockResolvedValue(null);
   jest.mocked(getTopicAyahs).mockResolvedValue([]);

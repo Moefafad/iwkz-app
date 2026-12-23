@@ -16,6 +16,7 @@ import {
   type QuranTopic,
 } from '@/features/quran';
 import { useSettingsStore } from '@/features/settings/store';
+import type { QuranTranslation } from '@/features/settings/types';
 import { ActionButton, AppText, Badge, Card, IconButton, useAppTheme } from '@/shared/components';
 import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
 
@@ -35,6 +36,7 @@ export default function QuranTopicScreen() {
 
   const locale = useSettingsStore((s) => s.locale);
   const quranTranslation = useSettingsStore((s) => s.quranTranslation);
+  const effectiveTranslation: QuranTranslation = quranTranslation === 'none' ? 'none' : locale;
   const quranFontSize = useSettingsStore((s) => s.quranFontSize);
   const surahs = useQuranStore((s) => s.surahs);
   const hydrate = useQuranStore((s) => s.hydrate);
@@ -152,7 +154,7 @@ export default function QuranTopicScreen() {
         <FlashList<Ayah>
           data={ayahs}
           keyExtractor={(item) => `${item.surahId}:${item.ayahNumber}`}
-          extraData={{ quranTranslation, quranFontSize, surahNames, tokens }}
+          extraData={{ effectiveTranslation, locale, quranFontSize, surahNames, tokens }}
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 }}
           ListHeaderComponent={
@@ -199,9 +201,9 @@ export default function QuranTopicScreen() {
               >
                 {item.textUthmani}
               </Text>
-              {quranTranslation !== 'none' ? (
+              {effectiveTranslation !== 'none' ? (
                 <AppText color={tokens.textSecondary}>
-                  {getAyahTranslationText(item, quranTranslation)}
+                  {getAyahTranslationText(item, effectiveTranslation)}
                 </AppText>
               ) : null}
             </Pressable>

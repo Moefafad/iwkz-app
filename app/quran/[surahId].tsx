@@ -14,7 +14,6 @@ import {
   getSurahById,
   getSurahLocalizedMeaning,
   makeAyahKey,
-  resolveSearchLanguage,
   useQuranStore,
   useTrackerDayRefresh,
   type Ayah,
@@ -28,6 +27,7 @@ import { MushafPageView } from '@/features/quran/components/MushafPageView';
 import { ReadingOptionsSheet } from '@/features/quran/components/ReadingOptionsSheet';
 import { MUSHAF_MAX_PAGE, MUSHAF_MIN_PAGE, clampMushafPage } from '@/features/quran/mushafLayout';
 import { useSettingsStore } from '@/features/settings/store';
+import type { QuranTranslation } from '@/features/settings/types';
 import { ActionButton, AppText, Card, IconButton, useAppTheme } from '@/shared/components';
 import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
 
@@ -64,8 +64,8 @@ export default function QuranReaderScreen() {
 
   const locale = useSettingsStore((s) => s.locale);
   const quranTranslation = useSettingsStore((s) => s.quranTranslation);
+  const effectiveTranslation: QuranTranslation = quranTranslation === 'none' ? 'none' : locale;
   const quranFontSize = useSettingsStore((s) => s.quranFontSize);
-  const meaningLang = resolveSearchLanguage(quranTranslation, locale);
 
   const bookmarkKeys = useQuranStore((s) => s.bookmarkKeys);
   const bookmarks = useQuranStore((s) => s.bookmarks);
@@ -423,7 +423,7 @@ export default function QuranReaderScreen() {
   const optionsBadge =
     quranTranslation === 'none'
       ? t('quran.reader.arabicOnlyBadge')
-      : quranTranslation.toUpperCase();
+      : locale.toUpperCase();
 
   const pageSurah = showMushaf ? surahById.get(pageAyahs?.[0]?.surahId ?? 0) : undefined;
   const headerSurah = pageSurah ?? surah;
@@ -575,7 +575,7 @@ export default function QuranReaderScreen() {
   }
 
   const preset = ARABIC_PRESETS[quranFontSize];
-  const meaning = getSurahLocalizedMeaning(surah, meaningLang);
+  const meaning = getSurahLocalizedMeaning(surah, locale);
   const revelation = t(`quran.revelation.${surah.revelationType}`);
   const missingSurahInfo = pageAyahs?.some((item) => !surahById.has(item.surahId)) ?? false;
   // Once hydration has settled, names that are still missing will not arrive by waiting.
@@ -708,7 +708,14 @@ export default function QuranReaderScreen() {
             onScrollBeginDrag={() => {
               userDraggedRef.current = true;
             }}
-            extraData={{ quranTranslation, quranFontSize, bookmarkKeys, bookmarkNotes, readingProgress }}
+            extraData={{
+              effectiveTranslation,
+              locale,
+              quranFontSize,
+              bookmarkKeys,
+              bookmarkNotes,
+              readingProgress,
+            }}
             ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
             contentContainerStyle={{
               paddingHorizontal: 16,
@@ -766,7 +773,7 @@ export default function QuranReaderScreen() {
               <AyahCard
                 ayah={item}
                 surahNameLatin={surah.nameLatin}
-                translation={quranTranslation}
+                translation={effectiveTranslation}
                 fontSize={quranFontSize}
                 isBookmarked={Boolean(bookmarkKeys[makeAyahKey(item.surahId, item.ayahNumber)])}
                 isLastRead={
@@ -824,7 +831,7 @@ export default function QuranReaderScreen() {
       <AyahActionSheet
         ayah={actionAyah}
         surahNameLatin={surahById.get(actionAyah?.surahId ?? 0)?.nameLatin ?? surah.nameLatin}
-        translation={quranTranslation}
+        translation={effectiveTranslation}
         onClose={() => setActionAyah(null)}
       />
     </SafeAreaView>
