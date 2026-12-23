@@ -190,7 +190,6 @@ function JumpContent({
             onSubmitEditing={submitPage}
             keyboardType="number-pad"
             returnKeyType="go"
-            maxLength={3}
             selectTextOnFocus
             placeholder={t('quran.mushaf.pageInputPlaceholder')}
             placeholderTextColor={tokens.textSecondary}

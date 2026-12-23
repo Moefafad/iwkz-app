@@ -1,7 +1,7 @@
-import { Check } from 'lucide-react-native';
-import { useEffect, useMemo } from 'react';
+import { Check, type LucideIcon } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { QuranFontSize } from '@/features/settings/types';
-import { ActionButton, AppText, useAppTheme } from '@/shared/components';
+import { AppText, useAppTheme } from '@/shared/components';
 import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
 
 import { getAyahDisplayText } from '../bismillah';
@@ -37,6 +37,67 @@ export interface MushafPageViewProps {
   onPressAyah: (ayah: Ayah) => void;
   onChangePage: (nextPage: number) => void;
   onTogglePageCompleted: (page: number, firstAyah: Ayah) => void;
+}
+
+// Not the shared ActionButton: its outlined border is below 3:1 against the surface.
+function FooterButton({
+  testID,
+  label,
+  onPress,
+  filled = false,
+  disabled = false,
+  icon: Icon,
+}: {
+  testID: string;
+  label: string;
+  onPress: () => void;
+  filled?: boolean;
+  disabled?: boolean;
+  icon?: LucideIcon;
+}) {
+  const { tokens } = useAppTheme();
+  const [pressed, setPressed] = useState(false);
+
+  let background = filled ? tokens.primary : tokens.surface;
+  if (pressed) background = filled ? tokens.primaryPressed : tokens.surfaceElevated;
+  let border = filled ? background : tokens.iconMuted;
+  let color = filled ? tokens.onPrimary : tokens.textPrimary;
+  if (disabled) {
+    background = tokens.disabledBg;
+    border = tokens.disabledBg;
+    color = tokens.disabledText;
+  }
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={{
+        minHeight: 48,
+        minWidth: 48,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: border,
+        backgroundColor: background,
+      }}
+    >
+      {Icon ? <Icon size={16} color={color} strokeWidth={1.75} /> : null}
+      <AppText font="sansSemiBold" color={color} style={{ flexShrink: 1, textAlign: 'center' }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
 }
 
 export function MushafPageView({
@@ -199,7 +260,7 @@ export function MushafPageView({
         {/* Next sits on the left: an Arabic book moves forward leftwards. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <ActionButton
+            <FooterButton
               testID="mushaf-next-page"
               label={t('quran.mushaf.nextPage')}
               disabled={page >= MUSHAF_MAX_PAGE}
@@ -210,7 +271,7 @@ export function MushafPageView({
             {t('quran.mushaf.pageFooter', { page, total: MUSHAF_MAX_PAGE })}
           </AppText>
           <View style={{ flex: 1 }}>
-            <ActionButton
+            <FooterButton
               testID="mushaf-prev-page"
               label={t('quran.mushaf.prevPage')}
               disabled={page <= MUSHAF_MIN_PAGE}
@@ -218,9 +279,9 @@ export function MushafPageView({
             />
           </View>
         </View>
-        <ActionButton
+        <FooterButton
           testID="mushaf-mark-page-done"
-          variant={isPageCompletedToday ? 'secondary' : 'primary'}
+          filled={!isPageCompletedToday}
           icon={isPageCompletedToday ? Check : undefined}
           label={t(isPageCompletedToday ? 'quran.mushaf.pageDone' : 'quran.mushaf.markPageDone', {
             page,

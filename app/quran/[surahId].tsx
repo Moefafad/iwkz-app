@@ -44,6 +44,13 @@ function parsePositiveInt(value: string | string[] | undefined): number | null {
   return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
 }
 
+function withoutPage(pages: ReadonlySet<number>, page: number): ReadonlySet<number> {
+  if (!pages.has(page)) return pages;
+  const next = new Set(pages);
+  next.delete(page);
+  return next;
+}
+
 export default function QuranReaderScreen() {
   const { t } = useTranslation();
   const { tokens } = useAppTheme();
@@ -97,7 +104,10 @@ export default function QuranReaderScreen() {
   const visibleAyahRef = useRef<Ayah | null>(null);
   const [pages, setPages] = useState<Record<number, Ayah[]>>({});
   const pageRequestsRef = useRef(new Map<number, Promise<Ayah[]>>());
-  const [failedPage, setFailedPage] = useState<number | null>(null);
+  // Per page, so a late rejection cannot hide another page's retry.
+  const [failedPages, setFailedPages] = useState<ReadonlySet<number>>(() => new Set());
+  // The card the reader left from, for when the Mushaf page cannot be read.
+  const cardAyahRef = useRef<{ routeKey: string; ayah: Ayah } | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   // Bumped by every navigation so a slower earlier lookup cannot win.
   const navigationRef = useRef(0);
@@ -139,6 +149,7 @@ export default function QuranReaderScreen() {
         .then((rows) => {
           if (rows.length === 0) throw new Error(`Mushaf page ${page} has no ayahs`);
           setPages((current) => ({ ...current, [page]: rows }));
+          setFailedPages((current) => withoutPage(current, page));
           return rows;
         })
         .catch((error: unknown) => {
@@ -148,11 +159,13 @@ export default function QuranReaderScreen() {
       pageRequestsRef.current.set(page, request);
     }
     return request;
-  }, []);
+  }, [setFailedPages]);
 
   useEffect(() => {
     if (!showMushaf || activePage === null) return;
-    loadPage(activePage).catch(() => setFailedPage(activePage));
+    loadPage(activePage).catch(() =>
+      setFailedPages((current) => new Set(current).add(activePage)),
+    );
     for (const neighbor of [activePage - 1, activePage + 1]) {
       if (neighbor >= MUSHAF_MIN_PAGE && neighbor <= MUSHAF_MAX_PAGE) {
         loadPage(neighbor).catch(() => {});
@@ -190,17 +203,18 @@ export default function QuranReaderScreen() {
   );
 
   const showPageInCards = useCallback(
-    (page: number) => {
+    (page: number, fallback?: Ayah) => {
       const navigation = ++navigationRef.current;
-      const apply = (rows: Ayah[]) => {
-        if (navigation === navigationRef.current && rows[0]) showInCards(rows[0]);
+      const apply = (ayah: Ayah | undefined) => {
+        if (navigation === navigationRef.current && ayah) showInCards(ayah);
       };
       const cached = pages[page];
-      if (cached) apply(cached);
+      if (cached) apply(cached[0]);
       else
-        loadPage(page)
-          .then(apply)
-          .catch(() => {});
+        loadPage(page).then(
+          (rows) => apply(rows[0]),
+          () => apply(fallback),
+        );
     },
     [pages, loadPage, showInCards],
   );
@@ -218,15 +232,27 @@ export default function QuranReaderScreen() {
     () =>
       useSettingsStore.subscribe((state, previous) => {
         if (state.quranReaderMode === previous.quranReaderMode) return;
+        navigationRef.current += 1;
         if (state.quranReaderMode === 'mushaf') {
           const visible = visibleAyahRef.current;
           const current = visible?.surahId === validSurahId ? visible : anchorAyah;
-          if (current) showMushafPage(current.page);
+          if (!current) return;
+          cardAyahRef.current = { routeKey, ayah: current };
+          showMushafPage(current.page);
         } else if (activePage !== null) {
-          showPageInCards(activePage);
+          const saved = cardAyahRef.current;
+          showPageInCards(activePage, saved?.routeKey === routeKey ? saved.ayah : anchorAyah);
         }
       }),
-    [validSurahId, anchorAyah, activePage, showMushafPage, showPageInCards],
+    [validSurahId, routeKey, anchorAyah, activePage, showMushafPage, showPageInCards],
+  );
+
+  // Leaving the reader, or new route params, abandons any lookup still pending.
+  useEffect(
+    () => () => {
+      navigationRef.current += 1;
+    },
+    [routeKey],
   );
 
   const handleViewableItemsChanged = useCallback(
@@ -386,6 +412,7 @@ export default function QuranReaderScreen() {
 
   const navigateSurah = useCallback(
     (nextId: number) => {
+      navigationRef.current += 1;
       router.replace({
         pathname: '/quran/[surahId]',
         params: { surahId: String(nextId) },
@@ -404,6 +431,12 @@ export default function QuranReaderScreen() {
   const visible = visibleAt?.surahId === validSurahId ? visibleAt : null;
   const currentPage = showMushaf ? activePage : (visible?.page ?? anchorAyah?.page ?? null);
   const currentJuz = (showMushaf ? pageAyahs?.[0] : (visible ?? anchorAyah))?.juz ?? 1;
+
+  const goBack = () => {
+    // The screen stays mounted while it animates out.
+    navigationRef.current += 1;
+    router.back();
+  };
 
   const header = (
     <View
@@ -424,7 +457,7 @@ export default function QuranReaderScreen() {
       <IconButton
         icon={ChevronLeft}
         accessibilityLabel={t('common.back')}
-        onPress={() => router.back()}
+        onPress={goBack}
       />
       <View style={{ flex: 1, minWidth: 0 }}>
         <AppText
@@ -534,7 +567,7 @@ export default function QuranReaderScreen() {
             <AppText font="lexendSemiBold" size={16} lineHeight={22}>
               {loadFailed ? t('quran.loadError') : t('quran.reader.invalidSurah')}
             </AppText>
-            <ActionButton label={t('common.back')} onPress={() => router.back()} />
+            <ActionButton label={t('common.back')} onPress={goBack} />
           </Card>
         </View>
       </SafeAreaView>
@@ -545,12 +578,14 @@ export default function QuranReaderScreen() {
   const meaning = getSurahLocalizedMeaning(surah, meaningLang);
   const revelation = t(`quran.revelation.${surah.revelationType}`);
   const missingSurahInfo = pageAyahs?.some((item) => !surahById.has(item.surahId)) ?? false;
+  // Once hydration has settled, names that are still missing will not arrive by waiting.
+  const surahInfoLost = missingSurahInfo && (storeStatus === 'ready' || storeStatus === 'error');
   const pageFailed =
-    (!pageAyahs && failedPage === activePage) || (missingSurahInfo && storeStatus === 'error');
+    surahInfoLost || (!pageAyahs && activePage !== null && failedPages.has(activePage));
 
   const retryPage = () => {
-    if (storeStatus === 'error') void retryHydrate();
-    setFailedPage(null);
+    if (surahInfoLost) void retryHydrate();
+    if (activePage !== null) setFailedPages((current) => withoutPage(current, activePage));
     setLoadAttempt((attempt) => attempt + 1);
   };
 
@@ -562,8 +597,8 @@ export default function QuranReaderScreen() {
 
   const jumpToSurah = (nextSurahId: number) => {
     setJumpOpen(false);
+    const navigation = ++navigationRef.current;
     if (readerMode === 'mushaf') {
-      const navigation = ++navigationRef.current;
       getPageStartForSurah(nextSurahId)
         .then((page) => {
           if (page !== null && navigation === navigationRef.current) showMushafPage(page);

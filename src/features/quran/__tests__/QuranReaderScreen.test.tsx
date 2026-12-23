@@ -649,6 +649,16 @@ describe('Quran reader tracker actions', () => {
   });
 });
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}
+
 describe('Quran reader Mushaf mode', () => {
   const useMushaf = () => useSettingsStore.getState().setQuranReaderMode('mushaf');
 
@@ -818,7 +828,7 @@ describe('Quran reader Mushaf mode', () => {
 
     expect(togglePageCompleted).toHaveBeenCalledWith(48, AYAH_MAP[2]![1]);
     await waitFor(() => expect(view.getByText('Hal. 48 selesai hari ini')).toBeTruthy());
-    useQuranStore.setState({ togglePageCompleted: original });
+    await act(async () => useQuranStore.setState({ togglePageCompleted: original }));
   });
 
   it('replaces the route when the page starts in another surah on return to cards', async () => {
@@ -866,15 +876,152 @@ describe('Quran reader Mushaf mode', () => {
     );
   });
 
-  it('waits for every surah name instead of showing part of a page', async () => {
+  it('never shows part of a page, and offers recovery once surah names stay missing', async () => {
     useMushaf();
-    jest.mocked(getAllSurahs).mockResolvedValue([]);
+    const names = deferred<Surah[]>();
+    jest.mocked(getAllSurahs).mockReturnValueOnce(names.promise);
     const view = await renderReader({ surahId: '114' });
 
-    await waitFor(() => expect(useQuranStore.getState().status).toBe('ready'));
     await waitFor(() => expect(view.getByText(i18n.t('quran.mushaf.loadingPage'))).toBeTruthy());
     expect(view.queryByTestId('mushaf-ayah-114-1')).toBeNull();
-    expect(view.getByTestId('mushaf-mark-page-done').props.accessibilityState?.disabled).toBe(true);
+    expect(view.queryByTestId('mushaf-retry')).toBeNull();
+
+    await act(async () => names.resolve([]));
+    const retry = await waitFor(() => view.getByTestId('mushaf-retry'));
+    expect(view.queryByTestId('mushaf-ayah-114-1')).toBeNull();
+
+    await fireEvent.press(retry);
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-112-1')).toBeTruthy());
+  });
+
+  it('keeps the retry of the current page when an earlier page fails late', async () => {
+    useMushaf();
+    const requests = { 48: deferred<Ayah[]>(), 49: deferred<Ayah[]>() };
+    jest.mocked(getAyahsByPage).mockImplementation((page) =>
+      page === 48 || page === 49 ? requests[page].promise : Promise.resolve([]),
+    );
+    const view = await renderReader({ surahId: '2', ayah: '282' });
+
+    await fireEvent.press(view.getByTestId('mushaf-next-page'));
+    await act(async () => requests[49].reject(new Error('page 49')));
+    await waitFor(() => expect(view.getByTestId('mushaf-retry')).toBeTruthy());
+
+    await act(async () => requests[48].reject(new Error('page 48')));
+
+    expect(view.getByTestId('mushaf-retry')).toBeTruthy();
+  });
+
+  it('returns to the last visible card ayah when the page cannot be read', async () => {
+    const scrollSpy = jest
+      .spyOn(FlatList.prototype, 'scrollToIndex')
+      .mockImplementation(() => {});
+    jest.mocked(getAyahsByPage).mockRejectedValue(new Error('db closed'));
+    const view = await renderReader({ surahId: '2' });
+    await act(async () => {
+      view.getByTestId('reader-ayah-list').props.onViewableItemsChanged({
+        viewableItems: [{ item: AYAH_MAP[2]![1], index: 1, isViewable: true }],
+        changed: [],
+      });
+    });
+
+    await switchMode(view, 'mushaf');
+    await waitFor(() => expect(view.getByTestId('mushaf-retry')).toBeTruthy());
+    scrollSpy.mockClear();
+    await switchMode(view, 'cards');
+
+    await waitFor(() =>
+      expect(scrollSpy).toHaveBeenCalledWith({ index: 1, animated: false, viewPosition: 0 }),
+    );
+    await expectBadge(view, 48);
+    expect(mockReplace).not.toHaveBeenCalled();
+    scrollSpy.mockRestore();
+  });
+
+  it.each([
+    [
+      'a jump to the same surah',
+      async (view: View) => {
+        await fireEvent.press(view.getByTestId('reader-page-badge'));
+        await fireEvent.press(view.getByTestId('jump-surah-2'));
+      },
+      0,
+    ],
+    [
+      'a jump to another surah',
+      async (view: View) => {
+        await fireEvent.press(view.getByTestId('reader-page-badge'));
+        await fireEvent.press(view.getByTestId('jump-surah-114'));
+      },
+      1,
+    ],
+    [
+      'the next surah button',
+      async (view: View) => fireEvent.press(view.getByTestId('next-surah-button')),
+      1,
+    ],
+    ['going back', async (view: View) => fireEvent.press(view.getByLabelText('Kembali')), 0],
+    ['leaving the reader', async (view: View) => view.unmount(), 0],
+  ])('drops a pending page lookup after %s', async (_label, leave, replaceCalls) => {
+    const lookup = deferred<Ayah[]>();
+    jest.mocked(getAyahsByPage).mockReturnValue(lookup.promise);
+    const view = await renderReader({ surahId: '2' });
+    await waitFor(() => expect(useQuranStore.getState().status).toBe('ready'));
+    await jumpToPage(view, '604');
+
+    await leave(view);
+    await act(async () => lookup.resolve(PAGE_MAP[604]!));
+
+    expect(mockReplace).toHaveBeenCalledTimes(replaceCalls);
+    expect(mockReplace).not.toHaveBeenCalledWith(
+      expect.objectContaining({ params: { surahId: '112', ayah: '1' } }),
+    );
+  });
+
+  it('rejects a pasted out-of-range page instead of truncating it', async () => {
+    useMushaf();
+    const view = await renderReader({ surahId: '2' });
+
+    await fireEvent.press(view.getByTestId('reader-page-badge'));
+    await fireEvent.press(view.getByTestId('jump-tab-page'));
+    // Native inputs cut pasted text at maxLength, so there must be none.
+    expect(view.getByTestId('jump-page-input').props.maxLength).toBeUndefined();
+    await fireEvent.changeText(view.getByTestId('jump-page-input'), '6040');
+    await fireEvent.press(view.getByTestId('jump-page-go'));
+
+    expect(view.getByTestId('jump-page-error')).toBeTruthy();
+    await expectBadge(view, 2);
+  });
+
+  it('gives footer buttons a 3:1 boundary and a distinct disabled fill', async () => {
+    useMushaf();
+    const view = await renderReader({ surahId: '2', ayah: '282' });
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-282')).toBeTruthy());
+    await waitFor(() => expect(useQuranStore.getState().status).toBe('ready'));
+    const styleOf = (testID: string) => StyleSheet.flatten(view.getByTestId(testID).props.style);
+
+    for (const testID of ['mushaf-next-page', 'mushaf-prev-page']) {
+      expect(styleOf(testID)).toMatchObject({ borderColor: LIGHT_TOKENS.iconMuted, minHeight: 48 });
+    }
+
+    const { todayDateKey } = useQuranStore.getState().trackerSummary;
+    jest.mocked(logReadingPage).mockResolvedValueOnce({
+      logs: [{ dateKey: todayDateKey, pageNumber: 48, loggedAt: 1 }],
+      goals: [],
+    });
+    await fireEvent.press(view.getByTestId('mushaf-mark-page-done'));
+    await waitFor(() => expect(view.getByText('Hal. 48 selesai hari ini')).toBeTruthy());
+    expect(styleOf('mushaf-mark-page-done')).toMatchObject({
+      borderColor: LIGHT_TOKENS.iconMuted,
+      minHeight: 48,
+    });
+
+    await jumpToPage(view, '1');
+    await expectBadge(view, 1);
+    expect(view.getByTestId('mushaf-prev-page').props.accessibilityState?.disabled).toBe(true);
+    expect(styleOf('mushaf-prev-page')).toMatchObject({
+      backgroundColor: LIGHT_TOKENS.disabledBg,
+      borderColor: LIGHT_TOKENS.disabledBg,
+    });
   });
 
   it('offers a retry when a page fails to load', async () => {
