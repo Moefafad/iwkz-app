@@ -325,6 +325,7 @@
       "streakDays": "{{count}} days in a row",
       "streakZero": "No streak yet",
       "pausedBadge": "Paused",
+      "pausedHint": "Opens Settings to manage Pause Mode",
       "shareCta": "Share",
       "goalSettingsA11y": "Open reading goal settings",
       "reminderChannelName": "Quran reading reminders",
@@ -499,7 +500,7 @@
     },
     "liveSync": {
       "toggle": "Sync Berlin Prayer Times",
-      "desc": "The app checks the public schedule at iwkz.de without sending personal data. The local schedule is used automatically when offline."
+      "desc": "Fetches the public schedule from iwkz.de without sending any account, location, or device identifier. Your IP address is technically visible to iwkz.de. Falls back to the local schedule when off or offline."
     },
     "homeMoments": {
       "toggle": "Islamic Moments Strip"
@@ -539,8 +540,8 @@
       "XL": "XL"
     },
     "about": {
-      "privacyBadge": "Zero-Telemetry · 100% Local Data",
-      "privacyDesc": "No ads, no trackers, no accounts, and no automatic uploads to external servers.",
+      "privacyBadge": "Zero Telemetry · No Account",
+      "privacyDesc": "Qur'an data, bookmarks, and settings stay local with no ads, trackers, or accounts. Optional live Berlin prayer sync can be turned off anytime.",
       "privacyPolicyCta": "Privacy Policy (iwkz.de/app-privacy)",
       "impressumTitle": "Impressum (§ 5 DDG)",
       "orgName": "Indonesischer Weisheits- & Kulturzentrum e.V.",

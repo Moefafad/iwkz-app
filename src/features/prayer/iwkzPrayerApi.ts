@@ -1,13 +1,17 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import bundledDataset from '../../../assets/data/iwkz-prayer-berlin.json';
 import { useSettingsStore } from '@/features/settings/store';
 import type { SettingsState } from '@/features/settings/types';
 import { checkInternetReachable } from '@/lib/network';
 
 import { getBerlinCalendarParts } from './berlinTime';
-import { parseIwkzLivePrayerPayload, useLivePrayerStore } from './iwkzPrayerCache';
+import { parseIwkzLivePrayerPayload, useLivePrayerStore, type LivePrayerDay } from './iwkzPrayerCache';
 import { syncPrayerNotifications } from './notifications/controller';
+import { resolveIwkzBerlinDay } from './resolveIwkzBerlinDay';
+import { ALL_PRAYER_KEYS } from './scheduleResolver';
+import type { IwkzPrayerDataset } from './types';
 
 export {
   LIVE_PRAYER_CACHE_KEY, LIVE_PRAYER_MAX_DAYS, mapHijriMonthName, parseIwkzLivePrayerPayload, useLivePrayerStore,
@@ -17,6 +21,11 @@ export type { LivePrayerDay } from './iwkzPrayerCache';
 export const IWKZ_PRAYER_TIME_URL = 'https://www.iwkz.de/api/prayer-time';
 export const LIVE_PRAYER_TTL_MS = 6 * 60 * 60 * 1000;
 export const LIVE_PRAYER_TIMEOUT_MS = 5_000;
+export const MAX_LIVE_DRIFT_MINUTES = 35;
+export const MAX_LIVE_DATE_OFFSET_DAYS = 1;
+
+const LIVE_PRAYER_REACHABILITY_TIMEOUT_MS = 3_000;
+const iwkzPrayerDataset = bundledDataset as unknown as IwkzPrayerDataset;
 
 type RefreshOptions = { nowMs?: number; force?: boolean };
 type RefreshFailureReason =
@@ -34,8 +43,35 @@ function getRefreshBlocker() {
   return usesBerlinSource(settings) ? null : 'non-berlin';
 }
 
+async function checkInternetWithTimeout(): Promise<boolean> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      checkInternetReachable(),
+      new Promise<false>((resolve) => {
+        timeout = setTimeout(() => resolve(false), LIVE_PRAYER_REACHABILITY_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function isPlausibleLiveSchedule(entry: LivePrayerDay, nowMs: number): boolean {
+  const { year, month, day } = entry;
+  const berlin = getBerlinCalendarParts(nowMs);
+  const dateOffsetMs = Date.UTC(year, month - 1, day) - Date.UTC(berlin.year, berlin.month - 1, berlin.day);
+  if (Math.abs(dateOffsetMs) > MAX_LIVE_DATE_OFFSET_DAYS * 86_400_000) return false;
+
+  const live = resolveIwkzBerlinDay(entry, iwkzPrayerDataset, { [entry.dateKey]: entry });
+  const bundled = resolveIwkzBerlinDay(entry, iwkzPrayerDataset);
+  return ALL_PRAYER_KEYS.every((key) =>
+    Math.abs(live.prayers[key].epochMs - bundled.prayers[key].epochMs) <= MAX_LIVE_DRIFT_MINUTES * 60_000,
+  );
+}
+
 async function fetchLivePrayer(clockOverride?: number): Promise<RefreshResult> {
-  if (await checkInternetReachable() !== true) return { updated: false, reason: 'offline' };
+  if (await checkInternetWithTimeout() !== true) return { updated: false, reason: 'offline' };
 
   const blocker = getRefreshBlocker();
   if (blocker) return { updated: false, reason: blocker };
@@ -54,8 +90,11 @@ async function fetchLivePrayer(clockOverride?: number): Promise<RefreshResult> {
     if (!response.ok) return { updated: false, reason: 'http-error' };
     const raw: unknown = await response.json();
     if (controller.signal.aborted) return { updated: false, reason: 'timeout-or-network' };
-    const entry = parseIwkzLivePrayerPayload(raw, clockOverride ?? Date.now());
-    if (!entry) return { updated: false, reason: 'invalid-payload' };
+    const fetchedAtMs = clockOverride ?? Date.now();
+    const entry = parseIwkzLivePrayerPayload(raw, fetchedAtMs);
+    if (!entry || !isPlausibleLiveSchedule(entry, fetchedAtMs)) {
+      return { updated: false, reason: 'invalid-payload' };
+    }
 
     const latestBlocker = getRefreshBlocker();
     if (latestBlocker) return { updated: false, reason: latestBlocker };

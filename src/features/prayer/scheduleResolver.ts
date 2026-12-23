@@ -11,6 +11,7 @@ export type ScheduleSnapshot = {
   nextPrayer: ObligatoryPrayerEntry;
   previousPrayer: ObligatoryPrayerEntry;
   activePrayerKey: ObligatoryPrayerKey;
+  nextPrayerDayBucket: DayBucket;
   isNextTomorrow: boolean;
   remainingMs: number;
   progress: number;
@@ -59,6 +60,7 @@ export function resolveScheduleSnapshot({
     nextPrayer: nextItem.entry,
     previousPrayer: previousItem.entry,
     activePrayerKey: previousItem.entry.key,
+    nextPrayerDayBucket: nextItem.dayBucket,
     isNextTomorrow: nextItem.dayBucket === 'tomorrow',
     remainingMs: Math.max(0, nextItem.entry.epochMs - nowMs),
     progress: durationMs > 0 ? Math.max(0, Math.min(1, (nowMs - previousItem.entry.epochMs) / durationMs)) : 0,

@@ -30,6 +30,7 @@ import { FridayCard } from '@/features/prayer/components/FridayCard';
 import { HeroCountdownCard } from '@/features/prayer/components/HeroCountdownCard';
 import { PrayerAlertSheet } from '@/features/prayer/components/PrayerAlertSheet';
 import { PrayerRow } from '@/features/prayer/components/PrayerRow';
+import { computeLiveHijriDeltaDays } from '@/features/prayer/iwkzPrayerCache';
 import { refreshAutoGpsLocation, useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
 import {
   handleAlertActivation,
@@ -101,7 +102,7 @@ function WarningBanner({
 
 export function PrayerScreenContent() {
   const { t } = useTranslation();
-  const { tokens } = useAppTheme();
+  const { scheme, tokens } = useAppTheme();
   const router = useRouter();
   const nowMs = useNow();
   const locationMode = useSettingsStore((s) => s.locationMode);
@@ -127,16 +128,12 @@ export function PrayerScreenContent() {
   const wantsFallback =
     locationMode === 'auto' && effectiveSource === 'adhan-fallback' && location !== null;
   const fallbackTimeZone = wantsFallback ? getDeviceTimeZone() : 'Europe/Berlin';
-  const todayKey = wantsFallback
-    ? formatEpochInTimeZone(nowMs, fallbackTimeZone).dateKey
-    : getBerlinCalendarParts(nowMs).dateKey;
+  const berlinDateKey = getBerlinCalendarParts(nowMs).dateKey;
+  const todayKey = wantsFallback ? formatEpochInTimeZone(nowMs, fallbackTimeZone).dateKey : berlinDateKey;
 
-  // Recomputed only when the local date or source changes, not on every tick.
   const resolved = useMemo(() => {
-    const [year = 0, month = 1, day = 1] = todayKey.split('-').map(Number);
-    const resolveBerlin = (epochMs: number) => resolveIwkzBerlinDay(epochMs, iwkzPrayerDataset, activeLiveDays);
-
     if (wantsFallback && location) {
+      const [year = 0, month = 1, day = 1] = todayKey.split('-').map(Number);
       const utcNoon = Date.UTC(year, month - 1, day, 12);
       const localNoon = utcNoon - formatEpochInTimeZone(utcNoon, fallbackTimeZone).offsetMinutes * 60_000;
       const coords = { latitude: location.lat, longitude: location.lon };
@@ -146,36 +143,44 @@ export function PrayerScreenContent() {
       if (yesterday && today && tomorrow) {
         return { yesterday, today, tomorrow, fallbackUnavailable: false };
       }
-      const berlinParts = getBerlinCalendarParts(nowMs);
-      const berlinNoon = berlinWallClockToEpochMs(berlinParts.year, berlinParts.month, berlinParts.day, 12, 0);
-      return {
-        yesterday: resolveBerlin(berlinNoon - DAY_MS),
-        today: resolveBerlin(berlinNoon),
-        tomorrow: resolveBerlin(berlinNoon + DAY_MS),
-        fallbackUnavailable: true,
-      };
     }
 
+    const [year = 0, month = 1, day = 1] = berlinDateKey.split('-').map(Number);
     const berlinNoon = berlinWallClockToEpochMs(year, month, day, 12, 0);
+    const resolveBerlin = (epochMs: number) => resolveIwkzBerlinDay(epochMs, iwkzPrayerDataset, activeLiveDays);
     return {
       yesterday: resolveBerlin(berlinNoon - DAY_MS),
       today: resolveBerlin(berlinNoon),
       tomorrow: resolveBerlin(berlinNoon + DAY_MS),
-      fallbackUnavailable: false,
+      fallbackUnavailable: wantsFallback,
     };
-  }, [todayKey, wantsFallback, location, fallbackTimeZone, nowMs, activeLiveDays]);
+  }, [todayKey, berlinDateKey, wantsFallback, location, fallbackTimeZone, activeLiveDays]);
 
   const { yesterday, today, tomorrow, fallbackUnavailable } = resolved;
-  const islamicMoment = useMemo(() => {
-    const [year = 0, month = 1, day = 1] = today.dateKey.split('-').map(Number);
-    let hijriOverrides = today.source === 'iwkz-berlin' ? iwkzPrayerDataset.hijriOverrides : undefined;
-    if (hijriOverrides && today.isLiveOnline && today.hijri.source === 'iwkz-override') {
-      const { day, month, year } = today.hijri;
-      hijriOverrides = { ...hijriOverrides, [today.dateKey]: { day, month, year } };
+  const { dateKey, source, hijri: { year: hijriYear, month: hijriMonth, day: hijriDay } } = today;
+  const { hijriDeltaDays, mergedHijriOverrides } = useMemo(() => {
+    if (source !== 'iwkz-berlin') return { hijriDeltaDays: 0, mergedHijriOverrides: undefined };
+
+    const overrides = { ...iwkzPrayerDataset.hijriOverrides };
+    for (const entry of Object.values(activeLiveDays ?? {})) {
+      if (entry.hijri) overrides[entry.dateKey] = entry.hijri;
     }
-    return resolveIslamicMoment({ year, month, day, hijri: today.hijri, hijriOverrides });
-  }, [today.dateKey, today.hijri, today.source, today.isLiveOnline]);
+    return {
+      hijriDeltaDays: computeLiveHijriDeltaDays(activeLiveDays, dateKey),
+      mergedHijriOverrides: overrides,
+    };
+  }, [source, activeLiveDays, dateKey]);
+
+  const islamicMoment = useMemo(() => {
+    const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number);
+    return resolveIslamicMoment({
+      year, month, day,
+      hijri: { year: hijriYear, month: hijriMonth, day: hijriDay },
+      ...(source === 'iwkz-berlin' && { hijriOverrides: mergedHijriOverrides, hijriDeltaDays }),
+    });
+  }, [dateKey, hijriYear, hijriMonth, hijriDay, source, mergedHijriOverrides, hijriDeltaDays]);
   const snapshot = resolveScheduleSnapshot({ nowMs, yesterday, today, tomorrow });
+  const nextPrayerDay = { yesterday, today, tomorrow }[snapshot.nextPrayerDayBucket];
   const nextTimezoneAbbr =
     today.source === 'iwkz-berlin'
       ? getBerlinTimezoneAbbr(snapshot.nextPrayer.epochMs)
@@ -251,13 +256,23 @@ export function PrayerScreenContent() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 16 }}>
         <View style={{ alignSelf: 'center', width: '100%', maxWidth: 640, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-            <Image
-              testID="home-iwkz-logo"
-              source={require('../../assets/splash-icon.png')}
+            <View
+              accessible
+              accessibilityRole="image"
               accessibilityLabel="IWKZ"
-              resizeMode="contain"
-              style={{ width: 36, height: 36 }}
-            />
+              style={{
+                backgroundColor: scheme === 'dark' ? '#FFFFFF' : 'transparent',
+                borderRadius: 10,
+                padding: scheme === 'dark' ? 3 : 0,
+              }}
+            >
+              <Image
+                testID="home-iwkz-logo"
+                source={require('../../assets/splash-icon.png')}
+                resizeMode="contain"
+                style={{ width: 36, height: 36 }}
+              />
+            </View>
             <View style={{ flex: 1, gap: 6 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                 <Badge variant="primary" icon={MapPin} label={sourceLabel} />
@@ -346,7 +361,7 @@ export function PrayerScreenContent() {
           <HeroCountdownCard
             snapshot={snapshot}
             source={today.source}
-            isLiveOnline={today.isLiveOnline}
+            isLiveOnline={nextPrayerDay.isLiveOnline}
             dataStatus={iwkzPrayerDataset.dataStatus}
             timezoneAbbr={nextTimezoneAbbr}
             preReminderMinutes={preReminderMinutes}

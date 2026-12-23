@@ -37,7 +37,7 @@ const LOCKED_BLOCKED_PERMISSIONS = [
   'android.permission.WRITE_EXTERNAL_STORAGE',
 ] as const;
 
-const BANNED_MODULES = new Set(['@react-native-community/netinfo', 'axios']);
+const BANNED_MODULES = new Set(['@react-native-community/netinfo', 'axios', 'expo/fetch']);
 const BANNED_GLOBAL_IDENTIFIERS = new Set([
   'fetch',
   'XMLHttpRequest',
@@ -83,6 +83,13 @@ function unwrapParens(node: ts.Expression): ts.Expression {
     current = current.expression;
   }
   return current;
+}
+
+function unwrapGlobalHost(node: ts.Expression): ts.Expression {
+  const expression = unwrapParens(node);
+  return ts.isAsExpression(expression) || ts.isTypeAssertionExpression(expression) || ts.isNonNullExpression(expression)
+    ? unwrapGlobalHost(expression.expression)
+    : expression;
 }
 
 function resolveStaticNumber(node: ts.Expression): number | null {
@@ -140,9 +147,10 @@ function getPropertyKeyName(name: ts.PropertyName): string | null {
 
 export function scanTypeScriptHygiene(sourceText: string, fileName: string): string[] {
   const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const allowBareFetch = fileName.replace(/\\/g, '/') === 'src/features/prayer/iwkzPrayerApi.ts';
+  const normalizedFileName = fileName.replace(/\\/g, '/');
+  const isIwkzPrayerApi = normalizedFileName === 'src/features/prayer/iwkzPrayerApi.ts';
   const sourceFile = ts.createSourceFile(
-    fileName,
+    normalizedFileName,
     sourceText,
     ts.ScriptTarget.Latest,
     true,
@@ -150,6 +158,26 @@ export function scanTypeScriptHygiene(sourceText: string, fileName: string): str
   );
   const violations: string[] = [];
   const rnIdentifiers = new Set<string>();
+  let aliasChecker: ts.TypeChecker | undefined;
+
+  const usesGlobalHost = (expression: ts.Expression) => {
+    const host = unwrapGlobalHost(expression);
+    if (!ts.isIdentifier(host)) return false;
+    if (GLOBAL_HOSTS.has(host.text)) return true;
+
+    // Resolve the binding in this file so a shadowed alias does not flag an unrelated object.
+    if (!aliasChecker) {
+      const options: ts.CompilerOptions = { noResolve: true, noLib: true, types: [] };
+      const compilerHost = ts.createCompilerHost(options);
+      compilerHost.getSourceFile = (name) => name === normalizedFileName ? sourceFile : undefined;
+      aliasChecker = ts.createProgram([normalizedFileName], options, compilerHost).getTypeChecker();
+    }
+    const declaration = aliasChecker.getSymbolAtLocation(host)?.valueDeclaration;
+    if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer ||
+        !(declaration.parent.flags & ts.NodeFlags.Const)) return false;
+    const initializer = unwrapGlobalHost(declaration.initializer);
+    return ts.isIdentifier(initializer) && GLOBAL_HOSTS.has(initializer.text);
+  };
 
   const checkTextForEmojiAndPermissions = (text: string, checkPermissions: boolean) => {
     if (checkPermissions) {
@@ -197,6 +225,20 @@ export function scanTypeScriptHygiene(sourceText: string, fileName: string): str
       }
     }
 
+    if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier) &&
+        BANNED_MODULES.has(node.moduleSpecifier.text)) {
+      violations.push(`${fileName}: banned module export "${node.moduleSpecifier.text}"`);
+    }
+
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments[0] && ts.isStringLiteralLike(node.arguments[0]) &&
+      BANNED_MODULES.has(node.arguments[0].text)
+    ) {
+      violations.push(`${fileName}: banned module import "${node.arguments[0].text}"`);
+    }
+
     if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
@@ -234,14 +276,11 @@ export function scanTypeScriptHygiene(sourceText: string, fileName: string): str
       if (propName === 'reverseGeocodeAsync') {
         violations.push(`${fileName}: banned property access ".reverseGeocodeAsync"`);
       }
-      if (ts.isIdentifier(node.expression)) {
-        const objName = node.expression.text;
-        if (rnIdentifiers.has(objName) && propName === 'SafeAreaView') {
-          violations.push(`${fileName}: SafeAreaView accessed via "${objName}.SafeAreaView"`);
-        }
-        if (GLOBAL_HOSTS.has(objName) && BANNED_GLOBAL_IDENTIFIERS.has(propName)) {
-          violations.push(`${fileName}: banned global network API "${objName}.${propName}"`);
-        }
+      if (ts.isIdentifier(node.expression) && rnIdentifiers.has(node.expression.text) && propName === 'SafeAreaView') {
+        violations.push(`${fileName}: SafeAreaView accessed via "${node.expression.text}.SafeAreaView"`);
+      }
+      if (propName !== 'reverseGeocodeAsync' && BANNED_GLOBAL_IDENTIFIERS.has(propName) && usesGlobalHost(node.expression)) {
+        violations.push(`${fileName}: banned global network API "${node.getText(sourceFile)}"`);
       }
     } else if (
       ts.isElementAccessExpression(node) &&
@@ -251,22 +290,31 @@ export function scanTypeScriptHygiene(sourceText: string, fileName: string): str
       if (key === 'reverseGeocodeAsync') {
         violations.push(`${fileName}: banned element access ["reverseGeocodeAsync"]`);
       }
-      if (ts.isIdentifier(node.expression)) {
-        const objName = node.expression.text;
-        if (rnIdentifiers.has(objName) && key === 'SafeAreaView') {
-          violations.push(`${fileName}: SafeAreaView accessed via ${objName}["SafeAreaView"]`);
-        }
-        if (GLOBAL_HOSTS.has(objName) && BANNED_GLOBAL_IDENTIFIERS.has(key)) {
-          violations.push(`${fileName}: banned global network API ${objName}["${key}"]`);
+      if (ts.isIdentifier(node.expression) && rnIdentifiers.has(node.expression.text) && key === 'SafeAreaView') {
+        violations.push(`${fileName}: SafeAreaView accessed via ${node.expression.text}["SafeAreaView"]`);
+      }
+      if (key !== 'reverseGeocodeAsync' && BANNED_GLOBAL_IDENTIFIERS.has(key) && usesGlobalHost(node.expression)) {
+        violations.push(`${fileName}: banned global network API ${node.getText(sourceFile)}`);
+      }
+    } else if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer) {
+      for (const binding of node.name.elements) {
+        const name = binding.propertyName ?? binding.name;
+        if ((ts.isIdentifier(name) || ts.isStringLiteralLike(name)) &&
+            BANNED_GLOBAL_IDENTIFIERS.has(name.text) && usesGlobalHost(node.initializer)) {
+          violations.push(`${fileName}: banned global network binding "${name.text}"`);
         }
       }
-    } else if (
-      ts.isIdentifier(node) &&
-      BANNED_GLOBAL_IDENTIFIERS.has(node.text) &&
-      !(allowBareFetch && node.text === 'fetch') &&
-      !isNonReferenceIdentifierPosition(node)
-    ) {
-      violations.push(`${fileName}: banned global identifier "${node.text}"`);
+    } else if (ts.isIdentifier(node) && BANNED_GLOBAL_IDENTIFIERS.has(node.text)) {
+      const parent = node.parent;
+      const isFetchExport = isIwkzPrayerApi && node.text === 'fetch' &&
+        ts.isExportSpecifier(parent) && (parent.propertyName ?? parent.name) === node;
+      const isIwkzFetchCall = isIwkzPrayerApi && node.text === 'fetch' &&
+        ts.isCallExpression(parent) && parent.expression === node &&
+        parent.arguments.length >= 1 && ts.isIdentifier(parent.arguments[0]!) &&
+        parent.arguments[0]!.text === 'IWKZ_PRAYER_TIME_URL';
+      if (isFetchExport || (!isIwkzFetchCall && !isNonReferenceIdentifierPosition(node))) {
+        violations.push(`${fileName}: banned global identifier "${node.text}"`);
+      }
     } else if (ts.isPropertyAssignment(node)) {
       const key = getPropertyKeyName(node.name);
       const init = unwrapParens(node.initializer);
@@ -412,8 +460,8 @@ describe('static hygiene scanner self-test', () => {
     ]);
   });
 
-  it('allows bare fetch only in the IWKZ API client', () => {
-    const source = `fetch('https://www.iwkz.de/api/prayer-time');`;
+  it('allows only a direct IWKZ endpoint call in the API client', () => {
+    const source = `fetch(IWKZ_PRAYER_TIME_URL);`;
     expect(scanTypeScriptHygiene(source, 'src/features/prayer/iwkzPrayerApi.ts')).toEqual([]);
     expect(scanTypeScriptHygiene(source, 'src\\features\\prayer\\iwkzPrayerApi.ts')).toEqual([]);
     expect(scanTypeScriptHygiene(source, 'src/features/prayer/resolveIwkzBerlinDay.ts')).toHaveLength(1);
@@ -424,6 +472,10 @@ describe('static hygiene scanner self-test', () => {
     'new XMLHttpRequest()', "new WebSocket('wss://example.test')", "globalThis.fetch('/x')",
     "global.fetch('/x')", "window['fetch']('/x')", 'reverseGeocodeAsync()',
     "import axios from 'axios'", "require('@react-native-community/netinfo')",
+    "import { fetch } from 'expo/fetch'", "import('expo/fetch')", 'export { fetch }',
+    'const http = fetch', "fetch('https://other.example')",
+    'const { fetch: f } = globalThis', '(globalThis as any).fetch',
+    'const g = globalThis; g.fetch',
   ])('still rejects %s in the IWKZ API client', (source) => {
     expect(scanTypeScriptHygiene(source, 'src/features/prayer/iwkzPrayerApi.ts')).toHaveLength(1);
   });
@@ -436,6 +488,9 @@ describe('static hygiene scanner self-test', () => {
         /* USE_EXACT_ALARM */
         import { SafeAreaView } from 'react-native-safe-area-context';
         const val = cache.fetch('k');
+        const { fetch: lookup } = cache;
+        const g = globalThis;
+        function read(g: typeof cache) { return g.fetch('k'); }
         const note = '© 2026 IWKZ Berlin';
         const el = <AppText size={12}>{'®'}</AppText>;
         const style = { fontSize: 12 };

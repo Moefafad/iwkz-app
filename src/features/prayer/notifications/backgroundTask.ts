@@ -1,6 +1,7 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 
+import { refreshIwkzLivePrayer } from '../iwkzPrayerApi';
 import { syncPrayerNotifications } from './controller';
 import { PRAYER_RESCHEDULE_TASK_NAME } from './types';
 
@@ -13,6 +14,7 @@ export function definePrayerRescheduleBackgroundTask(): void {
   // devices rely on the end-of-window safeguard trigger (iwkz-prayer:safeguard).
   TaskManager.defineTask(PRAYER_RESCHEDULE_TASK_NAME, async () => {
     try {
+      await refreshIwkzLivePrayer().catch(() => {});
       const result = await syncPrayerNotifications();
       return result.error ? BackgroundTask.BackgroundTaskResult.Failed : BackgroundTask.BackgroundTaskResult.Success;
     } catch {

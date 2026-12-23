@@ -45,6 +45,63 @@ describe('resolveIslamicMoment', () => {
     }
   });
 
+  it.each([
+    [2, 17, 'RAMADAN', 1, 1, 'ramadan_active', 'ramadan_countdown'],
+    [3, 19, 'SHAWWAL', 1, 1, 'eid_al_fitr', 'eid_al_fitr_countdown'],
+    [5, 25, 'DHU_AL_HIJJAH', 9, 1, 'arafah_day', 'arafah_countdown'],
+    [5, 26, 'DHU_AL_HIJJAH', 10, 1, 'eid_al_adha', 'eid_al_adha_countdown'],
+    [6, 16, 'MUHARRAM', 1, 1, 'islamic_new_year', 'islamic_new_year_countdown'],
+    [6, 25, 'MUHARRAM', 10, 1, 'tasua_ashura', 'ashura_countdown'],
+  ] as const)('does not repeat today’s major date for Gregorian %i/%i', (
+    month, day, hijriMonth, hijriDay, hijriDeltaDays, activeId, duplicateId,
+  ) => {
+    const item = resolveIslamicMoment({ year: 2026, month, day, hijri: hijri(hijriMonth, hijriDay), hijriDeltaDays });
+    expect(item?.id).toBe(activeId);
+    expect(item?.upcomingMilestones).not.toContainEqual(expect.objectContaining({
+      id: duplicateId, daysRemaining: 1,
+    }));
+  });
+
+  it('skips tomorrow’s duplicate major date even when explicitly cached', () => {
+    const eid = hijri('SHAWWAL', 1);
+    const item = resolveIslamicMoment({
+      year: 2026, month: 3, day: 20, hijri: eid,
+      hijriOverrides: { '2026-03-21': eid },
+    });
+
+    expect(item?.id).toBe('eid_al_fitr');
+    expect(item?.upcomingMilestones).not.toContainEqual(expect.objectContaining({ id: 'eid_al_fitr_countdown' }));
+  });
+
+  it('honors a 30th day of Shaban followed by Ramadan on a shifted calendar', () => {
+    const item = resolveIslamicMoment({
+      year: 2026, month: 2, day: 18, hijri: hijri('SHABAN', 30), hijriDeltaDays: -1,
+    });
+    expect(item).toMatchObject({ id: 'ramadan_countdown', params: { daysRemaining: 1 } });
+  });
+
+  it('finds Eid tomorrow when live Arafah is one day behind the tabular calendar', () => {
+    const item = resolveIslamicMoment({
+      year: 2026, month: 5, day: 27, hijri: hijri('DHU_AL_HIJJAH', 9), hijriDeltaDays: -1,
+    });
+    expect(item).toMatchObject({
+      id: 'arafah_day',
+      upcomingMilestones: [expect.objectContaining({ id: 'eid_al_adha_countdown', daysRemaining: 1 }), expect.anything(), expect.anything()],
+    });
+  });
+
+  it.each([[29, 1], [31, -1]])('uses the shifted New Year date and gives no fasting advice on Tashriq', (day, hijriDeltaDays) => {
+    const item = resolveIslamicMoment({
+      year: 2026, month: 5, day, hijri: hijri('DHU_AL_HIJJAH', 13), hijriDeltaDays,
+    });
+
+    expect(item).toMatchObject({ id: 'islamic_new_year_countdown', params: { daysRemaining: 18 } });
+    expect(item?.secondaryMoment).toBeUndefined();
+    for (const lng of ['id', 'en', 'de']) {
+      expect(i18n.t(item!.bodyKey, { ...item!.params, count: 18, lng })).not.toMatch(/puasa|fast|fasten/i);
+    }
+  });
+
   it.each([14, 15])('uses the safe Dhu al-Hijjah copy on day %i', (day) => {
     expect(resolve('DHU_AL_HIJJAH', day)).toMatchObject({
       id: 'ayyamul_bidh',

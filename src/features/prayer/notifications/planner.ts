@@ -2,7 +2,7 @@ import type { LastKnownLocation, PrayerAlerts, PreReminderMinutes } from '@/feat
 
 import { resolveAdhanFallbackDay } from '../adhanFallback';
 import { formatEpochInTimeZone, getBerlinCalendarParts } from '../berlinTime';
-import type { LivePrayerDay } from '../iwkzPrayerApi';
+import type { LivePrayerDay } from '../iwkzPrayerCache';
 import { resolveIwkzBerlinDay } from '../resolveIwkzBerlinDay';
 import { ALL_PRAYER_KEYS, OBLIGATORY_PRAYER_KEYS } from '../scheduleResolver';
 import type { IwkzPrayerDataset, PrayerSource, ResolvedPrayerDay } from '../types';

@@ -58,6 +58,7 @@ export function QuranTrackerCard({ summary, onPressShare, onPressSettings }: Qur
           <Pressable
             testID="tracker-paused-badge"
             accessibilityRole="button"
+            accessibilityHint={t('quran.tracker.pausedHint')}
             onPress={onPressSettings}
             style={[
               styles.streakPill,

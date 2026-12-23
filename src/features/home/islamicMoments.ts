@@ -1,4 +1,4 @@
-import { gregorianToHijri } from '../prayer/hijri';
+import { resolveShiftedTabularHijri } from '../prayer/hijri';
 import type { HijriDate, HijriMonthKey, IwkzPrayerDataset } from '../prayer/types';
 
 export type IslamicMilestoneId =
@@ -62,12 +62,15 @@ export interface IwkzAnnouncementBannerItem {
 
 export type HomeBannerItem = OfflineMomentBannerItem | IwkzAnnouncementBannerItem;
 
+type HijriCalendarDate = Omit<HijriDate, 'source'>;
+
 interface MomentInput {
   year: number;
   month: number;
   day: number;
-  hijri: HijriDate;
+  hijri: HijriCalendarDate;
   hijriOverrides?: IwkzPrayerDataset['hijriOverrides'];
+  hijriDeltaDays?: number;
 }
 
 function moment(id: OfflineMomentId, params?: MomentDetails['params'], body = 'body'): MomentDetails {
@@ -89,7 +92,9 @@ function hijriAfter(input: MomentInput, offset: number) {
   const date = new Date(Date.UTC(input.year, input.month - 1, input.day + offset));
   const dateKey = date.toISOString().slice(0, 10);
   const hijri = input.hijriOverrides?.[dateKey]
-    ?? gregorianToHijri(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+    ?? resolveShiftedTabularHijri(
+      date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), input.hijriDeltaDays ?? 0,
+    );
   return { dateKey, hijri };
 }
 
@@ -107,6 +112,7 @@ function findUpcomingMilestones(input: MomentInput): UpcomingIslamicMilestone[] 
     const { dateKey, hijri } = hijriAfter(input, offset);
     const major = MAJOR_DATES.find((entry) => entry.month === hijri.month && entry.day === hijri.day);
     if (!major || found.some((milestone) => milestone.id === major.id)) continue;
+    if (offset < 300 && major.month === input.hijri.month && major.day === input.hijri.day) continue;
     found.push({
       id: major.id,
       titleKey: moment(major.id).titleKey,
@@ -120,7 +126,7 @@ function findUpcomingMilestones(input: MomentInput): UpcomingIslamicMilestone[] 
   return found;
 }
 
-function resolveAyyamulBidh({ month, day }: HijriDate): MomentDetails | null {
+function resolveAyyamulBidh({ month, day }: HijriCalendarDate): MomentDetails | null {
   if (day < 12 || day > 15) return null;
   if (month === 'DHU_AL_HIJJAH') {
     // 12 and 13 Dhu al-Hijjah are days of Tashriq: fasting must never be suggested.
@@ -139,7 +145,7 @@ function resolveAyyamulBidhCountdown(input: MomentInput): MomentDetails | null {
   return null;
 }
 
-function resolveSpecialDay({ month, day }: HijriDate): MomentDetails | null {
+function resolveSpecialDay({ month, day }: HijriCalendarDate): MomentDetails | null {
   if (month === 'SHAWWAL' && day === 1) return moment('eid_al_fitr');
   if (month === 'DHU_AL_HIJJAH' && day <= 10) {
     if (day === 10) return moment('eid_al_adha');

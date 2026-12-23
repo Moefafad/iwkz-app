@@ -299,14 +299,20 @@ it('toggles live Berlin sync and explains the request and offline fallback in ea
   const view = await render(<SettingsScreen />);
   const toggle = () => view.getByTestId('settings-live-sync-toggle');
   expect(toggle().props.accessibilityState.checked).toBe(true);
-  expect(view.getByText(/iwkz\.de.*tanpa mengirim data pribadi.*offline/i)).toBeTruthy();
+  expect(view.getByText("Tanpa Pelacakan · Tanpa Akun")).toBeTruthy();
+  expect(view.getByText("Al-Qur'an, bookmark, dan pengaturan tersimpan lokal di perangkat tanpa iklan, pelacak, atau akun. Sinkronisasi jadwal sholat Berlin bersifat opsional dan dapat dimatikan.")).toBeTruthy();
+  expect(view.getByText("Mengambil jadwal publik dari iwkz.de tanpa mengirim akun, lokasi, atau identitas perangkat. Alamat IP Anda secara teknis terlihat oleh server iwkz.de. Saat mati atau offline, jadwal lokal digunakan otomatis.")).toBeTruthy();
   await fireEvent.press(toggle());
   expect(useSettingsStore.getState().homeLiveSyncEnabled).toBe(false);
   expect(toggle().props.accessibilityState.checked).toBe(false);
   await fireEvent.press(view.getByText('English'));
-  expect(view.getByText(/iwkz\.de.*without sending personal data.*offline/i)).toBeTruthy();
+  expect(view.getByText("Zero Telemetry · No Account")).toBeTruthy();
+  expect(view.getByText("Qur'an data, bookmarks, and settings stay local with no ads, trackers, or accounts. Optional live Berlin prayer sync can be turned off anytime.")).toBeTruthy();
+  expect(view.getByText("Fetches the public schedule from iwkz.de without sending any account, location, or device identifier. Your IP address is technically visible to iwkz.de. Falls back to the local schedule when off or offline.")).toBeTruthy();
   await fireEvent.press(view.getByText('Deutsch'));
-  expect(view.getByText(/öffentlichen Gebetsplan von iwkz\.de.*ohne personenbezogene Daten.*Offline.*automatisch.*verwendet/i)).toBeTruthy();
+  expect(view.getByText("Keine Telemetrie · Kein Konto")).toBeTruthy();
+  expect(view.getByText("Koran, Lesezeichen und Einstellungen bleiben lokal ohne Werbung, Tracker oder Konto. Die optionale Live-Synchronisation der Berliner Gebetszeiten ist jederzeit abschaltbar.")).toBeTruthy();
+  expect(view.getByText("Ruft den öffentlichen Gebetsplan von iwkz.de ab, ohne Konto, Standort oder Gerätekennung zu senden. Ihre IP-Adresse ist für iwkz.de technisch sichtbar. Ausgeschaltet oder offline wird automatisch der lokale Plan genutzt.")).toBeTruthy();
   await fireEvent.press(toggle());
   expect(useSettingsStore.getState().homeLiveSyncEnabled).toBe(true);
 });
@@ -345,6 +351,15 @@ it.each([
 
   expect(useSettingsStore.getState().locale).toBe(expected);
   expect(useSettingsStore.getState().quranTranslation).toBe(expected);
+});
+
+it('preserves a separately chosen Quran translation when tapping the active language', async () => {
+  useSettingsStore.getState().setQuranTranslation('en');
+  const view = await render(<SettingsScreen />);
+
+  await fireEvent.press(view.getByText('Indonesia'));
+
+  expect(useSettingsStore.getState()).toMatchObject({ locale: 'id', quranTranslation: 'en' });
 });
 
 it('keeps an explicit Arabic-only Quran choice when the app language changes', async () => {

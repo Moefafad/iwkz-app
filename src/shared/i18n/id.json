@@ -325,6 +325,7 @@
       "streakDays": "{{count}} hari berturut-turut",
       "streakZero": "Belum ada streak",
       "pausedBadge": "Mode Jeda aktif",
+      "pausedHint": "Membuka Pengaturan untuk mengelola Mode Jeda",
       "shareCta": "Bagikan",
       "goalSettingsA11y": "Buka pengaturan target baca",
       "reminderChannelName": "Pengingat baca Al-Qur'an",
@@ -499,7 +500,7 @@
     },
     "liveSync": {
       "toggle": "Sinkronisasi Jadwal Berlin",
-      "desc": "Aplikasi mengambil jadwal publik dari iwkz.de tanpa mengirim data pribadi. Saat offline, jadwal lokal digunakan secara otomatis."
+      "desc": "Mengambil jadwal publik dari iwkz.de tanpa mengirim akun, lokasi, atau identitas perangkat. Alamat IP Anda secara teknis terlihat oleh server iwkz.de. Saat mati atau offline, jadwal lokal digunakan otomatis."
     },
     "homeMoments": {
       "toggle": "Strip Momen Ibadah"
@@ -539,8 +540,8 @@
       "XL": "XL"
     },
     "about": {
-      "privacyBadge": "Zero-Telemetry · 100% Data Lokal",
-      "privacyDesc": "Tidak ada iklan, pelacak, akun, atau pengiriman data otomatis ke server eksternal.",
+      "privacyBadge": "Tanpa Pelacakan · Tanpa Akun",
+      "privacyDesc": "Al-Qur'an, bookmark, dan pengaturan tersimpan lokal di perangkat tanpa iklan, pelacak, atau akun. Sinkronisasi jadwal sholat Berlin bersifat opsional dan dapat dimatikan.",
       "privacyPolicyCta": "Kebijakan Privasi (iwkz.de/app-privacy)",
       "impressumTitle": "Impressum (§ 5 DDG)",
       "orgName": "Indonesischer Weisheits- & Kulturzentrum e.V.",

@@ -6,7 +6,8 @@ import { DEFAULT_PRAYER_ALERTS, useSettingsStore } from '@/features/settings/sto
 import { checkInternetReachable } from '@/lib/network';
 
 import { berlinWallClockToEpochMs } from '../berlinTime';
-import { gregorianToHijri } from '../hijri';
+import { gregorianToHijri, resolveShiftedTabularHijri } from '../hijri';
+import { computeLiveHijriDeltaDays, LIVE_HIJRI_DELTA_MAX_AGE_DAYS } from '../iwkzPrayerCache';
 import {
   IWKZ_PRAYER_TIME_URL, LIVE_PRAYER_MAX_DAYS, LIVE_PRAYER_TIMEOUT_MS, LIVE_PRAYER_TTL_MS,
   mapHijriMonthName, parseIwkzLivePrayerPayload, refreshIwkzLivePrayer,
@@ -79,7 +80,23 @@ it.each([
   ['Ramadan', 'RAMADAN'], ['Shawwal', 'SHAWWAL'], ["Dhu al-Qi'dah", 'DHU_AL_QADAH'],
   ['Dhu al-Hijjah', 'DHU_AL_HIJJAH'], ['Dhul Qaʿdah', 'DHU_AL_QADAH'],
   ['Rabi ul Akhir', 'RABI_AL_THANI'], ['Jumada Al-Akhirah', 'JUMADA_AL_THANI'],
-  ['Zul Hijjah', 'DHU_AL_HIJJAH'],
+  ['Zul Hijjah', 'DHU_AL_HIJJAH'], ['Sha`ban', 'SHABAN'],
+  ['Muharam', 'MUHARRAM'], ['Rabiulawal', 'RABI_AL_AWWAL'], ['Rabiulakhir', 'RABI_AL_THANI'],
+  ['Jumadil Awal', 'JUMADA_AL_AWWAL'], ['Jumadil Akhir', 'JUMADA_AL_THANI'],
+  ['Syaban', 'SHABAN'], ['Syawal', 'SHAWWAL'], ['Dzulqadah', 'DHU_AL_QADAH'],
+  ['Dzulkaidah', 'DHU_AL_QADAH'], ['Dzulqaidah', 'DHU_AL_QADAH'],
+  ['Dzulhijjah', 'DHU_AL_HIJJAH'], ['Zulhijah', 'DHU_AL_HIJJAH'],
+  ['Schaban', 'SHABAN'], ['Schawwal', 'SHAWWAL'], ['Radschab', 'RAJAB'],
+  ['Dhul-Hiddscha', 'DHU_AL_HIJJAH'], ['Dhu al-Hiddscha', 'DHU_AL_HIJJAH'],
+  ['Dhul-Qaʿda', 'DHU_AL_QADAH'], ['Dhu al-Qada', 'DHU_AL_QADAH'],
+  ['Dschumada al-Ula', 'JUMADA_AL_AWWAL'], ['Dschumada l-Ula', 'JUMADA_AL_AWWAL'],
+  ['Dschumada al-Akhira', 'JUMADA_AL_THANI'], ['Dschumada l-Achira', 'JUMADA_AL_THANI'],
+  ['مُحَرَّم', 'MUHARRAM'], ['صَفَر', 'SAFAR'], ['ربيع الأوّل', 'RABI_AL_AWWAL'],
+  ['ربيع الآخِر', 'RABI_AL_THANI'], ['ربيع الثاني', 'RABI_AL_THANI'],
+  ['جُمَادَى الأُولَى', 'JUMADA_AL_AWWAL'], ['جمادى الأول', 'JUMADA_AL_AWWAL'],
+  ['جُمَادَى الآخِرَة', 'JUMADA_AL_THANI'], ['جمادى الثاني', 'JUMADA_AL_THANI'],
+  ['رَجَب', 'RAJAB'], ['شَعْبَان', 'SHABAN'], ['رَمَضَان', 'RAMADAN'],
+  ['شَوَّال', 'SHAWWAL'], ['ذُو الْقَـعْدَة', 'DHU_AL_QADAH'], ['ذو الحجه', 'DHU_AL_HIJJAH'],
 ])('maps Hijri month %s to %s', (name, key) => {
   expect(mapHijriMonthName(name)).toBe(key);
   expect(parseIwkzLivePrayerPayload({ ...payload, hijriahMonth: name }, nowMs)?.hijri?.month).toBe(key);
@@ -102,7 +119,7 @@ it.each([
 it.each([
   null, { ...payload, isya: undefined }, { ...payload, subuh: '24:00' },
   { ...payload, subuh: '6:60' }, { ...payload, subuh: '6:8' }, { ...payload, subuh: '8:09' },
-  { ...payload, month: 2, day: 29 }, { ...payload, unexpected: true },
+  { ...payload, month: 2, day: 29 },
 ])('rejects invalid data and preserves the existing cache (%p)', async (raw) => {
   const entry = parseIwkzLivePrayerPayload(payload, nowMs)!;
   useLivePrayerStore.getState().setLiveDay(entry);
@@ -112,6 +129,96 @@ it.each([
     updated: false, reason: 'invalid-payload',
   });
   expect(useLivePrayerStore.getState().days).toEqual({ [dateKey]: entry });
+});
+
+it('accepts and strips additional public API fields', async () => {
+  const raw = { ...payload, updatedAt: '2026-12-23T00:00:00Z', unexpected: true };
+  fetchPrayer().mockResolvedValueOnce(response(raw));
+
+  await expect(refreshIwkzLivePrayer({ nowMs })).resolves.toEqual({ updated: true, reason: 'updated' });
+  expect(useLivePrayerStore.getState().days[dateKey]).toEqual(parseIwkzLivePrayerPayload(payload, nowMs));
+});
+
+it.each([
+  [
+    'a summer schedule shifted an extra hour for DST',
+    { ...summerPayload, subuh: '4:15', terbit: '5:43', dzuhur: '14:09', ashr: '18:33', maghrib: '22:34', isya: '23:52' },
+    Date.UTC(2026, 5, 21),
+  ],
+  ['a schedule from the far future', { ...payload, year: 2099 }, nowMs],
+  ['a schedule 36 minutes off even for sunrise alone', { ...payload, terbit: '8:52', dzuhur: '12:22' }, nowMs],
+] as const)('rejects %s without caching it', async (_label, raw, currentTime) => {
+  fetchPrayer().mockResolvedValueOnce(response(raw));
+
+  await expect(refreshIwkzLivePrayer({ nowMs: currentTime })).resolves.toEqual({ updated: false, reason: 'invalid-payload' });
+  expect(useLivePrayerStore.getState().days).toEqual({});
+});
+
+it('accepts a realistic summer drift on the next Berlin calendar date', async () => {
+  fetchPrayer().mockResolvedValueOnce(response({
+    ...summerPayload, subuh: '3:22', terbit: '4:51', dzuhur: '13:18', ashr: '17:43', maghrib: '21:46', isya: '23:07',
+  }));
+
+  // Although UTC is still June 19, Berlin is already June 20.
+  await expect(refreshIwkzLivePrayer({ nowMs: Date.UTC(2026, 5, 19, 22, 30) }))
+    .resolves.toEqual({ updated: true, reason: 'updated' });
+  expect(useLivePrayerStore.getState().days['2026-06-21']?.times.isya).toBe('23:07');
+});
+
+it('bounds a live Hijri offset to the 30-day calendar window on either side', () => {
+  const entry = parseIwkzLivePrayerPayload({
+    ...payload, month: 2, day: 17, hijriahMonth: 'Ramadan', hijriahDate: 1, hijriahYear: 1447,
+  }, nowMs)!;
+  const liveDays = { [entry.dateKey]: entry };
+
+  expect(LIVE_HIJRI_DELTA_MAX_AGE_DAYS).toBe(30);
+  expect(computeLiveHijriDeltaDays(liveDays, '2026-01-18')).toBe(1);
+  expect(computeLiveHijriDeltaDays(liveDays, '2026-03-19')).toBe(1);
+  expect(computeLiveHijriDeltaDays(liveDays, '2026-01-17')).toBe(0);
+  expect(computeLiveHijriDeltaDays(liveDays, '2026-03-20')).toBe(0);
+  expect(computeLiveHijriDeltaDays(undefined, entry.dateKey)).toBe(0);
+});
+
+it('uses the newest cached Hijri date rather than the most recently fetched entry', () => {
+  const older = parseIwkzLivePrayerPayload({
+    ...payload, month: 2, day: 17, hijriahMonth: 'Ramadan', hijriahDate: 1, hijriahYear: 1447,
+  }, nowMs)!;
+  const newer = parseIwkzLivePrayerPayload({
+    ...payload, month: 2, day: 18, hijriahMonth: 'Syaban', hijriahDate: 29, hijriahYear: 1447,
+  }, nowMs - 1)!;
+  const withoutHijri = { ...newer, dateKey: '2026-02-19', day: 19, hijri: undefined };
+
+  expect(computeLiveHijriDeltaDays({
+    [newer.dateKey]: newer, [older.dateKey]: older, [withoutHijri.dateKey]: withoutHijri,
+  }, newer.dateKey)).toBe(-1);
+});
+
+it.each([
+  [100, 1, 'RAMADAN'], [-100, 26, 'SHABAN'], [1.9, 29, 'SHABAN'], [-1.9, 27, 'SHABAN'],
+] as const)('clamps and truncates a %s-day tabular shift', (delta, day, month) => {
+  expect(resolveShiftedTabularHijri(2026, 2, 16, delta)).toMatchObject({ day, month, year: 1447 });
+});
+
+it.each([
+  [2, 17, 'Ramadan', 1, 'RAMADAN', 2, 1],
+  [2, 17, 'Syaban', 30, 'RAMADAN', 1, 0],
+  [3, 21, 'Syawal', 1, 'SHAWWAL', 2, -1],
+  [5, 27, 'Dzulhijjah', 9, 'DHU_AL_HIJJAH', 10, -1],
+  [5, 26, 'Dzulhijjah', 10, 'DHU_AL_HIJJAH', 11, 1],
+  [5, 29, 'Dzulhijjah', 13, 'DHU_AL_HIJJAH', 14, 1],
+  [5, 28, 'Dzulhijjah', 13, 'DHU_AL_HIJJAH', 14, 2],
+  [5, 31, 'Dzulhijjah', 12, 'DHU_AL_HIJJAH', 13, -2],
+] as const)('keeps the calendar consecutive after live Gregorian %i/%i (%s %i)', (
+  month, day, hijriahMonth, hijriahDate, nextMonth, nextDay, delta,
+) => {
+  const entry = parseIwkzLivePrayerPayload({
+    ...payload, month, day, hijriahMonth, hijriahDate, hijriahYear: 1447,
+  }, nowMs)!;
+  const days = { [entry.dateKey]: entry };
+  expect(resolveIwkzBerlinDay(entry, dataset, days).hijri).toEqual({ ...entry.hijri, source: 'iwkz-override' });
+  expect(computeLiveHijriDeltaDays(days, entry.dateKey)).toBe(delta);
+  expect(resolveIwkzBerlinDay(Date.UTC(entry.year, month - 1, day + 1), dataset, days).hijri)
+    .toMatchObject({ month: nextMonth, day: nextDay, year: 1447, source: 'tabular-offline' });
 });
 
 it('uses bundled times for an uncached Berlin date while offline', async () => {
@@ -209,6 +316,27 @@ it('only fetches while enabled, in Berlin, and strictly reachable', async () => 
   internet.mockResolvedValue(false);
   await expect(refreshIwkzLivePrayer({ nowMs })).resolves.toMatchObject({ reason: 'offline' });
   expect(fetchPrayer()).not.toHaveBeenCalled();
+});
+
+it('returns offline after a hung connectivity probe and allows the next refresh', async () => {
+  jest.useFakeTimers();
+  let resolveProbe!: (value: boolean) => void;
+  internet.mockReturnValueOnce(new Promise((resolve) => { resolveProbe = resolve; }));
+  const pending = refreshIwkzLivePrayer({ nowMs });
+  const result = jest.fn();
+  void pending.then(result);
+  try {
+    await jest.advanceTimersByTimeAsync(2_999);
+    expect(result).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(result).toHaveBeenCalledWith({ updated: false, reason: 'offline' });
+    expect(fetchPrayer()).not.toHaveBeenCalled();
+    await expect(refreshIwkzLivePrayer({ nowMs })).resolves.toEqual({ updated: true, reason: 'updated' });
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    resolveProbe(false);
+    await pending;
+  }
 });
 
 it('honors an opt-out while checking reachability before sending the request', async () => {

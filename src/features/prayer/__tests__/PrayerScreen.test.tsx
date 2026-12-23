@@ -3,7 +3,9 @@ import * as Linking from 'expo-linking';
 import { Platform, StyleSheet } from 'react-native';
 import notifee, { AndroidNotificationSetting, AuthorizationStatus } from 'react-native-notify-kit';
 
+import * as islamicMoments from '@/features/home/islamicMoments';
 import { parseIwkzLivePrayerPayload, useLivePrayerStore } from '@/features/prayer/iwkzPrayerApi';
+import * as berlinPrayer from '@/features/prayer/resolveIwkzBerlinDay';
 import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
 import { useNotificationStatusStore } from '@/features/prayer/notifications/controller';
 import { useSettingsStore } from '@/features/settings/store';
@@ -97,6 +99,55 @@ it('does not highlight expired Subuh after Isya when tomorrow Subuh is next', as
   expect(view.getByTestId('hero-prayer-name').props.children).toBe('Subuh');
   expect(view.getByText('Besok')).toBeTruthy();
   expect(StyleSheet.flatten(view.getByTestId('prayer-row-subuh').props.style).backgroundColor).not.toBe('#ECFDF5');
+});
+
+it('uses the provisional badge after Isya when only today is cached live', async () => {
+  jest.setSystemTime(new Date('2026-12-22T19:00:00Z'));
+  const entry = parseIwkzLivePrayerPayload({
+    year: 2026, month: 12, day: 22,
+    subuh: '6:12', terbit: '8:14', dzuhur: '12:19', ashr: '13:48', maghrib: '16:06', isya: '17:53',
+  }, Date.now())!;
+  useLivePrayerStore.getState().setLiveDay(entry);
+  const view = await render(<PrayerScreen />);
+
+  expect(view.getByText('06:12')).toBeTruthy();
+  expect(view.queryByText(i18n.t('prayer.bootstrapDataNote'))).toBeNull();
+  expect(view.getByTestId('hero-prayer-name').props.children).toBe('Subuh');
+  expect(view.getByText('Besok')).toBeTruthy();
+  expect(view.getByTestId('hero-source-meta').props.children).toContain('sementara (bootstrap)');
+});
+
+it('keeps the resolved schedule and Islamic moments stable during second ticks', async () => {
+  const resolveDay = jest.spyOn(berlinPrayer, 'resolveIwkzBerlinDay');
+  const resolveMoment = jest.spyOn(islamicMoments, 'resolveIslamicMoment');
+  const view = await render(<PrayerScreen />);
+  expect(resolveDay).toHaveBeenCalled();
+  expect(resolveMoment).toHaveBeenCalled();
+  resolveDay.mockClear();
+  resolveMoment.mockClear();
+
+  await act(async () => { jest.advanceTimersByTime(3_000); });
+
+  expect(view.getByText('01:41:57')).toBeTruthy();
+  expect(resolveDay).not.toHaveBeenCalled();
+  expect(resolveMoment).not.toHaveBeenCalled();
+});
+
+it('uses every cached Hijri override when listing upcoming dates', async () => {
+  jest.setSystemTime(new Date('2026-03-18T10:00:00Z'));
+  for (const [day, hijriahDate] of [[19, 1], [20, 1]] as const) {
+    const entry = parseIwkzLivePrayerPayload({
+      year: 2026, month: 3, day,
+      subuh: '5:00', terbit: '6:00', dzuhur: '12:00', ashr: '15:00', maghrib: '18:00', isya: '20:00',
+      hijriahMonth: 'Syawal', hijriahDate, hijriahYear: 1447,
+    }, Date.now())!;
+    useLivePrayerStore.getState().setLiveDay(entry);
+  }
+
+  const view = await render(<PrayerScreen />);
+  await fireEvent.press(within(view.getByTestId('islamic-moment-strip')).getByRole('button'));
+  const list = within(view.getByTestId('islamic-moment-upcoming-list'));
+  expect(list.getByText('1 Syawal 1447 · 19 Mar 2026')).toBeTruthy();
 });
 
 it('uses tomorrow CEST abbreviation for Subuh after 23:30 on spring-forward eve', async () => {
@@ -245,11 +296,15 @@ it('opens the static donation bar and IWKZ portal links externally', async () =>
   expect(Linking.openURL).toHaveBeenCalledWith('https://iwkz.de');
 });
 
-it('shows the IWKZ emblem in the header without a filled container', async () => {
+it.each([
+  ['light', 'transparent', 0],
+  ['dark', '#FFFFFF', 3],
+] as const)('shows an accessible IWKZ emblem with %s theme contrast', async (theme, backgroundColor, padding) => {
+  useSettingsStore.getState().setThemePreference(theme);
   const view = await render(<PrayerScreen />);
-  const logo = view.getByTestId('home-iwkz-logo');
-  expect(StyleSheet.flatten(logo.props.style)).toEqual({ width: 36, height: 36 });
-  expect(logo.props.resizeMode).toBe('contain');
+  const logo = view.getByRole('image', { name: 'IWKZ' });
+  expect(StyleSheet.flatten(logo.props.style)).toMatchObject({ backgroundColor, padding, borderRadius: 10 });
+  expect(view.getByTestId('home-iwkz-logo').props.resizeMode).toBe('contain');
 });
 
 it.each([

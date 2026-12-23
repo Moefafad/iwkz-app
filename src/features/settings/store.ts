@@ -213,10 +213,10 @@ export const useSettingsStore = create<SettingsStore>()(
       ...createInitialSettings(),
 
       setLocale: (locale: AppLocale) =>
-        set((state) => ({
+        set((state) => locale === state.locale ? state : {
           locale,
           quranTranslation: state.quranTranslation === 'none' ? 'none' : locale,
-        })),
+        }),
 
       setThemePreference: (themePreference: ThemePreference) =>
         set({ themePreference }),

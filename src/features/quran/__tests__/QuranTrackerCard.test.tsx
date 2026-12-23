@@ -103,6 +103,7 @@ it('shows a 48dp Settings link instead of the flame when paused with a positive 
   const view = await renderCard({ isPausedToday: true, todayStatus: 'paused' });
   const badge = view.getByRole('button', { name: i18n.t('quran.tracker.pausedBadge') });
   expect(badge.props.testID).toBe('tracker-paused-badge');
+  expect(badge.props.accessibilityHint).toBe("Membuka Pengaturan untuk mengelola Mode Jeda");
   expect(StyleSheet.flatten(badge.props.style).minHeight).toBeGreaterThanOrEqual(48);
   expect(view.queryByTestId('tracker-streak-flame')).toBeNull();
   await fireEvent.press(badge);

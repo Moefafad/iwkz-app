@@ -2,11 +2,13 @@ import { createMMKV } from 'react-native-mmkv';
 import { z } from 'zod';
 import { create } from 'zustand';
 
+import { computeHijriDeltaDays } from './hijri';
 import { ALL_PRAYER_KEYS } from './scheduleResolver';
 import { HIJRI_MONTH_KEYS, type HijriDate, type HijriMonthKey, type RawPrayerDay } from './types';
 
 export const LIVE_PRAYER_CACHE_KEY = 'iwkz-prayer-live-cache-v1';
 export const LIVE_PRAYER_MAX_DAYS = 14;
+export const LIVE_HIJRI_DELTA_MAX_AGE_DAYS = 30;
 
 export type LivePrayerDay = {
   dateKey: string;
@@ -19,26 +21,66 @@ export type LivePrayerDay = {
 };
 
 const hijriMonthAliases: [HijriMonthKey, string[]][] = [
-  ['MUHARRAM', ['muharram', 'muharam', 'moharram']],
-  ['SAFAR', ['safar', 'saffar']],
-  ['RABI_AL_AWWAL', ['rabialawwal', 'rabiulawwal', 'rabiawwal', 'rabii', 'rabiulawal']],
-  ['RABI_AL_THANI', ['rabialthani', 'rabiulthani', 'rabialthaani', 'rabiaththani', 'rabialakhir', 'rabiulakhir', 'rabiii']],
-  ['JUMADA_AL_AWWAL', ['jumadaalawwal', 'jumadaaloula', 'jumadaalula', 'jumadaula', 'jumadalula', 'jumadai', 'jumadalawwal']],
-  ['JUMADA_AL_THANI', ['jumadaalthani', 'jumadalthani', 'jumadaalakhir', 'jumadaalakhirah', 'jumadaakhirah', 'jumadalakhirah', 'jumadaii']],
-  ['RAJAB', ['rajab', 'rajeb']],
-  ['SHABAN', ['shaban', 'shaaban', 'shabaan']],
-  ['RAMADAN', ['ramadan', 'ramadhan', 'ramazan']],
-  ['SHAWWAL', ['shawwal', 'shawal', 'syawal']],
-  ['DHU_AL_QADAH', ['dhualqadah', 'dhualqidah', 'dhulqadah', 'dhulqidah', 'zulqadah', 'zulqidah', 'zulkaidah']],
-  ['DHU_AL_HIJJAH', ['dhualhijjah', 'dhulhijjah', 'dhualhijja', 'dhulhijja', 'zulhijjah', 'zulhijja']],
+  ['MUHARRAM', ['muharram', 'muharam', 'moharram', 'محرم']],
+  ['SAFAR', ['safar', 'saffar', 'صفر']],
+  ['RABI_AL_AWWAL', ['rabialawwal', 'rabiulawwal', 'rabiawwal', 'rabii', 'rabiulawal', 'ربيعالاول']],
+  ['RABI_AL_THANI', [
+    'rabialthani', 'rabiulthani', 'rabialthaani', 'rabiaththani', 'rabialakhir', 'rabiulakhir', 'rabiii',
+    'ربيعالاخر', 'ربيعالثاني',
+  ]],
+  ['JUMADA_AL_AWWAL', [
+    'jumadaalawwal', 'jumadaaloula', 'jumadaalula', 'jumadaula', 'jumadalula', 'jumadai', 'jumadalawwal',
+    'jumadilawal', 'dschumadaalula', 'dschumadalula', 'dschumadaula', 'جماديالاولي', 'جماديالاول',
+  ]],
+  ['JUMADA_AL_THANI', [
+    'jumadaalthani', 'jumadalthani', 'jumadaalakhir', 'jumadaalakhirah', 'jumadaakhirah', 'jumadalakhirah', 'jumadaii',
+    'jumadilakhir', 'dschumadaalakhira', 'dschumadalakhira', 'dschumadaakhira',
+    'dschumadaalachira', 'dschumadalachira', 'dschumadaachira', 'جماديالاخره', 'جماديالثاني',
+  ]],
+  ['RAJAB', ['rajab', 'rajeb', 'radschab', 'رجب']],
+  ['SHABAN', ['shaban', 'shaaban', 'shabaan', 'syaban', 'schaban', 'شعبان']],
+  ['RAMADAN', ['ramadan', 'ramadhan', 'ramazan', 'رمضان']],
+  ['SHAWWAL', ['shawwal', 'shawal', 'syawal', 'schawwal', 'شوال']],
+  ['DHU_AL_QADAH', [
+    'dhualqadah', 'dhualqidah', 'dhulqadah', 'dhulqidah', 'zulqadah', 'zulqidah', 'zulkaidah',
+    'dzulqadah', 'dzulkaidah', 'dzulqaidah', 'dhulqada', 'dhualqada', 'dhuqada', 'ذوالقعده',
+  ]],
+  ['DHU_AL_HIJJAH', [
+    'dhualhijjah', 'dhulhijjah', 'dhualhijja', 'dhulhijja', 'zulhijjah', 'zulhijja',
+    'dzulhijjah', 'zulhijah', 'dhulhiddscha', 'dhualhiddscha', 'dhuhiddscha', 'ذوالحجه',
+  ]],
 ];
 const hijriMonthsByName = new Map(
   hijriMonthAliases.flatMap(([month, names]) => names.map((name) => [name, month] as const)),
 );
 
 export function mapHijriMonthName(raw: string): HijriMonthKey | null {
-  const name = raw.normalize('NFKD').toLowerCase().replace(/[\p{M}\s.'’‘ʻʼʿʾ\p{Dash_Punctuation}]/gu, '');
+  const name = raw.normalize('NFKD').toLowerCase()
+    .replace(/[\p{M}\s.'`’‘ʻʼʿʾـ\p{Dash_Punctuation}]/gu, '')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه');
   return hijriMonthsByName.get(name) ?? null;
+}
+
+export function computeLiveHijriDeltaDays(
+  liveDays: Record<string, LivePrayerDay> | undefined,
+  referenceDateKey: string,
+): number {
+  const referenceUtcMs = Date.parse(referenceDateKey);
+  const maxAgeMs = LIVE_HIJRI_DELTA_MAX_AGE_DAYS * 86_400_000;
+  let newest: LivePrayerDay | undefined;
+  for (const entry of Object.values(liveDays ?? {})) {
+    const { dateKey, hijri } = entry;
+    if (
+      hijri && (!newest || dateKey > newest.dateKey) &&
+      Math.abs(Date.parse(dateKey) - referenceUtcMs) <= maxAgeMs
+    ) {
+      newest = entry;
+    }
+  }
+  if (!newest?.hijri) return 0;
+  const { year, month, day, hijri } = newest;
+  return computeHijriDeltaDays({ year, month, day, hijri });
 }
 
 const calendarShape = {
@@ -51,7 +93,7 @@ const prayerTimesShape = {
   subuh: prayerTime, terbit: prayerTime, dzuhur: prayerTime,
   ashr: prayerTime, maghrib: prayerTime, isya: prayerTime,
 };
-const payloadSchema = z.strictObject({
+const payloadSchema = z.object({
   ...calendarShape,
   ...prayerTimesShape,
   date: z.string().optional(),

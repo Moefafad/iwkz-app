@@ -325,6 +325,7 @@
       "streakDays": "{{count}} Tage in Folge",
       "streakZero": "Noch keine Leseserie",
       "pausedBadge": "Pausiert",
+      "pausedHint": "Öffnet die Einstellungen für den Pausenmodus",
       "shareCta": "Teilen",
       "goalSettingsA11y": "Einstellungen zum Leseziel öffnen",
       "reminderChannelName": "Erinnerungen zum Koranlesen",
@@ -499,7 +500,7 @@
     },
     "liveSync": {
       "toggle": "Berliner Gebetszeiten synchronisieren",
-      "desc": "Die App ruft den öffentlichen Gebetsplan von iwkz.de ab, ohne personenbezogene Daten zu senden. Offline wird automatisch der lokale Gebetsplan verwendet."
+      "desc": "Ruft den öffentlichen Gebetsplan von iwkz.de ab, ohne Konto, Standort oder Gerätekennung zu senden. Ihre IP-Adresse ist für iwkz.de technisch sichtbar. Ausgeschaltet oder offline wird automatisch der lokale Plan genutzt."
     },
     "homeMoments": {
       "toggle": "Islamische Anlässe"
@@ -539,8 +540,8 @@
       "XL": "XL"
     },
     "about": {
-      "privacyBadge": "Zero-Telemetry · 100% Lokal",
-      "privacyDesc": "Keine Werbung, keine Tracker, kein Konto und kein automatischer Datenupload.",
+      "privacyBadge": "Keine Telemetrie · Kein Konto",
+      "privacyDesc": "Koran, Lesezeichen und Einstellungen bleiben lokal ohne Werbung, Tracker oder Konto. Die optionale Live-Synchronisation der Berliner Gebetszeiten ist jederzeit abschaltbar.",
       "privacyPolicyCta": "Datenschutz (iwkz.de/app-privacy)",
       "impressumTitle": "Impressum (§ 5 DDG)",
       "orgName": "Indonesischer Weisheits- & Kulturzentrum e.V.",

@@ -5,6 +5,7 @@ import notifee, { AlarmType, AndroidNotificationSetting, AuthorizationStatus } f
 
 import { useSettingsStore } from '@/features/settings/store';
 
+import * as livePrayer from '../../iwkzPrayerApi';
 import { definePrayerRescheduleBackgroundTask, ensurePrayerBackgroundTaskRegistered } from '../backgroundTask';
 import {
   handleAlertActivation, sendTestNotification, syncPrayerNotifications, useNotificationStatusStore,
@@ -165,8 +166,24 @@ it('defines one executor and maps notification sync success and failure', async 
   const [name, execute] = jest.mocked(TaskManager.defineTask).mock.calls[0]!;
   expect(name).toBe(PRAYER_RESCHEDULE_TASK_NAME);
   const payload = { data: {}, error: null, executionInfo: { eventId: 'test', taskName: name } };
-  expect(await execute(payload)).toBe(BackgroundTask.BackgroundTaskResult.Success);
+  let reportOffline!: () => void;
+  const refresh = jest.spyOn(livePrayer, 'refreshIwkzLivePrayer')
+    .mockReturnValueOnce(new Promise((resolve) => {
+      reportOffline = () => resolve({ updated: false, reason: 'offline' });
+    }))
+    .mockRejectedValueOnce(new Error('Refresh failed'))
+    .mockResolvedValue({ updated: true, reason: 'updated' });
+
+  const pending = execute(payload);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(notifee.createChannels).not.toHaveBeenCalled();
+  reportOffline();
+  expect(await pending).toBe(BackgroundTask.BackgroundTaskResult.Success);
   expect(notifee.createChannels).toHaveBeenCalledTimes(1);
+
+  expect(await execute(payload)).toBe(BackgroundTask.BackgroundTaskResult.Success);
+  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(notifee.createChannels).toHaveBeenCalledTimes(2);
 
   createTrigger.mockRejectedValueOnce(new Error('Native schedule failed'));
   expect(await execute(payload)).toBe(BackgroundTask.BackgroundTaskResult.Failed);

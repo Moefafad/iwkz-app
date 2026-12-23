@@ -3,6 +3,27 @@ import { HIJRI_MONTH_KEYS, type HijriDate } from './types';
 const HIJRI_EPOCH_JULIAN_DAY = 1_948_440;
 const DAYS_PER_HIJRI_CYCLE = 10_631;
 
+export function resolveShiftedTabularHijri(year: number, month: number, day: number, deltaDays: number): HijriDate {
+  const clamped = Math.max(-2, Math.min(2, Math.trunc(deltaDays)));
+  const date = new Date(Date.UTC(year, month - 1, day + clamped));
+  return gregorianToHijri(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+
+export function computeHijriDeltaDays(entry: {
+  year: number;
+  month: number;
+  day: number;
+  hijri: Omit<HijriDate, 'source'>;
+}): number {
+  for (const delta of [0, 1, -1, 2, -2]) {
+    const candidate = resolveShiftedTabularHijri(entry.year, entry.month, entry.day, delta);
+    if (candidate.year === entry.hijri.year && candidate.month === entry.hijri.month && candidate.day === entry.hijri.day) {
+      return delta;
+    }
+  }
+  return 0;
+}
+
 export function gregorianToHijri(year: number, month: number, day: number): HijriDate {
   const julianDay = Date.UTC(year, month - 1, day) / 86_400_000 + 2_440_588;
   const daysSinceEpoch = julianDay - HIJRI_EPOCH_JULIAN_DAY;

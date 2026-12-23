@@ -2,8 +2,8 @@ import {
   berlinWallClockToEpochMs, cetClockToEpochMs, formatEpochInOffset,
   getBerlinCalendarParts, getBerlinOffsetMinutes, getBerlinTimezoneAbbr, isLeapYear,
 } from './berlinTime';
-import { gregorianToHijri } from './hijri';
-import type { LivePrayerDay } from './iwkzPrayerApi';
+import { resolveShiftedTabularHijri } from './hijri';
+import { computeLiveHijriDeltaDays, type LivePrayerDay } from './iwkzPrayerCache';
 import { ALL_PRAYER_KEYS } from './scheduleResolver';
 import type { IwkzPrayerDataset, ResolvedPrayerDay } from './types';
 
@@ -37,6 +37,7 @@ export function resolveIwkzBerlinDay(
   const prayers = Object.fromEntries(orderedPrayers.map((prayer) => [prayer.key, prayer])) as ResolvedPrayerDay['prayers'];
   const timezoneAbbr = getBerlinTimezoneAbbr(berlinWallClockToEpochMs(year, month, day, 12, 0));
   const override = live?.hijri ?? dataset.hijriOverrides[dateKey];
+  const deltaDays = computeLiveHijriDeltaDays(liveDays, dateKey);
   let jumat: ResolvedPrayerDay['jumat'] = null;
   if (weekday === 5) {
     const displayTime = timezoneAbbr === 'CEST' ? dataset.mosque.jumat.cest : dataset.mosque.jumat.cet;
@@ -51,6 +52,6 @@ export function resolveIwkzBerlinDay(
   return {
     year, month, day, dateKey, weekday, timezoneAbbr, source: 'iwkz-berlin', prayers, orderedPrayers, jumat,
     isLiveOnline: Boolean(live),
-    hijri: override ? { ...override, source: 'iwkz-override' } : gregorianToHijri(year, month, day),
+    hijri: override ? { ...override, source: 'iwkz-override' } : resolveShiftedTabularHijri(year, month, day, deltaDays),
   };
 }
