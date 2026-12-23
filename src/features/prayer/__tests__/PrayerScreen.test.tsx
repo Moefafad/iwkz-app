@@ -83,12 +83,12 @@ it('shows live Berlin times and restores bundled times and notes when live sync 
   expect(view.getByTestId('hero-source-meta').props.children).toBe(i18n.t('prayer.sourceMeta', { tz: 'CET' }));
   expect(view.queryByText(bootstrapNote)).toBeNull();
   expect(view.getByText(/12 Rajab 1448/)).toBeTruthy();
-  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Besok Ayyamul Bidh')).toBeTruthy();
+  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Besok Ayyamul Bidh · Hari ini (22/12)')).toBeTruthy();
 
   await act(async () => { useSettingsStore.getState().setHomeLiveSyncEnabled(false); });
   expect(view.getByText('06:07')).toBeTruthy();
   expect(view.queryByText('06:12')).toBeNull();
-  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Ayyamul Bidh')).toBeTruthy();
+  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Ayyamul Bidh · Hari ini (22/12)')).toBeTruthy();
   expect(view.getByTestId('hero-source-meta').props.children).toContain('sementara (bootstrap)');
   expect(view.getByText(bootstrapNote)).toBeTruthy();
 });
@@ -274,7 +274,7 @@ it('names the cached city when GPS permission is denied and the local schedule i
 it('shows the collapsed Ayyamul Bidh moment strip on 2026-12-22 and hides it when disabled', async () => {
   const view = await render(<PrayerScreen />);
   const strip = view.getByTestId('islamic-moment-strip');
-  expect(within(strip).getByText('Ayyamul Bidh')).toBeTruthy();
+  expect(within(strip).getByText('Ayyamul Bidh · Hari ini (22/12)')).toBeTruthy();
   expect(view.queryByTestId('islamic-moment-expanded-body')).toBeNull();
 
   await act(async () => {
@@ -321,5 +321,5 @@ it('expands the moment strip to the upcoming important dates', async () => {
   const view = await render(<PrayerScreen />);
   await fireEvent.press(within(view.getByTestId('islamic-moment-strip')).getByRole('button'));
   const list = within(view.getByTestId('islamic-moment-upcoming-list'));
-  expect(list.getByText('Ramadan H-48')).toBeTruthy();
+  expect(list.getByText('Ramadan dalam 48 hari (08/02)')).toBeTruthy();
 });

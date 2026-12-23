@@ -32,8 +32,8 @@
         "body": "Sambut awal Rajab dengan memperbanyak doa, zikir, sedekah, dan amal baik."
       },
       "ramadan_countdown": {
-        "title": "Ramadan H-{{daysRemaining}}",
-        "title_one": "Ramadan H-{{daysRemaining}}",
+        "title": "Ramadan dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Ramadan dalam {{daysRemaining}} hari ({{date}})",
         "body": "Siapkan diri menyambut Ramadan dengan menata waktu untuk ibadah dan membaca Al-Qur’an."
       },
       "ramadan_active": {
@@ -63,8 +63,10 @@
         "body": "Jika mampu, amalkan puasa sunah Tasua dan Asyura pada 9–10 Muharam."
       },
       "ayyamul_bidh_countdown": {
-        "title": "Ayyamul Bidh dalam {{daysRemaining}} hari",
-        "body": "Ayyamul Bidh (13–15 bulan Hijriah) semakin dekat. Jika mampu, siapkan puasa sunah."
+        "title": "Ayyamul Bidh dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Ayyamul Bidh dalam {{daysRemaining}} hari ({{date}})",
+        "body": "Ayyamul Bidh (13–15 bulan Hijriah) semakin dekat. Jika mampu, siapkan puasa sunah.",
+        "dhulHijjahBody": "Ayyamul Bidh (14–15 Dzulhijjah) semakin dekat. Jika mampu, siapkan puasa sunah."
       },
       "eid_al_fitr": {
         "title": "Selamat Idulfitri",
@@ -79,32 +81,61 @@
         "body": "Awali tahun Hijriah yang baru dengan doa, muhasabah, dan amal baik."
       },
       "eid_al_fitr_countdown": {
-        "title": "Idulfitri H-{{daysRemaining}}",
-        "title_one": "Idulfitri H-{{daysRemaining}}",
+        "title": "Idulfitri dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Idulfitri dalam {{daysRemaining}} hari ({{date}})",
         "body": "Idulfitri semakin dekat. Siapkan Zakat Fitrah pada waktunya."
       },
       "arafah_countdown": {
-        "title": "Hari Arafah H-{{daysRemaining}}",
-        "title_one": "Hari Arafah H-{{daysRemaining}}",
+        "title": "Hari Arafah dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Hari Arafah dalam {{daysRemaining}} hari ({{date}})",
         "body": "Hari Arafah (9 Dzulhijjah) semakin dekat. Siapkan waktu untuk memperbanyak doa."
       },
       "eid_al_adha_countdown": {
-        "title": "Iduladha H-{{daysRemaining}}",
-        "title_one": "Iduladha H-{{daysRemaining}}",
+        "title": "Iduladha dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Iduladha dalam {{daysRemaining}} hari ({{date}})",
         "body": "Iduladha semakin dekat. Rencanakan ibadah kurban jika mampu."
       },
       "islamic_new_year_countdown": {
-        "title": "Tahun Baru Hijriah H-{{daysRemaining}}",
-        "title_one": "Tahun Baru Hijriah H-{{daysRemaining}}",
+        "title": "Tahun Baru Hijriah dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Tahun Baru Hijriah dalam {{daysRemaining}} hari ({{date}})",
         "body": "1 Muharram semakin dekat. Siapkan waktu untuk doa dan muhasabah."
       },
       "ashura_countdown": {
-        "title": "Asyura H-{{daysRemaining}}",
-        "title_one": "Asyura H-{{daysRemaining}}",
+        "title": "Asyura dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Asyura dalam {{daysRemaining}} hari ({{date}})",
         "body": "10 Muharram semakin dekat. Tandai tanggalnya di agenda Anda."
       },
+      "maulid_nabi": {
+        "title": "Maulid Nabi",
+        "body": "Perbanyak salawat kepada Nabi Muhammad dan teladani akhlaknya."
+      },
+      "isra_miraj": {
+        "title": "Isra Mi'raj",
+        "body": "Renungkan kembali makna salat dalam keseharian dan perbanyak muhasabah."
+      },
+      "nuzulul_quran": {
+        "title": "Nuzulul Quran",
+        "body": "Perbanyak tilawah dan tadabbur Al-Qur’an."
+      },
+      "maulid_nabi_countdown": {
+        "title": "Maulid Nabi dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Maulid Nabi dalam {{daysRemaining}} hari ({{date}})",
+        "body": "Peringatan Maulid Nabi semakin dekat. Perbanyak salawat dan teladani akhlak Nabi Muhammad."
+      },
+      "isra_miraj_countdown": {
+        "title": "Isra Mi'raj dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Isra Mi'raj dalam {{daysRemaining}} hari ({{date}})",
+        "body": "Peringatan Isra Mi'raj semakin dekat. Siapkan waktu untuk merenungkan makna salat."
+      },
+      "nuzulul_quran_countdown": {
+        "title": "Nuzulul Quran dalam {{daysRemaining}} hari ({{date}})",
+        "title_one": "Nuzulul Quran dalam {{daysRemaining}} hari ({{date}})",
+        "body": "Nuzulul Quran semakin dekat. Siapkan waktu untuk tilawah dan tadabbur Al-Qur’an."
+      },
       "upcomingTitle": "Tanggal Penting Berikutnya",
-      "donationCta": "Donasi ke IWKZ"
+      "donationCta": "Donasi ke IWKZ",
+      "todayTag": "Hari ini ({{date}})",
+      "nextPreview": "Berikutnya: {{event}}"
     },
     "donation": {
       "title": "Salurkan Infaq & Zakat",

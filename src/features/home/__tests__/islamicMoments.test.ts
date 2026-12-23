@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { Linking } from 'react-native';
 import { useReducedMotion, withTiming } from 'react-native-reanimated';
 
+import { resolveShiftedTabularHijri } from '@/features/prayer/hijri';
 import { computeLiveHijriDeltaDays, parseIwkzLivePrayerPayload } from '@/features/prayer/iwkzPrayerCache';
 import type { HijriDate, HijriMonthKey } from '@/features/prayer/types';
 import i18n from '@/shared/i18n';
@@ -14,6 +15,11 @@ jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 
 const donationUrl = 'https://iwkz.de/donation';
 const expandedBody = 'islamic-moment-expanded-body';
+const nextPreview = 'islamic-moment-next-preview';
+const languages = ['id', 'en', 'de'] as const;
+const fasting = /puasa|fast/i;
+
+type Item = NonNullable<ReturnType<typeof resolveIslamicMoment>>;
 
 function hijri(month: HijriMonthKey, day: number): HijriDate {
   return { month, day, year: 1447, source: 'iwkz-override' };
@@ -21,6 +27,25 @@ function hijri(month: HijriMonthKey, day: number): HijriDate {
 
 function resolve(month: HijriMonthKey, day: number) {
   return resolveIslamicMoment({ year: 2026, month: 8, day: 1, hijri: hijri(month, day) });
+}
+
+/** Calendar-consistent input: today's Hijri date and the future scan share one tabular shift. */
+function at(dateKey: string, hijriDeltaDays = 0): Item {
+  const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number);
+  return resolveIslamicMoment({
+    year, month, day, hijriDeltaDays,
+    hijri: resolveShiftedTabularHijri(year, month, day, hijriDeltaDays),
+  })!;
+}
+
+function copy(key: string, params: Item['params'], lng: string) {
+  const count = params?.daysRemaining ?? params?.daysToEid;
+  return i18n.t(key, { ...params, count: typeof count === 'number' ? count : undefined, lng });
+}
+
+function milestoneCopy(milestone: Item['upcomingMilestones'][number], lng: string) {
+  const { titleKey, daysRemaining, dateShort } = milestone;
+  return i18n.t(titleKey, { daysRemaining, date: dateShort, count: daysRemaining, lng });
 }
 
 describe('resolveIslamicMoment', () => {
@@ -33,7 +58,16 @@ describe('resolveIslamicMoment', () => {
       year: 2026, month: 5, day, hijri: hijri('DHU_AL_HIJJAH', hijriDay),
     });
 
-    expect(item).toMatchObject({ id: 'islamic_new_year_countdown', params: { daysRemaining } });
+    expect(item).toMatchObject({
+      id: 'islamic_new_year_countdown', params: { daysRemaining, date: '17/06' },
+    });
+    expect(item?.upcomingMilestones[0]).toMatchObject({
+      id: 'islamic_new_year_countdown', dateShort: '17/06',
+    });
+    expect(item?.upcomingMilestones).not.toContainEqual(expect.objectContaining({ hijriMonth: 'DHU_AL_HIJJAH' }));
+    for (const lng of languages) {
+      expect(milestoneCopy(item!.upcomingMilestones[0]!, lng)).not.toMatch(/puasa|fast|Ayyamul|White Days|Weiße/i);
+    }
     expect(item?.id).not.toBe('ayyamul_bidh_eve');
     expect(item?.id).not.toBe('ayyamul_bidh');
     expect(item?.secondaryMoment).toBeUndefined();
@@ -86,8 +120,9 @@ describe('resolveIslamicMoment', () => {
     }, Date.UTC(year, month - 1, day))!;
     const hijriDeltaDays = computeLiveHijriDeltaDays({ [entry.dateKey]: entry }, entry.dateKey);
     const item = resolveIslamicMoment({ year, month, day, hijri: entry.hijri!, hijriDeltaDays });
-    expect(item).toMatchObject({ id, params: { daysRemaining: 1 } });
-    expect(item?.upcomingMilestones[0]).toMatchObject({ id, daysRemaining: 1, targetDateKey });
+    const dateShort = `${targetDateKey.slice(8)}/${targetDateKey.slice(5, 7)}`;
+    expect(item).toMatchObject({ id, params: { daysRemaining: 1, date: dateShort } });
+    expect(item?.upcomingMilestones[0]).toMatchObject({ id, daysRemaining: 1, targetDateKey, dateShort });
   });
 
   it('finds Eid tomorrow when live Arafah is one day behind the tabular calendar', () => {
@@ -96,8 +131,8 @@ describe('resolveIslamicMoment', () => {
     });
     expect(item).toMatchObject({
       id: 'arafah_day',
-      upcomingMilestones: [expect.objectContaining({ id: 'eid_al_adha_countdown', daysRemaining: 1 }), expect.anything(), expect.anything()],
     });
+    expect(item?.upcomingMilestones[0]).toMatchObject({ id: 'eid_al_adha_countdown', daysRemaining: 1 });
   });
 
   it.each([[29, 1], [31, -1]])('uses the shifted New Year date and gives no fasting advice on Tashriq', (day, hijriDeltaDays) => {
@@ -147,55 +182,154 @@ describe('resolveIslamicMoment', () => {
   ])('counts down to Ayyamul Bidh from %i Safar', (hijriDay, day, daysRemaining) => {
     expect(resolveIslamicMoment({
       year: 2026, month: 7, day, hijri: hijri('SAFAR', hijriDay),
-    })).toMatchObject({ id: 'ayyamul_bidh_countdown', params: { daysRemaining } });
+    })).toMatchObject({ id: 'ayyamul_bidh_countdown', params: { daysRemaining, date: '29/07' } });
   });
 
-  it('keeps the nearest annual date while the White Days are six days away', () => {
-    expect(resolveIslamicMoment({
-      year: 2026, month: 7, day: 23, hijri: hijri('SAFAR', 7),
-    })).toMatchObject({ id: 'ramadan_countdown', params: { daysRemaining: 200 } });
+  it('treats the monthly White Days as the nearest event even six days away', () => {
+    expect(at('2026-07-23')).toMatchObject({
+      id: 'ayyamul_bidh_countdown', params: { daysRemaining: 6, date: '29/07' },
+    });
   });
 
-  it('never counts down to White Days inside Dhu al-Hijjah', () => {
-    expect(resolveIslamicMoment({
-      year: 2026, month: 5, day: 28, hijri: hijri('DHU_AL_HIJJAH', 11),
-    })?.id).toBe('islamic_new_year_countdown');
+  it('counts down to 14 Dhu al-Hijjah without naming day 13', () => {
+    const item = at('2026-05-28');
+    expect(item).toMatchObject({
+      id: 'ayyamul_bidh_countdown',
+      bodyKey: 'home.moments.ayyamul_bidh_countdown.dhulHijjahBody',
+      params: { daysRemaining: 3, date: '31/05' },
+    });
+    for (const lng of languages) {
+      const body = copy(item.bodyKey, item.params, lng);
+      expect(body).not.toBe(item.bodyKey);
+      expect(body).toMatch(/14/);
+      expect(body).not.toMatch(/13/);
+    }
   });
 
-  it('counts down to Ramadan in 50 days from an ordinary day', () => {
+  it('ranks an overridden Ramadan chronologically among monthly events', () => {
     const item = resolveIslamicMoment({
-      year: 2026, month: 8, day: 1, hijri: hijri('SAFAR', 17),
+      year: 2026, month: 8, day: 1, hijri: hijri('SAFAR', 16),
       hijriOverrides: { '2026-09-20': hijri('RAMADAN', 1) },
     });
-    expect(item).toMatchObject({ id: 'ramadan_countdown', params: { daysRemaining: 50 } });
-    expect(i18n.t(item!.titleKey, { ...item!.params, count: 50, lng: 'en' })).toBe('Ramadan in 50 days');
+    expect(item).toMatchObject({ id: 'maulid_nabi_countdown', params: { daysRemaining: 25, date: '26/08' } });
+    expect(item?.upcomingMilestones.slice(0, 3)).toEqual([
+      expect.objectContaining({ id: 'maulid_nabi_countdown', daysRemaining: 25 }),
+      expect.objectContaining({ id: 'ayyamul_bidh_countdown', daysRemaining: 26 }),
+      expect.objectContaining({ id: 'ramadan_countdown', daysRemaining: 50, dateShort: '20/09' }),
+    ]);
   });
 
-  it('lists the three nearest distinct annual milestones', () => {
-    expect(resolveIslamicMoment({
-      year: 2026, month: 5, day: 29, hijri: hijri('DHU_AL_HIJJAH', 12),
-    })?.upcomingMilestones).toEqual([
+  it('lists the five nearest events in chronological order', () => {
+    expect(at('2026-05-29').upcomingMilestones).toEqual([
       {
         id: 'islamic_new_year_countdown',
         titleKey: 'home.moments.islamic_new_year_countdown.title',
         daysRemaining: 19,
         targetDateKey: '2026-06-17',
+        dateShort: '17/06',
         hijriDay: 1,
         hijriMonth: 'MUHARRAM',
         hijriYear: 1448,
       },
       expect.objectContaining({ id: 'ashura_countdown', daysRemaining: 28 }),
-      expect.objectContaining({ id: 'ramadan_countdown', daysRemaining: 255 }),
+      expect.objectContaining({ id: 'ayyamul_bidh_countdown', daysRemaining: 31, hijriMonth: 'MUHARRAM' }),
+      expect.objectContaining({ id: 'ayyamul_bidh_countdown', daysRemaining: 61, hijriMonth: 'SAFAR' }),
+      expect.objectContaining({ id: 'maulid_nabi_countdown', daysRemaining: 89 }),
     ]);
   });
 
-  it('lists Eid and Arafah milestones across the year', () => {
-    expect(resolve('RAMADAN', 25)?.upcomingMilestones.map(({ id }) => id)).toHaveLength(3);
-    expect(resolveIslamicMoment({
-      year: 2027, month: 3, day: 1, hijri: hijri('RAMADAN', 22),
-    })?.upcomingMilestones.map(({ id }) => id)).toEqual([
-      'eid_al_fitr_countdown', 'arafah_countdown', 'eid_al_adha_countdown',
+  it('lists Eid, White Days and the Dhu al-Hijjah dates after late Ramadan', () => {
+    expect(at('2027-03-01').upcomingMilestones.map(({ id }) => id)).toEqual([
+      'eid_al_fitr_countdown', 'ayyamul_bidh_countdown', 'ayyamul_bidh_countdown',
+      'arafah_countdown', 'eid_al_adha_countdown',
     ]);
+  });
+
+  it.each([
+    ['2026-12-23', 0, 'RAJAB'],
+    ['2027-01-22', 0, 'SHABAN'],
+  ])('omits this month’s White Days from the list on %s', (dateKey, delta, month) => {
+    const item = at(dateKey, delta);
+    expect(item.upcomingMilestones).not.toContainEqual(expect.objectContaining({
+      id: 'ayyamul_bidh_countdown', hijriMonth: month,
+    }));
+  });
+
+  it('maps Maulid on 12 Rabiul Awal and keeps the White Days eve secondary', () => {
+    expect(resolve('RABI_AL_AWWAL', 12)).toMatchObject({
+      id: 'maulid_nabi',
+      params: { date: '01/08' },
+      secondaryMoment: { id: 'ayyamul_bidh_eve' },
+    });
+  });
+
+  it('maps Isra Miraj on 27 Rajab and counts down to it', () => {
+    expect(resolve('RAJAB', 27)).toMatchObject({ id: 'isra_miraj', params: { date: '01/08' } });
+    expect(at('2026-12-23', 1).upcomingMilestones[0]).toMatchObject({
+      id: 'isra_miraj_countdown', daysRemaining: 13, dateShort: '05/01',
+    });
+    expect(at('2026-12-26', 1)).toMatchObject({
+      id: 'isra_miraj_countdown', params: { daysRemaining: 10, date: '05/01' },
+    });
+  });
+
+  it('counts down to Nuzulul Quran and keeps Ramadan primary on the day', () => {
+    expect(at('2027-02-23').upcomingMilestones[0]).toMatchObject({
+      id: 'nuzulul_quran_countdown', daysRemaining: 1, dateShort: '24/02', hijriDay: 17,
+    });
+    const onDay = at('2027-02-24');
+    expect(onDay).toMatchObject({
+      id: 'ramadan_active',
+      params: { day: 17, date: '24/02' },
+      secondaryMoment: { id: 'nuzulul_quran' },
+    });
+    expect(onDay.upcomingMilestones).not.toContainEqual(expect.objectContaining({
+      id: 'nuzulul_quran_countdown',
+    }));
+  });
+
+  it('stays dated, ordered and fiqh-safe on every day of a full year', () => {
+    const whiteDayMonths = new Set<string>();
+    for (let offset = 0; offset < 365; offset += 1) {
+      const date = new Date(Date.UTC(2026, 11, 23 + offset));
+      const dateKey = date.toISOString().slice(0, 10);
+      const today = resolveShiftedTabularHijri(
+        date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), 0,
+      );
+      const item = at(dateKey);
+      expect(item).not.toBeNull();
+      expect(item.params?.date).toMatch(/^\d{2}\/\d{2}$/);
+
+      const list = item.upcomingMilestones;
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.length).toBeLessThanOrEqual(5);
+      expect(list.map((m) => m.daysRemaining)).toEqual(list.map((m) => m.daysRemaining).sort((a, b) => a - b));
+      expect(new Set(list.map((m) => `${m.id}|${m.targetDateKey}`)).size).toBe(list.length);
+      for (const milestone of list) {
+        expect(milestone.dateShort).toMatch(/^\d{2}\/\d{2}$/);
+        if (milestone.id !== 'ayyamul_bidh_countdown') continue;
+        const isDhulHijjah = milestone.hijriMonth === 'DHU_AL_HIJJAH';
+        whiteDayMonths.add(milestone.hijriMonth);
+        expect(milestone.hijriDay).toBe(isDhulHijjah ? 14 : 13);
+        expect(milestone.bodyKey?.endsWith('dhulHijjahBody') ?? false).toBe(isDhulHijjah);
+      }
+
+      const tashriq = today.month === 'DHU_AL_HIJJAH' && (today.day === 12 || today.day === 13);
+      const noFasting = tashriq || /^(rajab_start|isra_miraj|maulid_nabi)$/.test(item.id);
+      if (tashriq) {
+        expect(item.id).toBe('islamic_new_year_countdown');
+        expect(item.secondaryMoment).toBeUndefined();
+      }
+      for (const lng of languages) {
+        const shown = [copy(item.titleKey, item.params, lng), copy(item.bodyKey, item.params, lng)];
+        for (const text of shown) expect(text).not.toMatch(/home\.moments|\{\{/);
+        if (!noFasting) continue;
+        if (item.secondaryMoment) shown.push(copy(item.secondaryMoment.titleKey, item.secondaryMoment.params, lng));
+        if (tashriq) shown.push(milestoneCopy(list[0]!, lng));
+        for (const text of shown) expect(text).not.toMatch(fasting);
+      }
+    }
+    expect(whiteDayMonths.size).toBe(12);
   });
 
   it('honors Hijri overrides for upcoming milestones', () => {
@@ -221,7 +355,7 @@ describe('resolveIslamicMoment', () => {
     [31, 1],
   ])('counts down from January %i across a Gregorian month boundary', (day, daysRemaining) => {
     expect(resolveIslamicMoment({
-      year: 2026, month: 1, day, hijri: hijri('SHABAN', day + 2 > 30 ? 29 : day + 2),
+      year: 2026, month: 1, day, hijri: hijri('SHABAN', day === 18 ? 16 : 29),
       hijriOverrides: { '2026-02-01': hijri('RAMADAN', 1) },
     })).toMatchObject({ id: 'ramadan_countdown', params: { daysRemaining } });
   });
@@ -257,8 +391,10 @@ describe('resolveIslamicMoment', () => {
 });
 
 describe('IslamicMomentStrip', () => {
-  const title = 'Ramadan, hari ke-13';
-  const strip = (item = resolve('RAMADAN', 13), enabled = true) =>
+  const title = 'Ramadan, hari ke-13 · Hari ini (20/02)';
+  const preview = 'Berikutnya: Nuzulul Quran dalam 4 hari (24/02)';
+  const label = `${title}. ${preview}`;
+  const strip = (item: Item | null = at('2027-02-20'), enabled = true) =>
     createElement(IslamicMomentStrip, { item, enabled });
 
   beforeEach(async () => {
@@ -266,65 +402,84 @@ describe('IslamicMomentStrip', () => {
   });
 
   it('renders nothing when disabled or without a moment', async () => {
-    const view = await render(strip(undefined, false));
+    const view = await render(strip(at('2027-02-20'), false));
     expect(screen.toJSON()).toBeNull();
     await view.rerender(strip(null));
     expect(screen.toJSON()).toBeNull();
   });
 
-  it('toggles a one-row header and shows the secondary moment and rukyat note', async () => {
+  it('toggles the header and shows the secondary moment and rukyat note', async () => {
     await render(strip());
     expect(screen.getByTestId('islamic-moment-strip')).toBeOnTheScreen();
-    const header = screen.getByRole('button', { name: title, expanded: false });
+    const header = screen.getByRole('button', { name: label, expanded: false });
     expect(screen.queryByTestId(expandedBody)).toBeNull();
     expect(screen.queryByText('Ayyamul Bidh')).toBeNull();
     expect(screen.getByText(title).props.numberOfLines).toBe(1);
+    expect(screen.getByTestId(nextPreview).props.numberOfLines).toBe(1);
 
     await fireEvent.press(header);
     expect(screen.getByText(title).props.numberOfLines).toBeUndefined();
+    expect(screen.getByTestId(nextPreview).props.numberOfLines).toBeUndefined();
     expect(screen.getByTestId(expandedBody)).toBeOnTheScreen();
     expect(screen.getByText('Ayyamul Bidh')).toBeOnTheScreen();
     expect(screen.getByText('Dapat berbeda ±1 hari dari hasil rukyat.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Donasi ke IWKZ' })).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: title, expanded: true }));
+    await fireEvent.press(screen.getByRole('button', { name: label, expanded: true }));
     expect(screen.queryByTestId(expandedBody)).toBeNull();
   });
 
-  it('lists the upcoming important dates when expanded', async () => {
-    await render(strip(resolveIslamicMoment({
-      year: 2026, month: 5, day: 29, hijri: hijri('DHU_AL_HIJJAH', 12),
-    })));
+  it.each([
+    ['id', 'Ayyamul Bidh · Hari ini (23/12)', 'Berikutnya: Isra Mi\'raj dalam 13 hari (05/01)'],
+    ['en', 'White Days · Today (23/12)', 'Next: Isra Mi\'raj in 13 days (05/01)'],
+    ['de', 'Weiße Tage · Heute (23/12)', 'Als Nächstes: Isra und Miradsch in 13 Tagen (05/01)'],
+  ])('dates the active %s moment and previews the next event', async (lng, first, second) => {
+    await i18n.changeLanguage(lng);
+    await render(strip(at('2026-12-23', 1)));
+    expect(screen.getByText(first)).toBeOnTheScreen();
+    expect(screen.getByTestId(nextPreview)).toHaveTextContent(second);
+  });
+
+  it('shows a single dated line on a countdown day', async () => {
+    await render(strip(at('2026-12-26', 1)));
+    const line = screen.getByText('Isra Mi\'raj dalam 10 hari (05/01)');
+    expect(line.props.numberOfLines).toBe(1);
+    expect(screen.queryByTestId(nextPreview)).toBeNull();
+    expect(screen.queryByText(/Hari ini|Berikutnya:/)).toBeNull();
+  });
+
+  it('lists up to five dated events in order when expanded', async () => {
+    await render(strip(at('2026-05-29')));
     expect(screen.queryByTestId('islamic-moment-upcoming-list')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Tahun Baru Hijriah H-19' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Tahun Baru Hijriah dalam 19 hari (17/06)' }));
     const list = within(screen.getByTestId('islamic-moment-upcoming-list'));
     expect(list.getByText('Tanggal Penting Berikutnya')).toBeOnTheScreen();
-    expect(list.getByText('Tahun Baru Hijriah H-19')).toBeOnTheScreen();
+    expect(list.getAllByText(/dalam \d+ hari \(\d{2}\/\d{2}\)/).map((node) => node.props.children)).toEqual([
+      'Tahun Baru Hijriah dalam 19 hari (17/06)',
+      'Asyura dalam 28 hari (26/06)',
+      'Ayyamul Bidh dalam 31 hari (29/06)',
+      'Ayyamul Bidh dalam 61 hari (29/07)',
+      'Maulid Nabi dalam 89 hari (26/08)',
+    ]);
     expect(list.getByText('1 Muharram 1448 · 17 Jun 2026')).toBeOnTheScreen();
-    expect(list.getByText('Asyura H-28')).toBeOnTheScreen();
-    expect(list.getByText('Ramadan H-255')).toBeOnTheScreen();
   });
 
   it.each([
-    ['id', 'Tahun Baru Hijriah H-19'],
-    ['en', 'Hijri New Year in 19 days'],
-    ['de', 'Hidschra-Neujahr in 19 Tagen'],
+    ['id', 'Tahun Baru Hijriah dalam 19 hari (17/06)'],
+    ['en', 'Hijri New Year in 19 days (17/06)'],
+    ['de', 'Hidschra-Neujahr in 19 Tagen (17/06)'],
   ])('shows no fasting advice anywhere in the %s strip on 12 Dhu al-Hijjah', async (lng, name) => {
     await i18n.changeLanguage(lng);
-    await render(strip(resolveIslamicMoment({
-      year: 2026, month: 5, day: 29, hijri: hijri('DHU_AL_HIJJAH', 12),
-    })));
+    await render(strip(at('2026-05-29')));
     await fireEvent.press(screen.getByRole('button', { name }));
-    expect(screen.queryAllByText(/puasa|fast/i)).toEqual([]);
+    expect(screen.queryAllByText(fasting)).toEqual([]);
   });
 
   it('uses the singular English countdown on the day before Ramadan', async () => {
     await i18n.changeLanguage('en');
-    await render(strip(resolveIslamicMoment({
-      year: 2026, month: 2, day: 17, hijri: hijri('SHABAN', 29),
-    })));
-    expect(screen.getByRole('button', { name: 'Ramadan in 1 day' })).toBeOnTheScreen();
+    await render(strip(at('2026-02-17')));
+    expect(screen.getByRole('button', { name: 'Ramadan in 1 day (18/02)' })).toBeOnTheScreen();
   });
 
   it('opens the optional donation link with reduced motion and resets on a new moment', async () => {
@@ -333,14 +488,14 @@ describe('IslamicMomentStrip', () => {
     jest.mocked(withTiming).mockClear();
     try {
       const view = await render(strip(resolve('RAMADAN', 25)));
-      await fireEvent.press(screen.getByRole('button', { name: '10 Hari Akhir Ramadan' }));
+      await fireEvent.press(screen.getByRole('button', { name: /^10 Hari Akhir Ramadan · Hari ini \(01\/08\)/ }));
       await fireEvent.press(screen.getByRole('button', { name: 'Donasi ke IWKZ' }));
       expect(openURL).toHaveBeenCalledWith(donationUrl);
       expect(withTiming).not.toHaveBeenCalled();
 
       await view.rerender(strip());
       expect(screen.queryByTestId(expandedBody)).toBeNull();
-      expect(screen.getByRole('button', { name: title, expanded: false })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: label, expanded: false })).toBeOnTheScreen();
     } finally {
       jest.mocked(useReducedMotion).mockReturnValue(false);
       openURL.mockRestore();

@@ -29,18 +29,27 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
   const chevronStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${rotation.get()}deg` }],
   }));
-  const { daysRemaining, daysToEid } = item.params ?? {};
-  const title = t(item.titleKey, {
+  const { daysRemaining, daysToEid, date } = item.params ?? {};
+  const { secondaryMoment, donationCtaUrl, upcomingMilestones } = item;
+  // Only countdowns carry `daysRemaining`; everything else is happening today.
+  const isActiveToday = typeof daysRemaining !== 'number';
+  const name = t(item.titleKey, {
     ...item.params,
     count: typeof daysRemaining === 'number' ? daysRemaining : undefined,
   });
-  const { secondaryMoment, donationCtaUrl, upcomingMilestones } = item;
+  const title = isActiveToday ? `${name} · ${t('home.moments.todayTag', { date })}` : name;
+  const next = isActiveToday ? upcomingMilestones[0] : undefined;
+  const preview = next && t('home.moments.nextPreview', {
+    event: t(next.titleKey, {
+      daysRemaining: next.daysRemaining, date: next.dateShort, count: next.daysRemaining,
+    }),
+  });
 
   function toggle() {
-    const next = !expanded;
-    const angle = next ? 180 : 0;
+    const open = !expanded;
+    const angle = open ? 180 : 0;
     rotation.set(reducedMotion ? angle : withTiming(angle, { duration: 160 }));
-    setExpanded(next);
+    setExpanded(open);
   }
 
   return (
@@ -50,14 +59,26 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={title}
+        accessibilityLabel={preview ? `${title}. ${preview}` : title}
         accessibilityState={{ expanded }}
         onPress={toggle}
         style={styles.header}
       >
-        <AppText font="sansSemiBold" numberOfLines={expanded ? undefined : 1} style={styles.title}>
-          {title}
-        </AppText>
+        <View style={styles.titles}>
+          <AppText font="sansSemiBold" numberOfLines={expanded ? undefined : 1}>
+            {title}
+          </AppText>
+          {preview && (
+            <AppText
+              testID="islamic-moment-next-preview"
+              size={12}
+              color={tokens.textSecondary}
+              numberOfLines={expanded ? undefined : 1}
+            >
+              {preview}
+            </AppText>
+          )}
+        </View>
         <Animated.View style={chevronStyle}>
           <ChevronDown size={20} color={tokens.iconMuted} strokeWidth={1.75} />
         </Animated.View>
@@ -101,10 +122,11 @@ function UpcomingList({ milestones }: { milestones: UpcomingIslamicMilestone[] }
         const [year, month = 1, day] = milestone.targetDateKey.split('-').map(Number);
         const hijriMonth = t(`prayer.hijriMonths.${milestone.hijriMonth}`);
         return (
-          <View key={milestone.id}>
+          <View key={`${milestone.id}-${milestone.targetDateKey}`}>
             <AppText>
               {t(milestone.titleKey, {
                 daysRemaining: milestone.daysRemaining,
+                date: milestone.dateShort,
                 count: milestone.daysRemaining,
               })}
             </AppText>
@@ -128,7 +150,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  title: { flex: 1 },
+  titles: { flex: 1 },
   body: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
   upcoming: { gap: 6 },
 });

@@ -7,11 +7,14 @@ export type IslamicMilestoneId =
   | 'arafah_countdown'
   | 'eid_al_adha_countdown'
   | 'islamic_new_year_countdown'
-  | 'ashura_countdown';
+  | 'ashura_countdown'
+  | 'maulid_nabi_countdown'
+  | 'isra_miraj_countdown'
+  | 'nuzulul_quran_countdown'
+  | 'ayyamul_bidh_countdown';
 
 export type OfflineMomentId =
   | IslamicMilestoneId
-  | 'ayyamul_bidh_countdown'
   | 'ayyamul_bidh_eve'
   | 'ayyamul_bidh'
   | 'rajab_start'
@@ -23,7 +26,10 @@ export type OfflineMomentId =
   | 'eid_al_adha'
   | 'islamic_new_year'
   | 'tasua_eve'
-  | 'tasua_ashura';
+  | 'tasua_ashura'
+  | 'maulid_nabi'
+  | 'isra_miraj'
+  | 'nuzulul_quran';
 
 interface MomentDetails {
   id: OfflineMomentId;
@@ -37,6 +43,10 @@ export interface UpcomingIslamicMilestone {
   titleKey: string;
   daysRemaining: number;
   targetDateKey: string;
+  /** Gregorian `DD/MM` of `targetDateKey`. */
+  dateShort: string;
+  /** Set only when the event needs other than its default body copy. */
+  bodyKey?: string;
   hijriDay: number;
   hijriMonth: HijriMonthKey;
   hijriYear: number;
@@ -85,7 +95,28 @@ const MAJOR_DATES: readonly { id: IslamicMilestoneId; month: HijriMonthKey; day:
   { id: 'eid_al_adha_countdown', month: 'DHU_AL_HIJJAH', day: 10 },
   { id: 'islamic_new_year_countdown', month: 'MUHARRAM', day: 1 },
   { id: 'ashura_countdown', month: 'MUHARRAM', day: 10 },
+  { id: 'maulid_nabi_countdown', month: 'RABI_AL_AWWAL', day: 12 },
+  { id: 'isra_miraj_countdown', month: 'RAJAB', day: 27 },
+  { id: 'nuzulul_quran_countdown', month: 'RAMADAN', day: 17 },
 ];
+
+const MAX_UPCOMING = 5;
+
+/** Zero-padded Gregorian `DD/MM` of a `YYYY-MM-DD` key. */
+function formatDayMonth(dateKey: string) {
+  return `${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`;
+}
+
+/** The dated Hijri event falling on `month`/`day`, including the monthly White Days. */
+function milestoneOn({ month, day }: HijriCalendarDate) {
+  const major = MAJOR_DATES.find((entry) => entry.month === month && entry.day === day);
+  if (major) return { id: major.id };
+  // 13 Dhu al-Hijjah is a day of Tashriq, so that month's White Days start on the 14th.
+  if (month === 'DHU_AL_HIJJAH') {
+    return day === 14 ? { id: 'ayyamul_bidh_countdown' as const, body: 'dhulHijjahBody' } : null;
+  }
+  return day === 13 ? { id: 'ayyamul_bidh_countdown' as const } : null;
+}
 
 /** Hijri date `offset` days after the input date (pure UTC arithmetic, overrides first). */
 function hijriAfter(input: MomentInput, offset: number) {
@@ -108,16 +139,25 @@ function daysUntilMonthStart(input: MomentInput, targetMonth: HijriMonthKey, lim
 
 function findUpcomingMilestones(input: MomentInput): UpcomingIslamicMilestone[] {
   const found: UpcomingIslamicMilestone[] = [];
-  for (let offset = 1; offset <= 365 && found.length < 3; offset += 1) {
+  const today = input.hijri;
+  const inWhiteDays = today.day >= 12 && today.day <= 15;
+  for (let offset = 1; offset <= 365 && found.length < MAX_UPCOMING; offset += 1) {
     const { dateKey, hijri } = hijriAfter(input, offset);
-    const major = MAJOR_DATES.find((entry) => entry.month === hijri.month && entry.day === hijri.day);
-    if (!major || found.some((milestone) => milestone.id === major.id)) continue;
-    if (offset < 300 && major.month === input.hijri.month && major.day === input.hijri.day) continue;
+    const event = milestoneOn(hijri);
+    if (!event || found.some((milestone) => milestone.id === event.id
+      && milestone.hijriMonth === hijri.month && milestone.hijriYear === hijri.year)) continue;
+    // Never repeat today's own date, nor this month's White Days once they are here
+    // (which also keeps them out of sight on 12 and 13 Dhu al-Hijjah).
+    if (offset < 300 && hijri.month === today.month
+      && (hijri.day === today.day || (inWhiteDays && event.id === 'ayyamul_bidh_countdown'))) continue;
+    const { titleKey, bodyKey } = moment(event.id, undefined, event.body);
     found.push({
-      id: major.id,
-      titleKey: moment(major.id).titleKey,
+      id: event.id,
+      titleKey,
+      ...(event.body && { bodyKey }),
       daysRemaining: offset,
       targetDateKey: dateKey,
+      dateShort: formatDayMonth(dateKey),
       hijriDay: hijri.day,
       hijriMonth: hijri.month,
       hijriYear: hijri.year,
@@ -135,16 +175,6 @@ function resolveAyyamulBidh({ month, day }: HijriCalendarDate): MomentDetails | 
   return moment(day === 12 ? 'ayyamul_bidh_eve' : 'ayyamul_bidh');
 }
 
-function resolveAyyamulBidhCountdown(input: MomentInput): MomentDetails | null {
-  for (let daysRemaining = 2; daysRemaining <= 5; daysRemaining += 1) {
-    const { hijri } = hijriAfter(input, daysRemaining);
-    if (hijri.day === 13 && hijri.month !== 'DHU_AL_HIJJAH') {
-      return moment('ayyamul_bidh_countdown', { daysRemaining });
-    }
-  }
-  return null;
-}
-
 function resolveSpecialDay({ month, day }: HijriCalendarDate): MomentDetails | null {
   if (month === 'SHAWWAL' && day === 1) return moment('eid_al_fitr');
   if (month === 'DHU_AL_HIJJAH' && day <= 10) {
@@ -155,19 +185,29 @@ function resolveSpecialDay({ month, day }: HijriCalendarDate): MomentDetails | n
     if (day === 1) return moment('islamic_new_year');
     if (day >= 8 && day <= 10) return moment(day === 8 ? 'tasua_eve' : 'tasua_ashura');
   }
-  if (month === 'RAJAB' && day <= 3) return moment('rajab_start');
+  if (month === 'RAJAB') {
+    if (day <= 3) return moment('rajab_start');
+    if (day === 27) return moment('isra_miraj');
+  }
+  if (month === 'RABI_AL_AWWAL' && day === 12) return moment('maulid_nabi');
   return null;
 }
 
 function resolveActiveMoment(input: MomentInput): ActiveMoment | null {
   const { month, day } = input.hijri;
   const ayyamulBidh = resolveAyyamulBidh(input.hijri);
-  if (month !== 'RAMADAN') return resolveSpecialDay(input.hijri) ?? ayyamulBidh;
+  if (month !== 'RAMADAN') {
+    const special = resolveSpecialDay(input.hijri);
+    if (!special) return ayyamulBidh;
+    // Maulid shares 12 Rabiul Awal with the White Days eve.
+    return { ...special, ...(ayyamulBidh && { secondaryMoment: ayyamulBidh }) };
+  }
 
   if (day <= 20) {
+    const secondary = day === 17 ? moment('nuzulul_quran') : ayyamulBidh;
     return {
       ...moment('ramadan_active', { day }),
-      ...(ayyamulBidh && { secondaryMoment: ayyamulBidh }),
+      ...(secondary && { secondaryMoment: secondary }),
     };
   }
   const daysToEid = daysUntilMonthStart(input, 'SHAWWAL', 11);
@@ -179,12 +219,28 @@ function resolveActiveMoment(input: MomentInput): ActiveMoment | null {
   };
 }
 
+function countdownTo(milestone: UpcomingIslamicMilestone): MomentDetails {
+  const { id, bodyKey, daysRemaining, dateShort } = milestone;
+  return { ...moment(id, { daysRemaining, date: dateShort }), ...(bodyKey && { bodyKey }) };
+}
+
 export function resolveIslamicMoment(input: MomentInput): OfflineMomentBannerItem | null {
   const upcomingMilestones = findUpcomingMilestones(input);
   const nearest = upcomingMilestones[0];
-  const primary = resolveActiveMoment(input)
-    ?? resolveAyyamulBidhCountdown(input)
-    ?? (nearest ? moment(nearest.id, { daysRemaining: nearest.daysRemaining }) : null);
+  const active = resolveActiveMoment(input);
+  if (!active) {
+    return nearest ? { kind: 'offline-moment', ...countdownTo(nearest), upcomingMilestones } : null;
+  }
 
-  return primary && { kind: 'offline-moment', ...primary, upcomingMilestones };
+  const date = formatDayMonth(hijriAfter(input, 0).dateKey);
+  const { secondaryMoment } = active;
+  return {
+    kind: 'offline-moment',
+    ...active,
+    params: { ...active.params, date },
+    ...(secondaryMoment && {
+      secondaryMoment: { ...secondaryMoment, params: { ...secondaryMoment.params, date } },
+    }),
+    upcomingMilestones,
+  };
 }

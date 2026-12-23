@@ -32,8 +32,8 @@
         "body": "Beginne den Radschab mit Bittgebeten, Gedenken an Allah, Spenden und anderen guten Taten."
       },
       "ramadan_countdown": {
-        "title": "Ramadan in {{daysRemaining}} Tagen",
-        "title_one": "Ramadan in {{daysRemaining}} Tag",
+        "title": "Ramadan in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Ramadan in {{daysRemaining}} Tag ({{date}})",
         "body": "Nimm dir für den Ramadan Zeit für Anbetung und das Lesen des Korans."
       },
       "ramadan_active": {
@@ -63,8 +63,10 @@
         "body": "Wenn du kannst, faste freiwillig an Tasua und Aschura am 9. und 10. Muharram."
       },
       "ayyamul_bidh_countdown": {
-        "title": "Weiße Tage in {{daysRemaining}} Tagen",
-        "body": "Die Weißen Tage (13.–15. des islamischen Monats) rücken näher. Wenn du kannst, bereite dich auf das freiwillige Fasten vor."
+        "title": "Weiße Tage in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Weiße Tage in {{daysRemaining}} Tag ({{date}})",
+        "body": "Die Weißen Tage (13.–15. des islamischen Monats) rücken näher. Wenn du kannst, bereite dich auf das freiwillige Fasten vor.",
+        "dhulHijjahBody": "Die Weißen Tage (14.–15. Dhu l-Hiddscha) rücken näher. Wenn du kannst, bereite dich auf das freiwillige Fasten vor."
       },
       "eid_al_fitr": {
         "title": "Eid al-Fitr",
@@ -79,32 +81,61 @@
         "body": "Beginne das neue Hidschra-Jahr mit Bittgebeten, Besinnung und guten Taten."
       },
       "eid_al_fitr_countdown": {
-        "title": "Eid al-Fitr in {{daysRemaining}} Tagen",
-        "title_one": "Eid al-Fitr in {{daysRemaining}} Tag",
+        "title": "Eid al-Fitr in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Eid al-Fitr in {{daysRemaining}} Tag ({{date}})",
         "body": "Eid al-Fitr rückt näher. Bereite die Zakat al-Fitr rechtzeitig vor."
       },
       "arafah_countdown": {
-        "title": "Arafa-Tag in {{daysRemaining}} Tagen",
-        "title_one": "Arafa-Tag in {{daysRemaining}} Tag",
+        "title": "Arafa-Tag in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Arafa-Tag in {{daysRemaining}} Tag ({{date}})",
         "body": "Der Tag von Arafa (9. Dhu l-Hiddscha) rückt näher. Nimm dir Zeit für Bittgebete."
       },
       "eid_al_adha_countdown": {
-        "title": "Opferfest in {{daysRemaining}} Tagen",
-        "title_one": "Opferfest in {{daysRemaining}} Tag",
+        "title": "Opferfest in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Opferfest in {{daysRemaining}} Tag ({{date}})",
         "body": "Das Opferfest rückt näher. Plane dein Opfer, wenn du kannst."
       },
       "islamic_new_year_countdown": {
-        "title": "Hidschra-Neujahr in {{daysRemaining}} Tagen",
-        "title_one": "Hidschra-Neujahr in {{daysRemaining}} Tag",
+        "title": "Hidschra-Neujahr in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Hidschra-Neujahr in {{daysRemaining}} Tag ({{date}})",
         "body": "Der 1. Muharram rückt näher. Nimm dir Zeit für Bittgebete und Besinnung."
       },
       "ashura_countdown": {
-        "title": "Aschura in {{daysRemaining}} Tagen",
-        "title_one": "Aschura in {{daysRemaining}} Tag",
+        "title": "Aschura in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Aschura in {{daysRemaining}} Tag ({{date}})",
         "body": "Der 10. Muharram rückt näher. Merke dir den Termin vor."
       },
+      "maulid_nabi": {
+        "title": "Maulid an-Nabi",
+        "body": "Sprich Segenswünsche für den Propheten Muhammad und besinne dich auf seinen Charakter."
+      },
+      "isra_miraj": {
+        "title": "Isra und Miradsch",
+        "body": "Besinne dich auf die Bedeutung des Gebets in deinem Alltag."
+      },
+      "nuzulul_quran": {
+        "title": "Nuzulul Quran",
+        "body": "Nimm dir Zeit, den Koran zu lesen und über ihn nachzudenken."
+      },
+      "maulid_nabi_countdown": {
+        "title": "Maulid an-Nabi in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Maulid an-Nabi in {{daysRemaining}} Tag ({{date}})",
+        "body": "Maulid an-Nabi rückt näher. Sprich Segenswünsche für den Propheten und besinne dich auf seinen Charakter."
+      },
+      "isra_miraj_countdown": {
+        "title": "Isra und Miradsch in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Isra und Miradsch in {{daysRemaining}} Tag ({{date}})",
+        "body": "Das Gedenken an Isra und Miradsch rückt näher. Nimm dir Zeit, über die Bedeutung des Gebets nachzudenken."
+      },
+      "nuzulul_quran_countdown": {
+        "title": "Nuzulul Quran in {{daysRemaining}} Tagen ({{date}})",
+        "title_one": "Nuzulul Quran in {{daysRemaining}} Tag ({{date}})",
+        "body": "Nuzulul Quran rückt näher. Nimm dir Zeit für das Lesen des Korans."
+      },
       "upcomingTitle": "Nächste wichtige Termine",
-      "donationCta": "An IWKZ spenden"
+      "donationCta": "An IWKZ spenden",
+      "todayTag": "Heute ({{date}})",
+      "nextPreview": "Als Nächstes: {{event}}"
     },
     "donation": {
       "title": "Infaq & Zakat spenden",
