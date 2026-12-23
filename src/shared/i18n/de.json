@@ -387,7 +387,7 @@
     },
     "topics": {
       "popularTitle": "Beliebte Themen",
-      "navigationAiNote": "Mit KI-Unterst?tzung erstellte Themen helfen bei der Verssuche. Sie sind keine Fatwa und kein Tafsir.",
+      "navigationAiNote": "Mit KI-Unterstützung erstellte Themen helfen bei der Verssuche. Sie sind keine Fatwa und kein Tafsir.",
       "aiNote": "Die Versliste zu diesem Thema wurde mit KI-Unterstützung erstellt und ist noch nicht geprüft. Sie ist keine Fatwa und kein Tafsir.",
       "categories": {
         "prophets": "Propheten",
@@ -419,7 +419,7 @@
       "goal10": "10 Seiten/Tag (~15 Dschuz / Monat)",
       "goal20": "20 Seiten/Tag (in 30 Tagen fertig)",
       "pauseToggle": "Leseserie pausieren",
-      "reminderPausedNote": "Die t?gliche Erinnerung pausiert, solange die Leseserie pausiert ist.",
+      "reminderPausedNote": "Die tägliche Erinnerung pausiert, solange die Leseserie pausiert ist.",
       "reminderToggle": "Tägliche Erinnerung",
       "timeLabel": "Erinnerungszeit: {{time}}",
       "earlier": "-15 Min.",

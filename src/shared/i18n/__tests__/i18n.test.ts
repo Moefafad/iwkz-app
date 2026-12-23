@@ -55,6 +55,22 @@ describe('i18n resources', () => {
     }
   });
 
+  it('contains no corrupted characters in any locale', () => {
+    const corrupted: { locale: string; key: string; value: string }[] = [];
+    for (const [locale, entries] of [
+      ['id', idEntries],
+      ['en', enEntries],
+      ['de', deEntries],
+    ] as const) {
+      for (const [key, value] of entries) {
+        if (/\p{L}\?\p{L}/u.test(value) || value.includes('\uFFFD')) {
+          corrupted.push({ locale, key, value });
+        }
+      }
+    }
+    expect(corrupted).toEqual([]);
+  });
+
   it('contains no emoji codepoints in any locale', () => {
     for (const [locale, entries] of [
       ['id', idEntries],
