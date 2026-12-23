@@ -389,6 +389,25 @@ describe('static hygiene scanner self-test', () => {
     expect(
       scanNativeSourceHygiene(`let task = URLSession.shared.dataTask(with: u)`, 'A.swift'),
     ).not.toHaveLength(0);
+
+    expect(
+      collectExpoGoogleFontSpecifiers(
+        `
+        import { Inter_400Regular } from '@expo-google-fonts/inter';
+        export { Lexend_500Medium } from '@expo-google-fonts/lexend';
+        const s = require('@expo-google-fonts/source-sans-3');
+        const d = import('@expo-google-fonts/roboto');
+        import { Lexend_700Bold } from '@expo-google-fonts/lexend/700Bold';
+        `,
+        'fonts.ts',
+      ),
+    ).toEqual([
+      '@expo-google-fonts/inter',
+      '@expo-google-fonts/lexend',
+      '@expo-google-fonts/source-sans-3',
+      '@expo-google-fonts/roboto',
+      '@expo-google-fonts/lexend/700Bold',
+    ]);
   });
 
   it('ignores harmless comments, object.fetch(), copyright symbols, safe imports, and >= 12sp fonts', () => {
@@ -409,6 +428,60 @@ describe('static hygiene scanner self-test', () => {
     expect(scanNativeSourceHygiene(`// Do not use URLSession or OkHttp`, 'Ok.swift')).toEqual([]);
   });
 });
+
+const ALLOWED_FONT_SUBPATH_IMPORTS = [
+  '@expo-google-fonts/lexend/500Medium',
+  '@expo-google-fonts/lexend/600SemiBold',
+  '@expo-google-fonts/lexend/700Bold',
+  '@expo-google-fonts/scheherazade-new/400Regular',
+  '@expo-google-fonts/source-sans-3/400Regular',
+  '@expo-google-fonts/source-sans-3/500Medium',
+  '@expo-google-fonts/source-sans-3/600SemiBold',
+] as const;
+
+const BARE_FONT_PACKAGE_REGEX = /^@expo-google-fonts\/[^/]+$/;
+
+function collectExpoGoogleFontSpecifiers(sourceText: string, fileName: string): string[] {
+  const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind,
+  );
+  const specifiers: string[] = [];
+
+  const recordIfFont = (spec: string) => {
+    if (spec.startsWith('@expo-google-fonts/')) {
+      specifiers.push(spec);
+    }
+  };
+
+  const visit = (node: ts.Node) => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      recordIfFont(node.moduleSpecifier.text);
+    } else if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      recordIfFont(node.moduleSpecifier.text);
+    } else if (
+      ts.isCallExpression(node) &&
+      node.arguments.length === 1 &&
+      ts.isStringLiteralLike(node.arguments[0]!) &&
+      ((ts.isIdentifier(node.expression) && node.expression.text === 'require') ||
+        node.expression.kind === ts.SyntaxKind.ImportKeyword)
+    ) {
+      recordIfFont(node.arguments[0]!.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+
+  return specifiers;
+}
 
 describe('release hygiene invariants', () => {
   it('locks app.json privacy, exact permission sets, location flags, SDK 58 schema, and plugins', () => {
@@ -610,48 +683,32 @@ describe('release hygiene invariants', () => {
     expect(FONT_OFL_NOTICE).toContain('SIL OPEN FONT LICENSE Version 1.1');
   });
 
-  it('imports only per-weight @expo-google-fonts subpaths in typography.ts', () => {
-    const typographyPath = path.join(ROOT, 'src/shared/theme/typography.ts');
-    const sourceText = fs.readFileSync(typographyPath, 'utf8');
-    const sourceFile = ts.createSourceFile(
-      'src/shared/theme/typography.ts',
-      sourceText,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
+  it('imports only per-weight @expo-google-fonts subpaths in typography.ts and bans root barrels across app/ and src/', () => {
+    const typographyRelPath = 'src/shared/theme/typography.ts';
+    const typographySpecs = collectExpoGoogleFontSpecifiers(
+      fs.readFileSync(path.join(ROOT, typographyRelPath), 'utf8'),
+      typographyRelPath,
     );
-    const bareRootPackages = new Set([
-      '@expo-google-fonts/lexend',
-      '@expo-google-fonts/source-sans-3',
-      '@expo-google-fonts/scheherazade-new',
-    ]);
-    const bareImports: string[] = [];
-    const subpathImports: string[] = [];
+    const bareInTypography = typographySpecs.filter((spec) => BARE_FONT_PACKAGE_REGEX.test(spec));
+    expect(bareInTypography).toEqual([]);
+    expect([...typographySpecs].sort()).toEqual([...ALLOWED_FONT_SUBPATH_IMPORTS].sort());
 
-    const visit = (node: ts.Node) => {
-      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-        const spec = node.moduleSpecifier.text;
-        if (bareRootPackages.has(spec)) {
-          bareImports.push(spec);
-        } else if (
-          [...bareRootPackages].some((pkg) => spec.startsWith(`${pkg}/`))
-        ) {
-          subpathImports.push(spec);
+    const allSourceFiles = [
+      ...collectFiles('app', /\.(ts|tsx)$/),
+      ...collectFiles('src', /\.(ts|tsx)$/),
+    ];
+    const bareViolations: string[] = [];
+    for (const file of allSourceFiles) {
+      const specs = collectExpoGoogleFontSpecifiers(
+        fs.readFileSync(path.join(ROOT, file), 'utf8'),
+        file,
+      );
+      for (const spec of specs) {
+        if (BARE_FONT_PACKAGE_REGEX.test(spec)) {
+          bareViolations.push(`${file}: bare root font barrel "${spec}"`);
         }
       }
-      ts.forEachChild(node, visit);
-    };
-    visit(sourceFile);
-
-    expect(bareImports).toEqual([]);
-    expect(subpathImports).toEqual([
-      '@expo-google-fonts/lexend/500Medium',
-      '@expo-google-fonts/lexend/600SemiBold',
-      '@expo-google-fonts/lexend/700Bold',
-      '@expo-google-fonts/scheherazade-new/400Regular',
-      '@expo-google-fonts/source-sans-3/400Regular',
-      '@expo-google-fonts/source-sans-3/500Medium',
-      '@expo-google-fonts/source-sans-3/600SemiBold',
-    ]);
+    }
+    expect(bareViolations).toEqual([]);
   });
 });
