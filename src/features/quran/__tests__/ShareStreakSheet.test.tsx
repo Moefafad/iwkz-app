@@ -173,6 +173,57 @@ describe('ShareStreakSheet', () => {
     expect(shareAsync).not.toHaveBeenCalled();
   });
 
+  const abandonActions = {
+    'switching style': async (view: Awaited<ReturnType<typeof render>>) => {
+      await fireEvent.press(view.getByTestId('share-style-invite'));
+    },
+    'closing and reopening': async (view: Awaited<ReturnType<typeof render>>) => {
+      await view.rerender(sheet({ visible: false }));
+      await view.rerender(sheet());
+    },
+  };
+
+  it.each(Object.keys(abandonActions) as (keyof typeof abandonActions)[])(
+    're-enables sharing after %s while the capture never settles',
+    async (action) => {
+      deferredCapture();
+      const view = await render(sheet());
+      await fireEvent.press(view.getByTestId('share-streak-submit'));
+
+      await abandonActions[action](view);
+      expect(view.getByText('Bagikan gambar')).toBeTruthy();
+      await fireEvent.press(view.getByTestId('share-streak-submit'));
+
+      await waitFor(() => expect(shareAsync).toHaveBeenCalledTimes(1));
+      expect(mockCapture).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each(Object.keys(abandonActions) as (keyof typeof abandonActions)[])(
+    'keeps the newer share in flight when the capture abandoned by %s resolves late',
+    async (action) => {
+      const older = deferredCapture();
+      const newer = deferredCapture();
+      const view = await render(sheet());
+      await fireEvent.press(view.getByTestId('share-streak-submit'));
+      await abandonActions[action](view);
+      await fireEvent.press(view.getByTestId('share-streak-submit'));
+
+      await act(async () => older.resolve('file:///tmp/old.png'));
+
+      expect(isAvailable).not.toHaveBeenCalled();
+      expect(shareAsync).not.toHaveBeenCalled();
+      expect(view.getByText('Menyiapkan gambar...')).toBeTruthy();
+      await fireEvent.press(view.getByTestId('share-streak-submit'));
+      expect(mockCapture).toHaveBeenCalledTimes(2);
+
+      await act(async () => newer.resolve(URI));
+      await waitFor(() => expect(view.getByText('Bagikan gambar')).toBeTruthy());
+      expect(shareAsync).toHaveBeenCalledTimes(1);
+      expect(shareAsync).toHaveBeenCalledWith(URI, expect.objectContaining({ mimeType: 'image/png' }));
+    },
+  );
+
   it('keeps card text and chip borders above WCAG AA contrast', async () => {
     for (const style of ['progress', 'invite'] as const) {
       useSettingsStore.getState().setQuranShareStyle(style);

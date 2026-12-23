@@ -74,18 +74,20 @@ export function ShareStreakSheet({ visible, summary, onClose }: ShareStreakSheet
   const [isSharing, setIsSharing] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
-  // An error belongs to one open sheet showing one style.
+  // Busy and error state belong to one open sheet showing one style.
   const viewKey = `${visible}:${shareStyle}`;
   const [errorViewKey, setErrorViewKey] = useState(viewKey);
   if (errorViewKey !== viewKey) {
     setErrorViewKey(viewKey);
     setErrorKey(null);
+    setIsSharing(false);
   }
 
   // Close, style change and unmount all abandon a capture that is still running.
   useEffect(
     () => () => {
       sessionRef.current += 1;
+      sharingRef.current = false;
     },
     [viewKey],
   );
@@ -99,6 +101,7 @@ export function ShareStreakSheet({ visible, summary, onClose }: ShareStreakSheet
     const isStale = () => session !== sessionRef.current;
     try {
       const uri = await shotRef.current!.capture();
+      if (isStale()) return;
       const available = await Sharing.isAvailableAsync();
       if (isStale()) return;
       if (!available) {
@@ -109,8 +112,11 @@ export function ShareStreakSheet({ visible, summary, onClose }: ShareStreakSheet
     } catch {
       if (!isStale()) setErrorKey('quran.share.captureError');
     } finally {
-      sharingRef.current = false;
-      setIsSharing(false);
+      // An abandoned share must not release a newer one.
+      if (!isStale()) {
+        sharingRef.current = false;
+        setIsSharing(false);
+      }
     }
   };
 
