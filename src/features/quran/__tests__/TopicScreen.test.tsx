@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
 import i18n from '@/shared/i18n';
+import { LIGHT_TOKENS } from '@/shared/theme';
 
 import TopicScreen from '../../../../app/quran/topic/[topicId]';
 import { getAllSurahs, getTopicAyahs, getTopicById } from '../quranRepository';
@@ -84,6 +85,7 @@ beforeEach(async () => {
   useQuranStore.getState().reset();
   useSettingsStore.getState().resetSettings();
   await i18n.changeLanguage('id');
+  useSettingsStore.getState().setThemePreference('light');
   jest.mocked(getAllSurahs).mockResolvedValue([SURAH]);
   jest.mocked(getTopicById).mockResolvedValue(TOPIC);
   jest.mocked(getTopicAyahs).mockResolvedValue([AYAH]);
@@ -116,6 +118,27 @@ it('shows title, category, AI-draft note, and verbatim ayahs that open the reade
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/quran/[surahId]',
     params: { surahId: '2', ayah: '153' },
+  });
+});
+
+it('renders the stored Tanzil text intact when it carries a Bismillah prefix', async () => {
+  const prefix = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ';
+  const textUthmani = `${prefix}إِنَّآ أَرْسَلْنَا نُوحًا`;
+  jest.mocked(getTopicAyahs).mockResolvedValue([
+    { ...AYAH, surahId: 71, ayahNumber: 1, textUthmani, bismillahPrefixLen: prefix.length },
+  ]);
+  const view = await render(<TopicScreen />);
+  await waitFor(() => expect(view.getByTestId('topic-ayah-71-1')).toBeTruthy());
+
+  expect(view.getByText(textUthmani, { normalizer: (text) => text })).toBeTruthy();
+});
+
+it('draws the ayah row boundary with a 3:1 border token', async () => {
+  const view = await render(<TopicScreen />);
+  await waitFor(() => expect(view.getByTestId('topic-ayah-2-153')).toBeTruthy());
+
+  expect(StyleSheet.flatten(view.getByTestId('topic-ayah-2-153').props.style)).toMatchObject({
+    borderColor: LIGHT_TOKENS.iconMuted,
   });
 });
 

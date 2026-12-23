@@ -96,7 +96,7 @@ export default function QuranScreen() {
   const mutationError = useQuranStore((s) => s.mutationError);
   const hydrate = useQuranStore((s) => s.hydrate);
   const retry = useQuranStore((s) => s.retry);
-  const toggleBookmark = useQuranStore((s) => s.toggleBookmark);
+  const removeBookmark = useQuranStore((s) => s.removeBookmark);
   const clearMutationError = useQuranStore((s) => s.clearMutationError);
 
   const [segment, setSegment] = useState<SegmentMode>('surahs');
@@ -388,11 +388,11 @@ export default function QuranScreen() {
     [router],
   );
 
-  const handleToggleBookmark = useCallback(
+  const handleRemoveBookmark = useCallback(
     (surahId: number, ayahNumber: number) => {
-      void toggleBookmark(surahId, ayahNumber).catch(() => {});
+      void removeBookmark(surahId, ayahNumber).catch(() => {});
     },
-    [toggleBookmark],
+    [removeBookmark],
   );
 
   const lastReadSurah = readingProgress ? surahById.get(readingProgress.surahId) : null;
@@ -792,7 +792,7 @@ export default function QuranScreen() {
                       paddingVertical: 12,
                       borderRadius: 16,
                       borderWidth: 1,
-                      borderColor: tokens.border,
+                      borderColor: tokens.iconMuted,
                       backgroundColor: tokens.surface,
                     }}
                   >
@@ -973,7 +973,7 @@ export default function QuranScreen() {
                         surah: surahNameLatin,
                         ayah: ayah.ayahNumber,
                       })}
-                      onPress={() => handleToggleBookmark(ayah.surahId, ayah.ayahNumber)}
+                      onPress={() => handleRemoveBookmark(ayah.surahId, ayah.ayahNumber)}
                       style={{
                         width: 48,
                         height: 48,

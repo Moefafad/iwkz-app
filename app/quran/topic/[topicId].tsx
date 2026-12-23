@@ -7,7 +7,6 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  getAyahDisplayText,
   getAyahTranslationText,
   getTopicAyahs,
   getTopicById,
@@ -186,7 +185,7 @@ export default function QuranTopicScreen() {
                 gap: 8,
                 borderRadius: 16,
                 borderWidth: 1,
-                borderColor: tokens.border,
+                borderColor: tokens.iconMuted,
                 backgroundColor: tokens.surface,
               }}
             >
@@ -198,7 +197,7 @@ export default function QuranTopicScreen() {
                 allowFontScaling={false}
                 style={[ARABIC_TEXT_BASE_STYLE, preset, { color: tokens.textPrimary }]}
               >
-                {getAyahDisplayText(item.textUthmani, item.bismillahPrefixLen)}
+                {item.textUthmani}
               </Text>
               {quranTranslation !== 'none' ? (
                 <AppText color={tokens.textSecondary}>

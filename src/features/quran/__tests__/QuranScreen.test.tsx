@@ -3,12 +3,18 @@ import { StyleSheet } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
 import i18n from '@/shared/i18n';
+import { LIGHT_TOKENS } from '@/shared/theme';
 
 import QuranScreen from '../../../../app/(tabs)/quran';
 import { getAllSurahs, getAllTopics, getAyahsByKeys, searchAyahsFtsPage } from '../quranRepository';
 import type { Ayah, QuranSearchHit, QuranTopic, Surah } from '../types';
 import { useQuranStore } from '../useQuranStore';
-import { getBookmarks, getReadingProgress, toggleBookmark as toggleBookmarkRepo } from '../userQuranRepository';
+import {
+  getBookmarks,
+  getReadingProgress,
+  removeBookmark as removeBookmarkRepo,
+  toggleBookmark as toggleBookmarkRepo,
+} from '../userQuranRepository';
 
 jest.setTimeout(30_000);
 
@@ -126,6 +132,7 @@ beforeEach(async () => {
   useQuranStore.getState().reset();
   useSettingsStore.getState().resetSettings();
   await i18n.changeLanguage('id');
+  useSettingsStore.getState().setThemePreference('light');
 
   jest.mocked(getAllSurahs).mockResolvedValue(SAMPLE_SURAHS);
   jest.mocked(getAllTopics).mockResolvedValue([]);
@@ -265,15 +272,27 @@ describe('QuranScreen', () => {
       { surahId: 2, ayahNumber: 255, createdAt: 5000, note: null },
     ]);
     jest.mocked(getAyahsByKeys).mockResolvedValue([SAMPLE_AYAH]);
-    jest.mocked(toggleBookmarkRepo).mockResolvedValue({ bookmarked: false, bookmarks: [] });
+    let finishRemove: () => void = () => {};
+    jest.mocked(removeBookmarkRepo).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishRemove = () => resolve([]);
+        }),
+    );
 
     const view2 = await render(<QuranScreen />);
     await waitFor(() => expect(view2.getByText('Bookmark (1)')).toBeTruthy());
     await fireEvent.press(view2.getByTestId('segment-bookmarks'));
     await waitFor(() => expect(view2.getByTestId('bookmark-item-2-255')).toBeTruthy());
 
+    // A second tap queued before the row disappears must not recreate the bookmark.
     await fireEvent.press(view2.getByTestId('bookmark-remove-2-255'));
+    await fireEvent.press(view2.getByTestId('bookmark-remove-2-255'));
+    finishRemove();
     await waitFor(() => expect(view2.getByTestId('bookmarks-empty-state')).toBeTruthy());
+    await waitFor(() => expect(removeBookmarkRepo).toHaveBeenCalledTimes(2));
+    expect(removeBookmarkRepo).toHaveBeenLastCalledWith(2, 255);
+    expect(toggleBookmarkRepo).not.toHaveBeenCalled();
   });
 
   it('shows featured topic chips only while the query is empty and opens the topic', async () => {
@@ -295,6 +314,10 @@ describe('QuranScreen', () => {
       pathname: '/quran/topic/[topicId]',
       params: { topicId: 'larangan-khamr' },
     });
+
+    expect(
+      StyleSheet.flatten(view.getByTestId('topic-chip-larangan-khamr').props.style),
+    ).toMatchObject({ borderColor: LIGHT_TOKENS.primary });
 
     await fireEvent.changeText(view.getByTestId('quran-search-input'), 'sabar');
     expect(view.queryByTestId('topic-chip-larangan-khamr')).toBeNull();
@@ -320,6 +343,10 @@ describe('QuranScreen', () => {
     expect(headers).toEqual(['hdr-topics', 'hdr-surahs', 'hdr-ayahs']);
     expect(view.getByText('Topik Cocok (1)')).toBeTruthy();
     expect(view.getByTestId('search-expanded-note').props.children).toContain('khamr, memabukkan');
+
+    expect(
+      StyleSheet.flatten(view.getByTestId('search-topic-larangan-khamr').props.style),
+    ).toMatchObject({ borderColor: LIGHT_TOKENS.iconMuted });
 
     await fireEvent.press(view.getByTestId('search-topic-larangan-khamr'));
     expect(mockPush).toHaveBeenCalledWith({
