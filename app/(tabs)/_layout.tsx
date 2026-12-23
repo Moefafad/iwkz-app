@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { BookOpen, Clock, Compass, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, Compass, Home, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,9 +44,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: t('tabs.prayer'),
-          tabBarLabel: tabLabel(t('tabs.prayer')),
-          tabBarIcon: tabIcon(Clock),
+          title: t('tabs.home'),
+          tabBarLabel: tabLabel(t('tabs.home')),
+          tabBarIcon: tabIcon(Home),
         }}
       />
       <Tabs.Screen

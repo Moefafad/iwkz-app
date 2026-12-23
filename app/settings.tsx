@@ -184,7 +184,7 @@ function GpsStatusLine() {
   );
 }
 
-function TrackerSwitch({ label, testID, checked, disabled = false, onPress }: {
+function SettingsSwitch({ label, testID, checked, disabled = false, onPress }: {
   label: string;
   testID: string;
   checked: boolean;
@@ -268,7 +268,7 @@ function QuranTrackerSettings() {
 
   return (
     <Section title={t('settings.sections.quranTracker')}>
-      <TrackerSwitch
+      <SettingsSwitch
         testID="settings-tracker-toggle"
         label={t('settings.quranTracker.enabled')}
         checked={quranTrackerEnabled}
@@ -293,7 +293,7 @@ function QuranTrackerSettings() {
       {goalError ? (
         <AppText accessibilityLiveRegion="polite">{t('quran.errors.saveFailed')}</AppText>
       ) : null}
-      <TrackerSwitch
+      <SettingsSwitch
         testID="settings-quran-reminder-toggle"
         label={t('settings.quranTracker.reminderToggle')}
         checked={quranReminderEnabled}
@@ -470,6 +470,15 @@ export default function SettingsScreen() {
               />
             ))}
           </Chips>
+
+          <SettingsSwitch
+            testID="settings-home-moments-toggle"
+            label={t('settings.homeMoments.toggle')}
+            checked={settings.homeMomentsBannerEnabled}
+            onPress={() =>
+              settings.setHomeMomentsBannerEnabled(!useSettingsStore.getState().homeMomentsBannerEnabled)
+            }
+          />
 
           <View>
             <PermissionRow

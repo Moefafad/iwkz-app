@@ -1,14 +1,10 @@
-import {
-  Lexend_500Medium,
-  Lexend_600SemiBold,
-  Lexend_700Bold,
-} from '@expo-google-fonts/lexend';
-import { ScheherazadeNew_400Regular } from '@expo-google-fonts/scheherazade-new';
-import {
-  SourceSans3_400Regular,
-  SourceSans3_500Medium,
-  SourceSans3_600SemiBold,
-} from '@expo-google-fonts/source-sans-3';
+import { Lexend_500Medium } from '@expo-google-fonts/lexend/500Medium';
+import { Lexend_600SemiBold } from '@expo-google-fonts/lexend/600SemiBold';
+import { Lexend_700Bold } from '@expo-google-fonts/lexend/700Bold';
+import { ScheherazadeNew_400Regular } from '@expo-google-fonts/scheherazade-new/400Regular';
+import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
+import { SourceSans3_500Medium } from '@expo-google-fonts/source-sans-3/500Medium';
+import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
 import type { TextStyle } from 'react-native';
 
 export const FONT_FAMILIES = {

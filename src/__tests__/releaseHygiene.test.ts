@@ -609,4 +609,49 @@ describe('release hygiene invariants', () => {
     expect(FONT_OFL_NOTICE).toContain('SIL Global');
     expect(FONT_OFL_NOTICE).toContain('SIL OPEN FONT LICENSE Version 1.1');
   });
+
+  it('imports only per-weight @expo-google-fonts subpaths in typography.ts', () => {
+    const typographyPath = path.join(ROOT, 'src/shared/theme/typography.ts');
+    const sourceText = fs.readFileSync(typographyPath, 'utf8');
+    const sourceFile = ts.createSourceFile(
+      'src/shared/theme/typography.ts',
+      sourceText,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const bareRootPackages = new Set([
+      '@expo-google-fonts/lexend',
+      '@expo-google-fonts/source-sans-3',
+      '@expo-google-fonts/scheherazade-new',
+    ]);
+    const bareImports: string[] = [];
+    const subpathImports: string[] = [];
+
+    const visit = (node: ts.Node) => {
+      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+        const spec = node.moduleSpecifier.text;
+        if (bareRootPackages.has(spec)) {
+          bareImports.push(spec);
+        } else if (
+          [...bareRootPackages].some((pkg) => spec.startsWith(`${pkg}/`))
+        ) {
+          subpathImports.push(spec);
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+
+    expect(bareImports).toEqual([]);
+    expect(subpathImports).toEqual([
+      '@expo-google-fonts/lexend/500Medium',
+      '@expo-google-fonts/lexend/600SemiBold',
+      '@expo-google-fonts/lexend/700Bold',
+      '@expo-google-fonts/scheherazade-new/400Regular',
+      '@expo-google-fonts/source-sans-3/400Regular',
+      '@expo-google-fonts/source-sans-3/500Medium',
+      '@expo-google-fonts/source-sans-3/600SemiBold',
+    ]);
+  });
 });

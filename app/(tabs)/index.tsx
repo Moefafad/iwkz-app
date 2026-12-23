@@ -7,6 +7,12 @@ import { AppState, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  DonationCtaBar,
+  IslamicMomentStrip,
+  IwkzPortalSection,
+  resolveIslamicMoment,
+} from '@/features/home';
+import {
   berlinWallClockToEpochMs,
   formatEpochInTimeZone,
   getBerlinCalendarParts,
@@ -102,6 +108,7 @@ export function PrayerScreenContent() {
   const location = useSettingsStore((s) => s.lastKnownLocation);
   const alerts = useSettingsStore((s) => s.prayerAlerts);
   const preReminderMinutes = useSettingsStore((s) => s.preReminderMinutes);
+  const homeMomentsBannerEnabled = useSettingsStore((s) => s.homeMomentsBannerEnabled);
   const [sheetKey, setSheetKey] = useState<PrayerKey | null>(null);
   const permissions = useNotificationStatusStore((s) => s.permissions);
   const hasLoadedPermissions = useNotificationStatusStore((s) => s.hasLoadedPermissions);
@@ -155,6 +162,16 @@ export function PrayerScreenContent() {
   }, [todayKey, wantsFallback, location, fallbackTimeZone, nowMs]);
 
   const { yesterday, today, tomorrow, fallbackUnavailable } = resolved;
+  const islamicMoment = useMemo(() => {
+    const [year = 0, month = 1, day = 1] = today.dateKey.split('-').map(Number);
+    return resolveIslamicMoment({
+      year,
+      month,
+      day,
+      hijri: today.hijri,
+      hijriOverrides: today.source === 'iwkz-berlin' ? iwkzPrayerDataset.hijriOverrides : undefined,
+    });
+  }, [today.dateKey, today.hijri, today.source]);
   const snapshot = resolveScheduleSnapshot({ nowMs, yesterday, today, tomorrow });
   const nextTimezoneAbbr =
     today.source === 'iwkz-berlin'
@@ -314,6 +331,8 @@ export function PrayerScreenContent() {
             <WarningBanner message={t('prayer.staleGpsBanner')} actions={[refreshGps, backToBerlin]} />
           ) : null}
 
+          <IslamicMomentStrip item={islamicMoment} enabled={homeMomentsBannerEnabled} />
+
           <HeroCountdownCard
             snapshot={snapshot}
             source={today.source}
@@ -336,7 +355,11 @@ export function PrayerScreenContent() {
             ))}
           </Card>
 
+          <DonationCtaBar />
+
           <FridayCard highlighted={snapshot.isFridayHighlighted} jumat={today.jumat} />
+
+          <IwkzPortalSection />
 
           <View style={{ gap: 4 }}>
             <AppText size={12} lineHeight={16} color={tokens.textSecondary}>

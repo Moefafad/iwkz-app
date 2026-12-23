@@ -1,6 +1,6 @@
 {
   "tabs": {
-    "prayer": "Gebet",
+    "home": "Start",
     "qibla": "Qibla",
     "quran": "Koran"
   },
@@ -63,6 +63,21 @@
         "body": "Wenn du kannst, faste freiwillig an Tasua und Aschura am 9. und 10. Muharram."
       },
       "donationCta": "An IWKZ spenden"
+    },
+    "donation": {
+      "title": "IWKZ Berlin unterstützen",
+      "subtitle": "Unterstütze den Betrieb der Al-Falah-Moschee über iwkz.de/donation."
+    },
+    "portal": {
+      "title": "IWKZ-Portal",
+      "events": {
+        "title": "Veranstaltungen",
+        "subtitle": "iwkz.de/events-calendar"
+      },
+      "programs": {
+        "title": "Programme & Infos",
+        "subtitle": "iwkz.de"
+      }
     }
   },
   "prayer": {
@@ -440,6 +455,9 @@
       "off": "Aus",
       "m10": "10 Min.",
       "m15": "15 Min."
+    },
+    "homeMoments": {
+      "toggle": "Islamische Anlässe"
     },
     "permissions": {
       "notifLabel": "Benachrichtigungen",

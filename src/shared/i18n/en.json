@@ -1,6 +1,6 @@
 {
   "tabs": {
-    "prayer": "Prayer",
+    "home": "Home",
     "qibla": "Qibla",
     "quran": "Qur'an"
   },
@@ -63,6 +63,21 @@
         "body": "If you are able, consider voluntary fasting for Tasua and Ashura on 9–10 Muharram."
       },
       "donationCta": "Donate to IWKZ"
+    },
+    "donation": {
+      "title": "Support IWKZ Berlin",
+      "subtitle": "Support Masjid Al-Falah operations via iwkz.de/donation."
+    },
+    "portal": {
+      "title": "IWKZ Portal",
+      "events": {
+        "title": "Events Calendar",
+        "subtitle": "iwkz.de/events-calendar"
+      },
+      "programs": {
+        "title": "Programs & Info",
+        "subtitle": "iwkz.de"
+      }
     }
   },
   "prayer": {
@@ -440,6 +455,9 @@
       "off": "Off",
       "m10": "10 min",
       "m15": "15 min"
+    },
+    "homeMoments": {
+      "toggle": "Islamic Moments Strip"
     },
     "permissions": {
       "notifLabel": "Notification Permission",

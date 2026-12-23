@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import * as Linking from 'expo-linking';
 import { Platform, StyleSheet } from 'react-native';
 import notifee, { AndroidNotificationSetting, AuthorizationStatus } from 'react-native-notify-kit';
 
@@ -104,6 +105,10 @@ it('renders German labels', async () => {
   expect(view.getByText('Sonnenaufgang')).toBeTruthy();
   expect(view.getByText('Freitagsgebet Al-Falah')).toBeTruthy();
   expect(view.getByText('10 Min. vorher')).toBeTruthy();
+  expect(view.getByText('IWKZ Berlin unterstützen')).toBeTruthy();
+  expect(view.getByText('IWKZ-Portal')).toBeTruthy();
+  expect(view.getByText('Veranstaltungen')).toBeTruthy();
+  expect(view.getByText('Programme & Infos')).toBeTruthy();
 });
 
 it('warns when exact alarms are denied and opens the alarm settings', async () => {
@@ -183,4 +188,29 @@ it('names the cached city when GPS permission is denied and the local schedule i
   const banner = within(view.getByTestId('auto-gps-status-banner'));
   expect(banner.getByText('Izin lokasi ditolak. Menggunakan lokasi terakhir: Munich.')).toBeTruthy();
   expect(banner.queryByText(/Menggunakan jadwal IWKZ Berlin/)).toBeNull();
+});
+
+it('shows the collapsed Ayyamul Bidh moment strip on 2026-12-22 and hides it when disabled', async () => {
+  const view = await render(<PrayerScreen />);
+  const strip = view.getByTestId('islamic-moment-strip');
+  expect(within(strip).getByText('Ayyamul Bidh')).toBeTruthy();
+  expect(view.queryByTestId('islamic-moment-expanded-body')).toBeNull();
+
+  await act(async () => {
+    useSettingsStore.getState().setHomeMomentsBannerEnabled(false);
+  });
+  expect(view.queryByTestId('islamic-moment-strip')).toBeNull();
+});
+
+it('opens the static donation bar and IWKZ portal links externally', async () => {
+  const view = await render(<PrayerScreen />);
+
+  await fireEvent.press(view.getByTestId('home-donation-bar'));
+  expect(Linking.openURL).toHaveBeenCalledWith('https://iwkz.de/donation');
+
+  await fireEvent.press(view.getByTestId('portal-link-events'));
+  expect(Linking.openURL).toHaveBeenCalledWith('https://iwkz.de/events-calendar');
+
+  await fireEvent.press(view.getByTestId('portal-link-programs'));
+  expect(Linking.openURL).toHaveBeenCalledWith('https://iwkz.de');
 });

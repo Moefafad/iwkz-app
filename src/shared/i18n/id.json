@@ -1,6 +1,6 @@
 {
   "tabs": {
-    "prayer": "Jadwal",
+    "home": "Beranda",
     "qibla": "Kiblat",
     "quran": "Al-Qur'an"
   },
@@ -63,6 +63,21 @@
         "body": "Jika mampu, amalkan puasa sunah Tasua dan Asyura pada 9–10 Muharam."
       },
       "donationCta": "Donasi ke IWKZ"
+    },
+    "donation": {
+      "title": "Dukung IWKZ Berlin",
+      "subtitle": "Bantu operasional Masjid Al-Falah melalui iwkz.de/donation."
+    },
+    "portal": {
+      "title": "Portal IWKZ",
+      "events": {
+        "title": "Kalender Kegiatan",
+        "subtitle": "iwkz.de/events-calendar"
+      },
+      "programs": {
+        "title": "Program & Info",
+        "subtitle": "iwkz.de"
+      }
     }
   },
   "prayer": {
@@ -440,6 +455,9 @@
       "off": "Mati",
       "m10": "10 mnt",
       "m15": "15 mnt"
+    },
+    "homeMoments": {
+      "toggle": "Strip Momen Ibadah"
     },
     "permissions": {
       "notifLabel": "Izin Notifikasi",

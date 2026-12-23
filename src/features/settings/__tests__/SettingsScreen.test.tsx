@@ -266,3 +266,17 @@ it('shows Quran reminder permission denial independently of exact alarms', async
   expect(await view.findByTestId('quran-reminder-denied-note')).toBeTruthy();
   expect(view.queryByTestId('exact-alarm-denied-banner')).toBeNull();
 });
+
+it('toggles the Islamic moments strip setting', async () => {
+  const view = await render(<SettingsScreen />);
+  const toggle = view.getByTestId('settings-home-moments-toggle');
+  expect(useSettingsStore.getState().homeMomentsBannerEnabled).toBe(true);
+  expect(toggle.props.accessibilityState?.checked).toBe(true);
+
+  await fireEvent.press(toggle);
+  expect(useSettingsStore.getState().homeMomentsBannerEnabled).toBe(false);
+  expect(view.getByTestId('settings-home-moments-toggle').props.accessibilityState?.checked).toBe(false);
+
+  await fireEvent.press(view.getByTestId('settings-home-moments-toggle'));
+  expect(useSettingsStore.getState().homeMomentsBannerEnabled).toBe(true);
+});
