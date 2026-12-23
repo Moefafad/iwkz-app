@@ -474,6 +474,19 @@ export default function SettingsScreen() {
           <AppText color={muted}>{t(`settings.locationMode.${settings.locationMode}Desc`)}</AppText>
           {settings.locationMode === 'auto' ? <GpsStatusLine /> : null}
 
+          <View style={{ gap: 4 }}>
+            <SettingsSwitch
+              testID="settings-live-sync-toggle"
+              label={t('settings.liveSync.toggle')}
+              checked={settings.homeLiveSyncEnabled}
+              onPress={() => {
+                settings.setHomeLiveSyncEnabled(!useSettingsStore.getState().homeLiveSyncEnabled);
+                void syncPrayerNotifications();
+              }}
+            />
+            <AppText size={12} color={muted}>{t('settings.liveSync.desc')}</AppText>
+          </View>
+
           <AppText font="sansSemiBold">{t('settings.preReminder.label')}</AppText>
           <Chips>
             {PRE_REMINDERS.map(({ value, key }) => (

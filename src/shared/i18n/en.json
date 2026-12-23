@@ -497,6 +497,10 @@
       "m10": "10 min",
       "m15": "15 min"
     },
+    "liveSync": {
+      "toggle": "Sync Berlin Prayer Times",
+      "desc": "The app checks the public schedule at iwkz.de without sending personal data. The local schedule is used automatically when offline."
+    },
     "homeMoments": {
       "toggle": "Islamic Moments Strip"
     },

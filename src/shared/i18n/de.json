@@ -497,6 +497,10 @@
       "m10": "10 Min.",
       "m15": "15 Min."
     },
+    "liveSync": {
+      "toggle": "Berliner Gebetszeiten synchronisieren",
+      "desc": "Die App ruft den öffentlichen Gebetsplan von iwkz.de ab, ohne personenbezogene Daten zu senden. Offline wird automatisch der lokale Gebetsplan verwendet."
+    },
     "homeMoments": {
       "toggle": "Islamische Anlässe"
     },

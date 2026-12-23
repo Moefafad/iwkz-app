@@ -12,6 +12,7 @@ import type { IwkzPrayerDataset, PrayerSource } from '../types';
 export type HeroCountdownCardProps = {
   snapshot: ScheduleSnapshot;
   source: PrayerSource;
+  isLiveOnline?: boolean;
   dataStatus: IwkzPrayerDataset['dataStatus'];
   timezoneAbbr: string;
   preReminderMinutes: number;
@@ -20,6 +21,7 @@ export type HeroCountdownCardProps = {
 export function HeroCountdownCard({
   snapshot,
   source,
+  isLiveOnline,
   dataStatus,
   timezoneAbbr,
   preReminderMinutes,
@@ -34,7 +36,7 @@ export function HeroCountdownCard({
 
   const sourceMetaText =
     source === 'iwkz-berlin'
-      ? dataStatus === 'official-nocodb'
+      ? isLiveOnline || dataStatus === 'official-nocodb'
         ? t('prayer.sourceMeta', { tz })
         : t('prayer.sourceMetaBootstrap', { tz })
       : t('prayer.fallbackNotice');

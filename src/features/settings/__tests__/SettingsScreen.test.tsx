@@ -295,6 +295,29 @@ it('shows Quran reminder permission denial independently of exact alarms', async
   expect(view.queryByTestId('exact-alarm-denied-banner')).toBeNull();
 });
 
+it('toggles live Berlin sync and explains the request and offline fallback in each language', async () => {
+  const view = await render(<SettingsScreen />);
+  const toggle = () => view.getByTestId('settings-live-sync-toggle');
+  expect(toggle().props.accessibilityState.checked).toBe(true);
+  expect(view.getByText(/iwkz\.de.*tanpa mengirim data pribadi.*offline/i)).toBeTruthy();
+  await fireEvent.press(toggle());
+  expect(useSettingsStore.getState().homeLiveSyncEnabled).toBe(false);
+  expect(toggle().props.accessibilityState.checked).toBe(false);
+  await fireEvent.press(view.getByText('English'));
+  expect(view.getByText(/iwkz\.de.*without sending personal data.*offline/i)).toBeTruthy();
+  await fireEvent.press(view.getByText('Deutsch'));
+  expect(view.getByText(/öffentlichen Gebetsplan von iwkz\.de.*ohne personenbezogene Daten.*Offline.*automatisch.*verwendet/i)).toBeTruthy();
+  await fireEvent.press(toggle());
+  expect(useSettingsStore.getState().homeLiveSyncEnabled).toBe(true);
+});
+
+it('defaults to live sync for missing or invalid settings and preserves a saved opt-out', () => {
+  const current = useSettingsStore.getState();
+  expect(sanitizePersistedSettings({}, current).homeLiveSyncEnabled).toBe(true);
+  expect(sanitizePersistedSettings({ homeLiveSyncEnabled: 'false' }, current).homeLiveSyncEnabled).toBe(true);
+  expect(sanitizePersistedSettings({ homeLiveSyncEnabled: false }, current).homeLiveSyncEnabled).toBe(false);
+});
+
 it('toggles the Islamic moments strip setting', async () => {
   const view = await render(<SettingsScreen />);
   const toggle = view.getByTestId('settings-home-moments-toggle');

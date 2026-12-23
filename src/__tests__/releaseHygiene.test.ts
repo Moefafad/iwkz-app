@@ -140,6 +140,7 @@ function getPropertyKeyName(name: ts.PropertyName): string | null {
 
 export function scanTypeScriptHygiene(sourceText: string, fileName: string): string[] {
   const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const allowBareFetch = fileName.replace(/\\/g, '/') === 'src/features/prayer/iwkzPrayerApi.ts';
   const sourceFile = ts.createSourceFile(
     fileName,
     sourceText,
@@ -262,6 +263,7 @@ export function scanTypeScriptHygiene(sourceText: string, fileName: string): str
     } else if (
       ts.isIdentifier(node) &&
       BANNED_GLOBAL_IDENTIFIERS.has(node.text) &&
+      !(allowBareFetch && node.text === 'fetch') &&
       !isNonReferenceIdentifierPosition(node)
     ) {
       violations.push(`${fileName}: banned global identifier "${node.text}"`);
@@ -408,6 +410,22 @@ describe('static hygiene scanner self-test', () => {
       '@expo-google-fonts/roboto',
       '@expo-google-fonts/lexend/700Bold',
     ]);
+  });
+
+  it('allows bare fetch only in the IWKZ API client', () => {
+    const source = `fetch('https://www.iwkz.de/api/prayer-time');`;
+    expect(scanTypeScriptHygiene(source, 'src/features/prayer/iwkzPrayerApi.ts')).toEqual([]);
+    expect(scanTypeScriptHygiene(source, 'src\\features\\prayer\\iwkzPrayerApi.ts')).toEqual([]);
+    expect(scanTypeScriptHygiene(source, 'src/features/prayer/resolveIwkzBerlinDay.ts')).toHaveLength(1);
+    expect(scanTypeScriptHygiene(source, 'src/other/iwkzPrayerApi.ts')).toHaveLength(1);
+  });
+
+  it.each([
+    'new XMLHttpRequest()', "new WebSocket('wss://example.test')", "globalThis.fetch('/x')",
+    "global.fetch('/x')", "window['fetch']('/x')", 'reverseGeocodeAsync()',
+    "import axios from 'axios'", "require('@react-native-community/netinfo')",
+  ])('still rejects %s in the IWKZ API client', (source) => {
+    expect(scanTypeScriptHygiene(source, 'src/features/prayer/iwkzPrayerApi.ts')).toHaveLength(1);
   });
 
   it('ignores harmless comments, object.fetch(), copyright symbols, safe imports, and >= 12sp fonts', () => {

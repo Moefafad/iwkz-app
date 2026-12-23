@@ -56,6 +56,7 @@ export interface SettingsState {
   quranTranslation: QuranTranslation;
   quranFontSize: QuranFontSize;
   homeMomentsBannerEnabled: boolean;
+  homeLiveSyncEnabled: boolean;
   quranReaderMode: QuranReaderMode;
   quranTrackerEnabled: boolean;
   quranDailyPageGoal: QuranDailyPageGoal;
@@ -80,6 +81,7 @@ export interface SettingsActions {
   setQuranTranslation: (translation: QuranTranslation) => void;
   setQuranFontSize: (fontSize: QuranFontSize) => void;
   setHomeMomentsBannerEnabled: (homeMomentsBannerEnabled: boolean) => void;
+  setHomeLiveSyncEnabled: (homeLiveSyncEnabled: boolean) => void;
   setQuranReaderMode: (quranReaderMode: QuranReaderMode) => void;
   setQuranTrackerEnabled: (quranTrackerEnabled: boolean) => void;
   setQuranDailyPageGoal: (quranDailyPageGoal: QuranDailyPageGoal) => void;

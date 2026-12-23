@@ -145,6 +145,10 @@ export function sanitizePersistedSettings(
       typeof raw.homeMomentsBannerEnabled === 'boolean'
         ? raw.homeMomentsBannerEnabled
         : current.homeMomentsBannerEnabled,
+    homeLiveSyncEnabled:
+      typeof raw.homeLiveSyncEnabled === 'boolean'
+        ? raw.homeLiveSyncEnabled
+        : current.homeLiveSyncEnabled,
     quranReaderMode:
       VALID_READER_MODES.has(raw.quranReaderMode)
         ? (raw.quranReaderMode as QuranReaderMode)
@@ -190,6 +194,7 @@ export function createInitialSettings(): SettingsState {
     quranTranslation: initialLocale,
     quranFontSize: 'M',
     homeMomentsBannerEnabled: true,
+    homeLiveSyncEnabled: true,
     quranReaderMode: 'cards',
     quranTrackerEnabled: true,
     quranDailyPageGoal: 2,
@@ -268,6 +273,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setQuranFontSize: (quranFontSize: QuranFontSize) => set({ quranFontSize }),
 
       setHomeMomentsBannerEnabled: (homeMomentsBannerEnabled) => set({ homeMomentsBannerEnabled }),
+      setHomeLiveSyncEnabled: (homeLiveSyncEnabled) => set({ homeLiveSyncEnabled }),
       setQuranReaderMode: (quranReaderMode) => set({ quranReaderMode }),
       setQuranTrackerEnabled: (quranTrackerEnabled) => set({ quranTrackerEnabled }),
       setQuranDailyPageGoal: (quranDailyPageGoal) => set({ quranDailyPageGoal }),

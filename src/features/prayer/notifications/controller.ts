@@ -6,6 +6,7 @@ import type { AppLocale } from '@/features/settings/types';
 import i18n from '@/shared/i18n';
 
 import { getDeviceTimeZone } from '../berlinTime';
+import { useLivePrayerStore, type LivePrayerDay } from '../iwkzPrayerCache';
 import { OBLIGATORY_PRAYER_KEYS } from '../scheduleResolver';
 import type { IwkzPrayerDataset, PrayerKey } from '../types';
 import { notifyKitNotificationScheduler } from './notifyKitScheduler';
@@ -66,6 +67,7 @@ type SyncOptions = {
   scheduler?: NotificationScheduler;
   nowMs?: number;
   dataset?: IwkzPrayerDataset;
+  liveDays?: Record<string, LivePrayerDay>;
   timeZone?: string;
 };
 type SyncResult =
@@ -112,6 +114,7 @@ async function runSync(options: SyncOptions): Promise<SyncResult> {
     const permissions = updatePermissions(await scheduler.getPermissionSnapshot());
     plan = buildTriggerWindowPlan({
       nowMs, dataset, timeZone, copy,
+      liveDays: settings.homeLiveSyncEnabled ? options.liveDays ?? useLivePrayerStore.getState().days : undefined,
       effectiveSource: settings.locationMode === 'berlin' ? 'iwkz-berlin' : settings.effectivePrayerSource,
       lastKnownLocation: settings.lastKnownLocation,
       alerts: settings.prayerAlerts,

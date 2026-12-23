@@ -31,6 +31,7 @@ export type ResolvedPrayerDay = {
   weekday: number;
   timezoneAbbr: string;
   source: PrayerSource;
+  isLiveOnline?: boolean;
   prayers: Record<PrayerKey, ResolvedPrayerEntry>;
   orderedPrayers: ResolvedPrayerEntry[];
   hijri: HijriDate;

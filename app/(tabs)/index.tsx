@@ -22,6 +22,7 @@ import {
   resolveAdhanFallbackDay,
   resolveIwkzBerlinDay,
   resolveScheduleSnapshot,
+  useLivePrayerStore,
   type IwkzPrayerDataset,
   type PrayerKey,
 } from '@/features/prayer';
@@ -109,6 +110,9 @@ export function PrayerScreenContent() {
   const alerts = useSettingsStore((s) => s.prayerAlerts);
   const preReminderMinutes = useSettingsStore((s) => s.preReminderMinutes);
   const homeMomentsBannerEnabled = useSettingsStore((s) => s.homeMomentsBannerEnabled);
+  const homeLiveSyncEnabled = useSettingsStore((s) => s.homeLiveSyncEnabled);
+  const livePrayerDays = useLivePrayerStore((s) => s.days);
+  const activeLiveDays = homeLiveSyncEnabled ? livePrayerDays : undefined;
   const [sheetKey, setSheetKey] = useState<PrayerKey | null>(null);
   const permissions = useNotificationStatusStore((s) => s.permissions);
   const hasLoadedPermissions = useNotificationStatusStore((s) => s.hasLoadedPermissions);
@@ -130,7 +134,7 @@ export function PrayerScreenContent() {
   // Recomputed only when the local date or source changes, not on every tick.
   const resolved = useMemo(() => {
     const [year = 0, month = 1, day = 1] = todayKey.split('-').map(Number);
-    const resolveBerlin = (epochMs: number) => resolveIwkzBerlinDay(epochMs, iwkzPrayerDataset);
+    const resolveBerlin = (epochMs: number) => resolveIwkzBerlinDay(epochMs, iwkzPrayerDataset, activeLiveDays);
 
     if (wantsFallback && location) {
       const utcNoon = Date.UTC(year, month - 1, day, 12);
@@ -159,19 +163,18 @@ export function PrayerScreenContent() {
       tomorrow: resolveBerlin(berlinNoon + DAY_MS),
       fallbackUnavailable: false,
     };
-  }, [todayKey, wantsFallback, location, fallbackTimeZone, nowMs]);
+  }, [todayKey, wantsFallback, location, fallbackTimeZone, nowMs, activeLiveDays]);
 
   const { yesterday, today, tomorrow, fallbackUnavailable } = resolved;
   const islamicMoment = useMemo(() => {
     const [year = 0, month = 1, day = 1] = today.dateKey.split('-').map(Number);
-    return resolveIslamicMoment({
-      year,
-      month,
-      day,
-      hijri: today.hijri,
-      hijriOverrides: today.source === 'iwkz-berlin' ? iwkzPrayerDataset.hijriOverrides : undefined,
-    });
-  }, [today.dateKey, today.hijri, today.source]);
+    let hijriOverrides = today.source === 'iwkz-berlin' ? iwkzPrayerDataset.hijriOverrides : undefined;
+    if (hijriOverrides && today.isLiveOnline && today.hijri.source === 'iwkz-override') {
+      const { day, month, year } = today.hijri;
+      hijriOverrides = { ...hijriOverrides, [today.dateKey]: { day, month, year } };
+    }
+    return resolveIslamicMoment({ year, month, day, hijri: today.hijri, hijriOverrides });
+  }, [today.dateKey, today.hijri, today.source, today.isLiveOnline]);
   const snapshot = resolveScheduleSnapshot({ nowMs, yesterday, today, tomorrow });
   const nextTimezoneAbbr =
     today.source === 'iwkz-berlin'
@@ -343,6 +346,7 @@ export function PrayerScreenContent() {
           <HeroCountdownCard
             snapshot={snapshot}
             source={today.source}
+            isLiveOnline={today.isLiveOnline}
             dataStatus={iwkzPrayerDataset.dataStatus}
             timezoneAbbr={nextTimezoneAbbr}
             preReminderMinutes={preReminderMinutes}
@@ -372,7 +376,7 @@ export function PrayerScreenContent() {
             <AppText size={12} lineHeight={16} color={tokens.textSecondary}>
               {t('prayer.rukyatNote')}
             </AppText>
-            {today.source === 'iwkz-berlin' && iwkzPrayerDataset.dataStatus === 'verified-sample-bootstrap' ? (
+            {today.source === 'iwkz-berlin' && !today.isLiveOnline && iwkzPrayerDataset.dataStatus === 'verified-sample-bootstrap' ? (
               <AppText size={12} lineHeight={16} color={tokens.textSecondary}>
                 {t('prayer.bootstrapDataNote')}
               </AppText>

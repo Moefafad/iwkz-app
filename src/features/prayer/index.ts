@@ -10,3 +10,4 @@ export * from './scheduleResolver';
 export * from './notifications';
 export * from './location';
 export * from './usePrayerRuntimeSync';
+export * from './iwkzPrayerApi';

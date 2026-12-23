@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import { Platform, StyleSheet } from 'react-native';
 import notifee, { AndroidNotificationSetting, AuthorizationStatus } from 'react-native-notify-kit';
 
+import { parseIwkzLivePrayerPayload, useLivePrayerStore } from '@/features/prayer/iwkzPrayerApi';
 import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
 import { useNotificationStatusStore } from '@/features/prayer/notifications/controller';
 import { useSettingsStore } from '@/features/settings/store';
@@ -30,6 +31,7 @@ beforeEach(async () => {
   jest.requireMock('react-native-notify-kit').__resetNotifyKitMock();
   jest.clearAllMocks();
   useSettingsStore.getState().resetSettings();
+  useLivePrayerStore.getState().reset();
   useNotificationStatusStore.getState().reset();
   useAutoGpsStore.getState().reset();
   await i18n.changeLanguage('id');
@@ -60,6 +62,33 @@ it('shows the six times, provisional bootstrap label, and Dzuhur as the next pra
 
   await fireEvent.press(view.getByLabelText('Pengaturan'));
   expect(mockPush).toHaveBeenCalledWith('/settings');
+});
+
+it('shows live Berlin times and restores bundled times and notes when live sync is disabled', async () => {
+  const view = await render(<PrayerScreen />);
+  const entry = parseIwkzLivePrayerPayload({
+    date: '22.12', year: 2026, month: 12, day: 22,
+    subuh: '6:12', terbit: '8:14', dzuhur: '12:19', ashr: '13:48', maghrib: '16:06', isya: '17:53',
+    hijriahDate: 5, hijriahMonth: 'Ramadan', hijriahYear: 1448,
+  }, Date.now())!;
+  const bootstrapNote = i18n.t('prayer.bootstrapDataNote');
+
+  expect(view.getByText(bootstrapNote)).toBeTruthy();
+  await act(async () => { useLivePrayerStore.getState().setLiveDay(entry); });
+  for (const time of Object.values(entry.times)) {
+    expect(view.getAllByText(time).length).toBeGreaterThan(0);
+  }
+  expect(view.getByTestId('hero-source-meta').props.children).toBe(i18n.t('prayer.sourceMeta', { tz: 'CET' }));
+  expect(view.queryByText(bootstrapNote)).toBeNull();
+  expect(view.getByText(/5 Ramadan 1448/)).toBeTruthy();
+  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Ramadan, hari ke-5')).toBeTruthy();
+
+  await act(async () => { useSettingsStore.getState().setHomeLiveSyncEnabled(false); });
+  expect(view.getByText('06:07')).toBeTruthy();
+  expect(view.queryByText('06:12')).toBeNull();
+  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Ayyamul Bidh')).toBeTruthy();
+  expect(view.getByTestId('hero-source-meta').props.children).toContain('sementara (bootstrap)');
+  expect(view.getByText(bootstrapNote)).toBeTruthy();
 });
 
 it('does not highlight expired Subuh after Isya when tomorrow Subuh is next', async () => {

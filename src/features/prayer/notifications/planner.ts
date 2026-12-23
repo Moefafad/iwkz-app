@@ -2,6 +2,7 @@ import type { LastKnownLocation, PrayerAlerts, PreReminderMinutes } from '@/feat
 
 import { resolveAdhanFallbackDay } from '../adhanFallback';
 import { formatEpochInTimeZone, getBerlinCalendarParts } from '../berlinTime';
+import type { LivePrayerDay } from '../iwkzPrayerApi';
 import { resolveIwkzBerlinDay } from '../resolveIwkzBerlinDay';
 import { ALL_PRAYER_KEYS, OBLIGATORY_PRAYER_KEYS } from '../scheduleResolver';
 import type { IwkzPrayerDataset, PrayerSource, ResolvedPrayerDay } from '../types';
@@ -24,6 +25,7 @@ export function countDailyAlertSlots(alerts: PrayerAlerts, preReminderMinutes: P
 type PlanParams = {
   nowMs: number;
   dataset: IwkzPrayerDataset;
+  liveDays?: Record<string, LivePrayerDay>;
   effectiveSource: PrayerSource;
   lastKnownLocation: LastKnownLocation | null;
   alerts: PrayerAlerts;
@@ -35,7 +37,7 @@ type PlanParams = {
 };
 
 function resolvePlanningDays(params: PlanParams, maxDays: number) {
-  const { nowMs, dataset, effectiveSource, lastKnownLocation } = params;
+  const { nowMs, dataset, liveDays, effectiveSource, lastKnownLocation } = params;
   let usedFallbackUnavailable = false;
   if (effectiveSource === 'adhan-fallback' && lastKnownLocation) {
     const tz = params.timeZone || 'Europe/Berlin';
@@ -66,7 +68,7 @@ function resolvePlanningDays(params: PlanParams, maxDays: number) {
       year: date.getUTCFullYear(),
       month: date.getUTCMonth() + 1,
       day: date.getUTCDate(),
-    }, dataset);
+    }, dataset, liveDays);
   });
   return { days, usedFallbackUnavailable };
 }

@@ -14,6 +14,7 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useIwkzLivePrayerSync } from '@/features/prayer/iwkzPrayerApi';
 import { usePrayerRuntimeSync } from '@/features/prayer/usePrayerRuntimeSync';
 import { useQuranReminderSync } from '@/features/quran/quranReminderController';
 import { useSettingsStore } from '@/features/settings/store';
@@ -30,6 +31,7 @@ export default function RootLayout() {
   const { setColorScheme } = useColorScheme();
   const ready = fontsLoaded || Boolean(fontError);
   usePrayerRuntimeSync();
+  useIwkzLivePrayerSync();
   useQuranReminderSync();
 
   useEffect(() => {
