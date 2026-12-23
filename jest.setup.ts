@@ -118,6 +118,40 @@ jest.mock('expo-clipboard', () => ({
   getStringAsync: jest.fn(async () => ''),
 }));
 
+// Keeps the pan callbacks reachable: tests call them from the detected view's
+// `gesture` prop, since there is no native recogniser under Jest.
+jest.mock('react-native-gesture-handler', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native');
+  const createPan = () => {
+    const config: Record<string, unknown> = {};
+    const handlers: Record<string, unknown> = {};
+    const pan: Record<string, unknown> = { config, handlers };
+    for (const name of ['runOnJS', 'enabled', 'activeOffsetX', 'failOffsetY']) {
+      pan[name] = (value: unknown) => {
+        config[name] = value;
+        return pan;
+      };
+    }
+    for (const name of ['onBegin', 'onStart', 'onUpdate', 'onEnd', 'onFinalize']) {
+      pan[name] = (callback: unknown) => {
+        handlers[name] = callback;
+        return pan;
+      };
+    }
+    return pan;
+  };
+  return {
+    __esModule: true,
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children, gesture }: { children: unknown; gesture: unknown }) =>
+      React.cloneElement(children, { gesture }),
+    Gesture: { Pan: createPan },
+  };
+});
+
 jest.mock('react-native-reanimated', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');

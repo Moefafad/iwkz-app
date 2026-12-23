@@ -11,6 +11,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { usePrayerRuntimeSync } from '@/features/prayer/usePrayerRuntimeSync';
@@ -49,18 +50,20 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <SafeAreaProvider>
-      <View className={scheme === 'dark' ? 'dark flex-1' : 'flex-1'}>
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.background } }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="quran/[surahId]" />
-          <Stack.Screen name="quran/topic/[topicId]" />
-          <Stack.Screen name="settings" />
-        </Stack>
-      </View>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <View className={scheme === 'dark' ? 'dark flex-1' : 'flex-1'}>
+          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.background } }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="quran/[surahId]" />
+            <Stack.Screen name="quran/topic/[topicId]" />
+            <Stack.Screen name="settings" />
+          </Stack>
+        </View>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

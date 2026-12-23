@@ -240,6 +240,24 @@
       "actionsA11y": "Aktionen für {{surah}} Vers {{ayah}} öffnen",
       "bookmarkedA11y": "Vers mit Lesezeichen"
     },
+    "mushaf": {
+      "pageBadge": "S. {{page}}",
+      "pageFooter": "S. {{page}} / {{total}}",
+      "prevPage": "Vorherige Seite ←",
+      "nextPage": "→ Nächste Seite",
+      "markPageDone": "Seite {{page}} als gelesen markieren",
+      "pageDone": "Seite {{page}} heute gelesen",
+      "jumpTitle": "Springen zu",
+      "tabSurah": "Sure",
+      "tabJuz": "Dschuz",
+      "tabPage": "Seite",
+      "pageInputLabel": "Seitenzahl (1–604)",
+      "pageInputPlaceholder": "z. B. 42",
+      "pageInputInvalid": "Gib eine Zahl von 1 bis 604 ein.",
+      "goToPage": "Zur Seite",
+      "juzLabel": "Dschuz {{juz}}",
+      "loadingPage": "Seite wird geladen..."
+    },
     "empty": {
       "bookmarksTitle": "Noch keine Verse gespeichert",
       "bookmarksDesc": "Öffne beim Lesen das Menü eines Verses, um ihn hier zu speichern.",

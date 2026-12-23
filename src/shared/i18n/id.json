@@ -240,6 +240,24 @@
       "actionsA11y": "Buka aksi {{surah}} ayat {{ayah}}",
       "bookmarkedA11y": "Ayat di-bookmark"
     },
+    "mushaf": {
+      "pageBadge": "Hal. {{page}}",
+      "pageFooter": "Hal. {{page}} / {{total}}",
+      "prevPage": "Hal. Sebelumnya ←",
+      "nextPage": "→ Hal. Berikutnya",
+      "markPageDone": "Tandai Hal. {{page}} Selesai",
+      "pageDone": "Hal. {{page}} selesai hari ini",
+      "jumpTitle": "Lompat ke",
+      "tabSurah": "Surah",
+      "tabJuz": "Juz",
+      "tabPage": "Halaman",
+      "pageInputLabel": "Nomor halaman (1–604)",
+      "pageInputPlaceholder": "mis. 42",
+      "pageInputInvalid": "Masukkan angka 1 sampai 604.",
+      "goToPage": "Buka Halaman",
+      "juzLabel": "Juz {{juz}}",
+      "loadingPage": "Memuat halaman..."
+    },
     "empty": {
       "bookmarksTitle": "Belum ada ayat disimpan",
       "bookmarksDesc": "Buka menu pada ayat saat membaca untuk menyimpannya di sini.",

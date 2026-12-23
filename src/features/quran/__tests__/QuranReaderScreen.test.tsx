@@ -13,7 +13,15 @@ import {
   TANZIL_BISMILLAH_SHADDAH,
   TANZIL_BISMILLAH_STANDARD,
 } from '../bismillah';
-import { getAllSurahs, getAyahsByKeys, getAyahsBySurah, getSurahById } from '../quranRepository';
+import {
+  getAllJuzStarts,
+  getAllSurahs,
+  getAyahsByKeys,
+  getAyahsByPage,
+  getAyahsBySurah,
+  getPageStartForSurah,
+  getSurahById,
+} from '../quranRepository';
 import type { Ayah, Surah } from '../types';
 import { useQuranStore } from '../useQuranStore';
 import {
@@ -50,6 +58,9 @@ jest.mock('../quranRepository', () => {
     getSurahById: jest.fn(),
     getAyahsBySurah: jest.fn(),
     getAyahsByKeys: jest.fn().mockResolvedValue([]),
+    getAyahsByPage: jest.fn(),
+    getAllJuzStarts: jest.fn(),
+    getPageStartForSurah: jest.fn(),
   };
 });
 
@@ -138,6 +149,13 @@ const SURAH_MAP: Record<number, Surah> = {
   },
 };
 
+for (const [id, nameAr, nameLatin] of [
+  [112, 'الإخلاص', 'Al-Ikhlaas'],
+  [113, 'الفلق', 'Al-Falaq'],
+] as const) {
+  SURAH_MAP[id] = { ...SURAH_MAP[114]!, id, nameAr, nameLatin };
+}
+
 const AYAH_MAP: Record<number, Ayah[]> = {
   1: [
     {
@@ -223,6 +241,33 @@ const AYAH_MAP: Record<number, Ayah[]> = {
   ],
 };
 
+function pageAyah(surahId: number, ayahNumber: number, page: number, textUthmani: string): Ayah {
+  return {
+    ...AYAH_MAP[114]![0]!,
+    id: surahId * 1000 + ayahNumber,
+    surahId,
+    ayahNumber,
+    textUthmani,
+    page,
+  };
+}
+
+const PAGE_MAP: Record<number, Ayah[]> = {
+  1: AYAH_MAP[1]!,
+  2: [AYAH_MAP[2]![0]!],
+  42: [pageAyah(2, 253, 42, 'تِلْكَ ٱلرُّسُلُ')],
+  48: [AYAH_MAP[2]![1]!],
+  49: [pageAyah(2, 283, 49, 'وَإِن كُنتُمْ')],
+  582: [pageAyah(78, 1, 582, 'عَمَّ يَتَسَآءَلُونَ')],
+  600: AYAH_MAP[114]!,
+  604: [
+    pageAyah(112, 1, 604, 'قُلْ هُوَ ٱللَّهُ أَحَدٌ'),
+    pageAyah(113, 1, 604, 'قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ'),
+    AYAH_MAP[114]![0]!,
+  ],
+};
+SURAH_MAP[78] = { ...SURAH_MAP[114]!, id: 78, nameLatin: 'An-Naba' };
+
 beforeEach(async () => {
   jest.clearAllMocks();
   mockParams = { surahId: '1' };
@@ -235,6 +280,12 @@ beforeEach(async () => {
   jest.mocked(getAyahsBySurah).mockImplementation(async (id) => AYAH_MAP[id] ?? []);
   jest.mocked(getBookmarks).mockResolvedValue([]);
   jest.mocked(getReadingProgress).mockResolvedValue(null);
+  jest.mocked(getAyahsByPage).mockImplementation(async (page) => PAGE_MAP[page] ?? []);
+  jest.mocked(getAllJuzStarts).mockResolvedValue([
+    { juz: 1, surahId: 1, ayahNumber: 1, page: 1 },
+    { juz: 30, surahId: 78, ayahNumber: 1, page: 582 },
+  ]);
+  jest.mocked(getPageStartForSurah).mockImplementation(async (id) => (id === 114 ? 604 : null));
 });
 
 describe('QuranReaderScreen', () => {
@@ -595,5 +646,246 @@ describe('Quran reader tracker actions', () => {
     expect(logReadingPage).toHaveBeenCalledWith(todayDateKey, 604, todayGoal);
     expect(useQuranStore.getState().readingProgress).toEqual(progress);
     expect(useQuranStore.getState().trackerSummary.todayPages).toEqual([604]);
+  });
+});
+
+describe('Quran reader Mushaf mode', () => {
+  const useMushaf = () => useSettingsStore.getState().setQuranReaderMode('mushaf');
+
+  async function renderReader(params: typeof mockParams) {
+    mockParams = params;
+    const view = await render(<QuranReaderScreen />);
+    await waitFor(() => expect(view.getByTestId('reader-page-badge')).toBeTruthy());
+    return view;
+  }
+
+  type View = Awaited<ReturnType<typeof renderReader>>;
+
+  async function switchMode(view: View, mode: 'cards' | 'mushaf') {
+    await fireEvent.press(view.getByTestId('reading-options-button'));
+    await fireEvent.press(view.getByTestId(`reading-opt-mode-${mode}`));
+    await fireEvent.press(view.getByLabelText(i18n.t('common.close')));
+  }
+
+  async function jumpToPage(view: View, value: string) {
+    await fireEvent.press(view.getByTestId('reader-page-badge'));
+    await fireEvent.press(view.getByTestId('jump-tab-page'));
+    await fireEvent.changeText(view.getByTestId('jump-page-input'), value);
+    await fireEvent.press(view.getByTestId('jump-page-go'));
+  }
+
+  const expectBadge = (view: View, page: number) =>
+    waitFor(() =>
+      expect(view.getByTestId('reader-page-badge').props.accessibilityLabel).toBe(`Hal. ${page}`),
+    );
+
+  it('opens the Mushaf on the target ayah page, not page 1, and prefetches neighbors', async () => {
+    const view = await renderReader({ surahId: '2', ayah: '282' });
+    await switchMode(view, 'mushaf');
+
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-282')).toBeTruthy());
+    await expectBadge(view, 48);
+    expect(view.queryByTestId('ayah-card-2-282')).toBeNull();
+    expect(jest.mocked(getAyahsByPage).mock.calls.map(([page]) => page).sort()).toEqual([47, 48, 49]);
+  });
+
+  it('follows the ayah currently visible in the card list', async () => {
+    const view = await renderReader({ surahId: '2' });
+    await expectBadge(view, 2);
+
+    const list = view.getByTestId('reader-ayah-list');
+    await act(async () => {
+      list.props.onViewableItemsChanged({
+        viewableItems: [{ item: AYAH_MAP[2]![1], index: 1, isViewable: true }],
+        changed: [],
+      });
+    });
+    await expectBadge(view, 48);
+
+    await switchMode(view, 'mushaf');
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-282')).toBeTruthy());
+  });
+
+  it('renders one Bismillah banner and strips the prefix from the flowing ayah', async () => {
+    useMushaf();
+    jest.mocked(getAyahsByPage).mockResolvedValue([
+      {
+        ...AYAH_MAP[2]![0]!,
+        textUthmani: `${TANZIL_BISMILLAH_STANDARD} الٓمٓ`,
+        bismillahPrefixLen: TANZIL_BISMILLAH_STANDARD.length + 1,
+      },
+    ]);
+    const view = await renderReader({ surahId: '2' });
+    const node = await waitFor(() => view.getByTestId('mushaf-ayah-2-1'));
+
+    expect(view.getAllByText(TANZIL_BISMILLAH_STANDARD)).toHaveLength(1);
+    expect(node).toHaveTextContent('الٓمٓ ﴿١﴾', { exact: true });
+    expect(StyleSheet.flatten(view.getByTestId('mushaf-text-2').props.style)).toMatchObject({
+      fontFamily: 'ScheherazadeNew_400Regular',
+      fontSize: 28,
+      lineHeight: 60,
+      paddingVertical: 8,
+      includeFontPadding: true,
+      writingDirection: 'rtl',
+    });
+    expect(view.getByTestId('mushaf-text-2').props.allowFontScaling).toBe(false);
+  });
+
+  it('jumps to a typed page and rejects numbers outside 1..604', async () => {
+    useMushaf();
+    const view = await renderReader({ surahId: '2' });
+
+    await jumpToPage(view, '605');
+    expect(view.getByTestId('jump-page-error')).toBeTruthy();
+    await expectBadge(view, 2);
+
+    await fireEvent.changeText(view.getByTestId('jump-page-input'), '42');
+    expect(view.queryByTestId('jump-page-error')).toBeNull();
+    const inputStyle = StyleSheet.flatten(view.getByTestId('jump-page-input').props.style);
+    expect(inputStyle.borderColor).toBe(LIGHT_TOKENS.iconMuted);
+    await fireEvent.press(view.getByTestId('jump-page-go'));
+
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-253')).toBeTruthy());
+    await expectBadge(view, 42);
+    expect(view.queryByTestId('jump-page-input')).toBeNull();
+  });
+
+  it('jumps by Juz and by Surah inside the Mushaf', async () => {
+    useMushaf();
+    const view = await renderReader({ surahId: '2' });
+
+    await fireEvent.press(view.getByTestId('reader-page-badge'));
+    await fireEvent.press(view.getByTestId('jump-tab-juz'));
+    await fireEvent.press(await waitFor(() => view.getByTestId('jump-juz-30')));
+    await expectBadge(view, 582);
+
+    await fireEvent.press(view.getByTestId('reader-page-badge'));
+    await fireEvent.press(view.getByTestId('jump-surah-114'));
+    await expectBadge(view, 604);
+    expect(view.getByTestId('reader-header-title')).toHaveTextContent('Al-Ikhlaas');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('turns pages with an RTL swipe and with the footer buttons', async () => {
+    useMushaf();
+    const view = await renderReader({ surahId: '2', ayah: '282' });
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-282')).toBeTruthy());
+
+    const { gesture } = view.getByTestId('mushaf-gesture-target').props;
+    expect(gesture.config).toMatchObject({
+      activeOffsetX: [-24, 24],
+      failOffsetY: [-18, 18],
+      runOnJS: true,
+    });
+    await act(async () => gesture.handlers.onEnd({ translationX: 80, velocityX: 0 }, true));
+    await expectBadge(view, 49);
+
+    await fireEvent.press(view.getByTestId('mushaf-prev-page'));
+    await expectBadge(view, 48);
+    await fireEvent.press(view.getByTestId('mushaf-next-page'));
+    await expectBadge(view, 49);
+  });
+
+  it('opens the action sheet with the tapped ayah surah name', async () => {
+    useMushaf();
+    const view = await renderReader({ surahId: '114' });
+
+    await fireEvent.press(await waitFor(() => view.getByTestId('mushaf-ayah-112-1')));
+
+    expect(view.getByText('Al-Ikhlaas 112:1')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(view.getByTestId('mushaf-ayah-112-1').props.style).backgroundColor,
+    ).toBe(LIGHT_TOKENS.primarySubtle);
+  });
+
+  it('marks the page done with its first ayah and reflects the state', async () => {
+    useMushaf();
+    const original = useQuranStore.getState().togglePageCompleted;
+    const togglePageCompleted = jest.fn(original);
+    useQuranStore.setState({ togglePageCompleted });
+
+    const view = await renderReader({ surahId: '2', ayah: '282' });
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-282')).toBeTruthy());
+    await waitFor(() => expect(useQuranStore.getState().status).toBe('ready'));
+    const { todayDateKey } = useQuranStore.getState().trackerSummary;
+    jest.mocked(logReadingPage).mockResolvedValueOnce({
+      logs: [{ dateKey: todayDateKey, pageNumber: 48, loggedAt: 1 }],
+      goals: [],
+    });
+    expect(view.getByText('Tandai Hal. 48 Selesai')).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('mushaf-mark-page-done'));
+
+    expect(togglePageCompleted).toHaveBeenCalledWith(48, AYAH_MAP[2]![1]);
+    await waitFor(() => expect(view.getByText('Hal. 48 selesai hari ini')).toBeTruthy());
+    useQuranStore.setState({ togglePageCompleted: original });
+  });
+
+  it('replaces the route when the page starts in another surah on return to cards', async () => {
+    useMushaf();
+    const view = await renderReader({ surahId: '2' });
+    await jumpToPage(view, '600');
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-114-1')).toBeTruthy());
+
+    await switchMode(view, 'cards');
+
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: '/quran/[surahId]',
+      params: { surahId: '114', ayah: '1' },
+    });
+  });
+
+  it('scrolls to the page first ayah in place when returning within the same surah', async () => {
+    const scrollSpy = jest
+      .spyOn(FlatList.prototype, 'scrollToIndex')
+      .mockImplementation(() => {});
+    useMushaf();
+    const view = await renderReader({ surahId: '2' });
+    await jumpToPage(view, '48');
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-282')).toBeTruthy());
+
+    await switchMode(view, 'cards');
+
+    await waitFor(() =>
+      expect(scrollSpy).toHaveBeenCalledWith({ index: 1, animated: false, viewPosition: 0 }),
+    );
+    await expectBadge(view, 48);
+    expect(mockReplace).not.toHaveBeenCalled();
+    scrollSpy.mockRestore();
+  });
+
+  it('jumps to a page from the card list', async () => {
+    const view = await renderReader({ surahId: '2' });
+    await jumpToPage(view, '604');
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith({
+        pathname: '/quran/[surahId]',
+        params: { surahId: '112', ayah: '1' },
+      }),
+    );
+  });
+
+  it('waits for every surah name instead of showing part of a page', async () => {
+    useMushaf();
+    jest.mocked(getAllSurahs).mockResolvedValue([]);
+    const view = await renderReader({ surahId: '114' });
+
+    await waitFor(() => expect(useQuranStore.getState().status).toBe('ready'));
+    await waitFor(() => expect(view.getByText(i18n.t('quran.mushaf.loadingPage'))).toBeTruthy());
+    expect(view.queryByTestId('mushaf-ayah-114-1')).toBeNull();
+    expect(view.getByTestId('mushaf-mark-page-done').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('offers a retry when a page fails to load', async () => {
+    useMushaf();
+    jest.mocked(getAyahsByPage).mockRejectedValue(new Error('db closed'));
+    const view = await renderReader({ surahId: '2' });
+    const retry = await waitFor(() => view.getByTestId('mushaf-retry'));
+
+    jest.mocked(getAyahsByPage).mockImplementation(async (page) => PAGE_MAP[page] ?? []);
+    await fireEvent.press(retry);
+
+    await waitFor(() => expect(view.getByTestId('mushaf-ayah-2-1')).toBeTruthy());
   });
 });

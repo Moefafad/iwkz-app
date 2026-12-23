@@ -1,4 +1,4 @@
-import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AlertTriangle, ChevronLeft, SlidersHorizontal, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,18 +7,25 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  getAllJuzStarts,
+  getAyahsByPage,
   getAyahsBySurah,
+  getPageStartForSurah,
   getSurahById,
   getSurahLocalizedMeaning,
   makeAyahKey,
   resolveSearchLanguage,
   useQuranStore,
   type Ayah,
+  type JuzStart,
   type Surah,
 } from '@/features/quran';
 import { AyahActionSheet } from '@/features/quran/components/AyahActionSheet';
 import { AyahCard } from '@/features/quran/components/AyahCard';
+import { JumpSheet } from '@/features/quran/components/JumpSheet';
+import { MushafPageView } from '@/features/quran/components/MushafPageView';
 import { ReadingOptionsSheet } from '@/features/quran/components/ReadingOptionsSheet';
+import { MUSHAF_MAX_PAGE, MUSHAF_MIN_PAGE, clampMushafPage } from '@/features/quran/mushafLayout';
 import { useSettingsStore } from '@/features/settings/store';
 import { ActionButton, AppText, Card, IconButton, useAppTheme } from '@/shared/components';
 import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
@@ -26,6 +33,9 @@ import { ARABIC_PRESETS, ARABIC_TEXT_BASE_STYLE } from '@/shared/theme';
 const MAX_SCROLL_ATTEMPTS = 3;
 const SCROLL_RETRY_DELAY_MS = 80;
 const POST_LOAD_SETTLE_MS = 120;
+// Coverage of the viewport, not of the item: a long ayah may never be half visible.
+const VIEWABILITY_CONFIG = { viewAreaCoveragePercentThreshold: 20 };
+const NO_AYAHS: Ayah[] = [];
 
 function parsePositiveInt(value: string | string[] | undefined): number | null {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -55,6 +65,13 @@ export default function QuranReaderScreen() {
   const mutationError = useQuranStore((s) => s.mutationError);
   const hydrate = useQuranStore((s) => s.hydrate);
   const clearMutationError = useQuranStore((s) => s.clearMutationError);
+  const readerMode = useSettingsStore((s) => s.quranReaderMode);
+  const surahs = useQuranStore((s) => s.surahs);
+  const storeStatus = useQuranStore((s) => s.status);
+  const retryHydrate = useQuranStore((s) => s.retry);
+  const todayPages = useQuranStore((s) => s.trackerSummary.todayPages);
+  const togglePageCompleted = useQuranStore((s) => s.togglePageCompleted);
+  const refreshTrackerSummary = useQuranStore((s) => s.refreshTrackerSummary);
 
   const [loaded, setLoaded] = useState<{
     surahId: number;
@@ -71,6 +88,22 @@ export default function QuranReaderScreen() {
   const postLoadScrolledRef = useRef<string | null>(null);
   const userDraggedRef = useRef(false);
 
+  // Page and scroll positions belong to one route; new params start over.
+  const routeKey = `${validSurahId}:${targetAyah ?? ''}`;
+  const [mushafAt, setMushafAt] = useState<{ routeKey: string; page: number } | null>(null);
+  const [returnTo, setReturnTo] = useState<{ routeKey: string; ayahNumber: number } | null>(null);
+  const [listSession, setListSession] = useState(0);
+  const [visibleAt, setVisibleAt] = useState<Pick<Ayah, 'surahId' | 'page' | 'juz'> | null>(null);
+  const visibleAyahRef = useRef<Ayah | null>(null);
+  const [pages, setPages] = useState<Record<number, Ayah[]>>({});
+  const pageRequestsRef = useRef(new Map<number, Promise<Ayah[]>>());
+  const [failedPage, setFailedPage] = useState<number | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  // Bumped by every navigation so a slower earlier lookup cannot win.
+  const navigationRef = useRef(0);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const [juzStarts, setJuzStarts] = useState<JuzStart[]>([]);
+
   const isCurrentLoaded = validSurahId !== null && loaded?.surahId === validSurahId;
   const loading = validSurahId !== null && !isCurrentLoaded;
   const surah = isCurrentLoaded ? loaded.surah : null;
@@ -80,11 +113,135 @@ export default function QuranReaderScreen() {
   );
   const loadFailed = isCurrentLoaded ? loaded.failed : false;
 
+  const scrollAyah = returnTo?.routeKey === routeKey ? returnTo.ayahNumber : targetAyah;
   const targetIndex = useMemo(() => {
-    if (!targetAyah || ayahs.length === 0) return null;
-    const idx = ayahs.findIndex((item) => item.ayahNumber === targetAyah);
+    if (!scrollAyah || ayahs.length === 0) return null;
+    const idx = ayahs.findIndex((item) => item.ayahNumber === scrollAyah);
     return idx >= 0 ? idx : null;
-  }, [targetAyah, ayahs]);
+  }, [scrollAyah, ayahs]);
+
+  const anchorAyah = ayahs[targetIndex ?? 0];
+  const activePage =
+    mushafAt?.routeKey === routeKey ? mushafAt.page : (anchorAyah?.page ?? null);
+  const showMushaf = readerMode === 'mushaf' && activePage !== null;
+  const pageAyahs = activePage !== null ? pages[activePage] : undefined;
+
+  const surahById = useMemo(() => {
+    const map = new Map(surahs.map((item) => [item.id, item]));
+    if (surah && !map.has(surah.id)) map.set(surah.id, surah);
+    return map;
+  }, [surahs, surah]);
+
+  const loadPage = useCallback((page: number) => {
+    let request = pageRequestsRef.current.get(page);
+    if (!request) {
+      request = getAyahsByPage(page)
+        .then((rows) => {
+          if (rows.length === 0) throw new Error(`Mushaf page ${page} has no ayahs`);
+          setPages((current) => ({ ...current, [page]: rows }));
+          return rows;
+        })
+        .catch((error: unknown) => {
+          pageRequestsRef.current.delete(page);
+          throw error;
+        });
+      pageRequestsRef.current.set(page, request);
+    }
+    return request;
+  }, []);
+
+  useEffect(() => {
+    if (!showMushaf || activePage === null) return;
+    loadPage(activePage).catch(() => setFailedPage(activePage));
+    for (const neighbor of [activePage - 1, activePage + 1]) {
+      if (neighbor >= MUSHAF_MIN_PAGE && neighbor <= MUSHAF_MAX_PAGE) {
+        loadPage(neighbor).catch(() => {});
+      }
+    }
+  }, [showMushaf, activePage, loadAttempt, loadPage]);
+
+  // Keeps the "done today" state right after the date rolls over.
+  useEffect(() => {
+    if (showMushaf) refreshTrackerSummary();
+  }, [showMushaf, activePage, refreshTrackerSummary]);
+
+  useEffect(() => {
+    if (!jumpOpen || juzStarts.length > 0) return;
+    getAllJuzStarts()
+      .then(setJuzStarts)
+      .catch(() => {});
+  }, [jumpOpen, juzStarts.length]);
+
+  const showInCards = useCallback(
+    ({ surahId: nextSurahId, ayahNumber }: Pick<Ayah, 'surahId' | 'ayahNumber'>) => {
+      visibleAyahRef.current = null;
+      setVisibleAt(null);
+      if (nextSurahId !== validSurahId) {
+        router.replace({
+          pathname: '/quran/[surahId]',
+          params: { surahId: String(nextSurahId), ayah: String(ayahNumber) },
+        });
+        return;
+      }
+      setReturnTo({ routeKey, ayahNumber });
+      setListSession((session) => session + 1);
+    },
+    [validSurahId, routeKey, router],
+  );
+
+  const showPageInCards = useCallback(
+    (page: number) => {
+      const navigation = ++navigationRef.current;
+      const apply = (rows: Ayah[]) => {
+        if (navigation === navigationRef.current && rows[0]) showInCards(rows[0]);
+      };
+      const cached = pages[page];
+      if (cached) apply(cached);
+      else
+        loadPage(page)
+          .then(apply)
+          .catch(() => {});
+    },
+    [pages, loadPage, showInCards],
+  );
+
+  const showMushafPage = useCallback(
+    (page: number) => {
+      navigationRef.current += 1;
+      setMushafAt({ routeKey, page: clampMushafPage(page) });
+    },
+    [routeKey],
+  );
+
+  // A store subscription runs on the switch itself, before the other view renders.
+  useEffect(
+    () =>
+      useSettingsStore.subscribe((state, previous) => {
+        if (state.quranReaderMode === previous.quranReaderMode) return;
+        if (state.quranReaderMode === 'mushaf') {
+          const visible = visibleAyahRef.current;
+          const current = visible?.surahId === validSurahId ? visible : anchorAyah;
+          if (current) showMushafPage(current.page);
+        } else if (activePage !== null) {
+          showPageInCards(activePage);
+        }
+      }),
+    [validSurahId, anchorAyah, activePage, showMushafPage, showPageInCards],
+  );
+
+  const handleViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<Ayah>[] }) => {
+      const top = viewableItems.find((token) => token.isViewable)?.item;
+      if (!top) return;
+      visibleAyahRef.current = top;
+      setVisibleAt((current) =>
+        current?.surahId === top.surahId && current.page === top.page && current.juz === top.juz
+          ? current
+          : { surahId: top.surahId, page: top.page, juz: top.juz },
+      );
+    },
+    [],
+  );
 
   useEffect(() => {
     void hydrate();
@@ -123,10 +280,10 @@ export default function QuranReaderScreen() {
   }, [validSurahId]);
 
   useEffect(() => {
-    if (loading || !surah || targetAyah === null || targetIndex === null) {
+    if (readerMode !== 'cards' || loading || !surah || scrollAyah === null || targetIndex === null) {
       return;
     }
-    const scrollKey = `${surah.id}:${targetAyah}`;
+    const scrollKey = `${surah.id}:${scrollAyah}:${listSession}`;
     if (activeScrollKeyRef.current !== scrollKey) {
       activeScrollKeyRef.current = scrollKey;
       userDraggedRef.current = false;
@@ -220,7 +377,7 @@ export default function QuranReaderScreen() {
       if (timer) clearTimeout(timer);
       if (settleTimer) clearTimeout(settleTimer);
     };
-  }, [loading, surah, targetAyah, targetIndex, listLoadedKey]);
+  }, [readerMode, loading, surah, scrollAyah, targetIndex, listSession, listLoadedKey]);
 
   const bookmarkNotes = useMemo(
     () => new Map(bookmarks.map((b) => [makeAyahKey(b.surahId, b.ayahNumber), b.note])),
@@ -241,6 +398,12 @@ export default function QuranReaderScreen() {
     quranTranslation === 'none'
       ? t('quran.reader.arabicOnlyBadge')
       : quranTranslation.toUpperCase();
+
+  const pageSurah = showMushaf ? surahById.get(pageAyahs?.[0]?.surahId ?? 0) : undefined;
+  const headerSurah = pageSurah ?? surah;
+  const visible = visibleAt?.surahId === validSurahId ? visibleAt : null;
+  const currentPage = showMushaf ? activePage : (visible?.page ?? anchorAyah?.page ?? null);
+  const currentJuz = (showMushaf ? pageAyahs?.[0] : (visible ?? anchorAyah))?.juz ?? 1;
 
   const header = (
     <View
@@ -271,9 +434,9 @@ export default function QuranReaderScreen() {
           lineHeight={22}
           numberOfLines={2}
         >
-          {surah ? surah.nameLatin : t('quran.title')}
+          {headerSurah ? headerSurah.nameLatin : t('quran.title')}
         </AppText>
-        {surah ? (
+        {headerSurah ? (
           <AppText
             testID="reader-header-sub"
             size={12}
@@ -281,10 +444,38 @@ export default function QuranReaderScreen() {
             color={tokens.textSecondary}
             numberOfLines={1}
           >
-            {t('quran.reader.headerSub', { surahId: surah.id, count: surah.ayahCount })}
+            {t('quran.reader.headerSub', {
+              surahId: headerSurah.id,
+              count: headerSurah.ayahCount,
+            })}
           </AppText>
         ) : null}
       </View>
+      {surah && currentPage !== null ? (
+        <Pressable
+          testID="reader-page-badge"
+          accessibilityRole="button"
+          accessibilityLabel={t('quran.mushaf.pageBadge', { page: currentPage })}
+          accessibilityHint={t('quran.mushaf.jumpTitle')}
+          onPress={() => setJumpOpen(true)}
+          android_ripple={{ color: tokens.border }}
+          style={{
+            minWidth: 48,
+            minHeight: 48,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 8,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: tokens.iconMuted,
+            backgroundColor: tokens.surface,
+          }}
+        >
+          <AppText font="sansSemiBold" size={12} lineHeight={16}>
+            {t('quran.mushaf.pageBadge', { page: currentPage })}
+          </AppText>
+        </Pressable>
+      ) : null}
       <Pressable
         testID="reading-options-button"
         accessibilityRole="button"
@@ -353,6 +544,37 @@ export default function QuranReaderScreen() {
   const preset = ARABIC_PRESETS[quranFontSize];
   const meaning = getSurahLocalizedMeaning(surah, meaningLang);
   const revelation = t(`quran.revelation.${surah.revelationType}`);
+  const missingSurahInfo = pageAyahs?.some((item) => !surahById.has(item.surahId)) ?? false;
+  const pageFailed =
+    (!pageAyahs && failedPage === activePage) || (missingSurahInfo && storeStatus === 'error');
+
+  const retryPage = () => {
+    if (storeStatus === 'error') void retryHydrate();
+    setFailedPage(null);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
+
+  const jumpToPage = (page: number) => {
+    setJumpOpen(false);
+    if (readerMode === 'mushaf') showMushafPage(page);
+    else showPageInCards(page);
+  };
+
+  const jumpToSurah = (nextSurahId: number) => {
+    setJumpOpen(false);
+    if (readerMode === 'mushaf') {
+      const navigation = ++navigationRef.current;
+      getPageStartForSurah(nextSurahId)
+        .then((page) => {
+          if (page !== null && navigation === navigationRef.current) showMushafPage(page);
+        })
+        .catch(() => {});
+    } else if (nextSurahId === surah.id) {
+      showInCards({ surahId: nextSurahId, ayahNumber: 1 });
+    } else {
+      navigateSurah(nextSurahId);
+    }
+  };
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: tokens.background }}>
@@ -395,118 +617,162 @@ export default function QuranReaderScreen() {
       ) : null}
 
       <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-        <FlashList<Ayah>
-          key={surah.id}
-          ref={listRef}
-          data={ayahs}
-          keyExtractor={(item) => `${item.surahId}:${item.ayahNumber}`}
-          onLoad={() => setListLoadedKey(`${surah.id}:${targetAyah ?? 0}`)}
-          onScrollBeginDrag={() => {
-            userDraggedRef.current = true;
-          }}
-          extraData={{ quranTranslation, quranFontSize, bookmarkKeys, bookmarkNotes, readingProgress }}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingTop: 12,
-            paddingBottom: 32,
-          }}
-          ListHeaderComponent={
-            <View style={{ gap: 12, paddingBottom: 12 }}>
-              <Card style={{ alignItems: 'center', gap: 4 }}>
-                <Text
-                  allowFontScaling={false}
-                  style={[
-                    ARABIC_TEXT_BASE_STYLE,
-                    { fontSize: 28, lineHeight: 60, textAlign: 'center', color: tokens.textPrimary },
-                  ]}
-                >
-                  {surah.nameAr}
-                </Text>
-                <AppText font="lexendSemiBold" size={18} lineHeight={24} style={{ textAlign: 'center' }}>
-                  {surah.nameLatin}
+        {showMushaf ? (
+          pageFailed ? (
+            <View style={{ flex: 1, padding: 16, justifyContent: 'center' }}>
+              <Card style={{ gap: 12 }}>
+                <AppText font="lexendSemiBold" size={16} lineHeight={22}>
+                  {t('quran.loadError')}
                 </AppText>
-                <AppText size={13} lineHeight={18} color={tokens.textSecondary} style={{ textAlign: 'center' }}>
-                  {`${meaning} · ${revelation} · ${t('quran.ayahCount', { count: surah.ayahCount })}`}
-                </AppText>
+                <ActionButton testID="mushaf-retry" label={t('common.retry')} onPress={retryPage} />
               </Card>
-
-              {surah.hasStandaloneBismillah && surah.bismillahText ? (
-                <View
-                  testID="bismillah-banner"
-                  style={{
-                    paddingVertical: 12,
-                    paddingHorizontal: 16,
-                    borderRadius: 16,
-                    backgroundColor: tokens.primarySubtle,
-                    borderWidth: 1,
-                    borderColor: tokens.border,
-                    alignItems: 'center',
-                  }}
-                >
+            </View>
+          ) : (
+            <MushafPageView
+              page={activePage}
+              ayahs={pageAyahs ?? NO_AYAHS}
+              surahById={surahById}
+              fontSize={quranFontSize}
+              isPageCompletedToday={todayPages.includes(activePage)}
+              selectedAyahKey={
+                actionAyah ? makeAyahKey(actionAyah.surahId, actionAyah.ayahNumber) : null
+              }
+              onPressAyah={setActionAyah}
+              onChangePage={showMushafPage}
+              onTogglePageCompleted={(page, firstAyah) => {
+                // A failed write surfaces through the mutationError banner.
+                togglePageCompleted(page, firstAyah).catch(() => {});
+              }}
+            />
+          )
+        ) : (
+          <FlashList<Ayah>
+            key={surah.id}
+            testID="reader-ayah-list"
+            ref={listRef}
+            data={ayahs}
+            keyExtractor={(item) => `${item.surahId}:${item.ayahNumber}`}
+            onViewableItemsChanged={handleViewableItemsChanged}
+            viewabilityConfig={VIEWABILITY_CONFIG}
+            onLoad={() => setListLoadedKey(`${surah.id}:${scrollAyah ?? 0}:${listSession}`)}
+            onScrollBeginDrag={() => {
+              userDraggedRef.current = true;
+            }}
+            extraData={{ quranTranslation, quranFontSize, bookmarkKeys, bookmarkNotes, readingProgress }}
+            ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingTop: 12,
+              paddingBottom: 32,
+            }}
+            ListHeaderComponent={
+              <View style={{ gap: 12, paddingBottom: 12 }}>
+                <Card style={{ alignItems: 'center', gap: 4 }}>
                   <Text
                     allowFontScaling={false}
                     style={[
                       ARABIC_TEXT_BASE_STYLE,
-                      preset,
-                      { textAlign: 'center', color: tokens.primaryTextOnSubtle },
+                      { fontSize: 28, lineHeight: 60, textAlign: 'center', color: tokens.textPrimary },
                     ]}
                   >
-                    {surah.bismillahText}
+                    {surah.nameAr}
                   </Text>
+                  <AppText font="lexendSemiBold" size={18} lineHeight={24} style={{ textAlign: 'center' }}>
+                    {surah.nameLatin}
+                  </AppText>
+                  <AppText size={13} lineHeight={18} color={tokens.textSecondary} style={{ textAlign: 'center' }}>
+                    {`${meaning} · ${revelation} · ${t('quran.ayahCount', { count: surah.ayahCount })}`}
+                  </AppText>
+                </Card>
+
+                {surah.hasStandaloneBismillah && surah.bismillahText ? (
+                  <View
+                    testID="bismillah-banner"
+                    style={{
+                      paddingVertical: 12,
+                      paddingHorizontal: 16,
+                      borderRadius: 16,
+                      backgroundColor: tokens.primarySubtle,
+                      borderWidth: 1,
+                      borderColor: tokens.border,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text
+                      allowFontScaling={false}
+                      style={[
+                        ARABIC_TEXT_BASE_STYLE,
+                        preset,
+                        { textAlign: 'center', color: tokens.primaryTextOnSubtle },
+                      ]}
+                    >
+                      {surah.bismillahText}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            }
+            renderItem={({ item }) => (
+              <AyahCard
+                ayah={item}
+                surahNameLatin={surah.nameLatin}
+                translation={quranTranslation}
+                fontSize={quranFontSize}
+                isBookmarked={Boolean(bookmarkKeys[makeAyahKey(item.surahId, item.ayahNumber)])}
+                isLastRead={
+                  readingProgress?.surahId === item.surahId &&
+                  readingProgress?.ayahNumber === item.ayahNumber
+                }
+                bookmarkNote={bookmarkNotes.get(makeAyahKey(item.surahId, item.ayahNumber))}
+                onOpenActions={setActionAyah}
+              />
+            )}
+            ListFooterComponent={
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: 12,
+                  paddingTop: 20,
+                  paddingBottom: 24,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <ActionButton
+                    testID="prev-surah-button"
+                    label={t('quran.reader.prevSurah')}
+                    disabled={surah.id <= 1}
+                    onPress={() => navigateSurah(surah.id - 1)}
+                  />
                 </View>
-              ) : null}
-            </View>
-          }
-          renderItem={({ item }) => (
-            <AyahCard
-              ayah={item}
-              surahNameLatin={surah.nameLatin}
-              translation={quranTranslation}
-              fontSize={quranFontSize}
-              isBookmarked={Boolean(bookmarkKeys[makeAyahKey(item.surahId, item.ayahNumber)])}
-              isLastRead={
-                readingProgress?.surahId === item.surahId &&
-                readingProgress?.ayahNumber === item.ayahNumber
-              }
-              bookmarkNote={bookmarkNotes.get(makeAyahKey(item.surahId, item.ayahNumber))}
-              onOpenActions={setActionAyah}
-            />
-          )}
-          ListFooterComponent={
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: 12,
-                paddingTop: 20,
-                paddingBottom: 24,
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <ActionButton
-                  testID="prev-surah-button"
-                  label={t('quran.reader.prevSurah')}
-                  disabled={surah.id <= 1}
-                  onPress={() => navigateSurah(surah.id - 1)}
-                />
+                <View style={{ flex: 1 }}>
+                  <ActionButton
+                    testID="next-surah-button"
+                    label={t('quran.reader.nextSurah')}
+                    disabled={surah.id >= 114}
+                    onPress={() => navigateSurah(surah.id + 1)}
+                  />
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <ActionButton
-                  testID="next-surah-button"
-                  label={t('quran.reader.nextSurah')}
-                  disabled={surah.id >= 114}
-                  onPress={() => navigateSurah(surah.id + 1)}
-                />
-              </View>
-            </View>
-          }
-        />
+            }
+          />
+        )}
       </View>
 
       <ReadingOptionsSheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} />
+      <JumpSheet
+        visible={jumpOpen}
+        currentSurahId={headerSurah?.id ?? surah.id}
+        currentJuz={currentJuz}
+        currentPage={currentPage ?? MUSHAF_MIN_PAGE}
+        surahs={[...surahById.values()]}
+        juzStarts={juzStarts}
+        onJumpToPage={jumpToPage}
+        onJumpToSurah={jumpToSurah}
+        onClose={() => setJumpOpen(false)}
+      />
       <AyahActionSheet
         ayah={actionAyah}
-        surahNameLatin={surah.nameLatin}
+        surahNameLatin={surahById.get(actionAyah?.surahId ?? 0)?.nameLatin ?? surah.nameLatin}
         translation={quranTranslation}
         onClose={() => setActionAyah(null)}
       />

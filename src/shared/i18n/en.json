@@ -240,6 +240,24 @@
       "actionsA11y": "Open actions for {{surah}} verse {{ayah}}",
       "bookmarkedA11y": "Bookmarked verse"
     },
+    "mushaf": {
+      "pageBadge": "Page {{page}}",
+      "pageFooter": "Page {{page}} / {{total}}",
+      "prevPage": "Previous page ←",
+      "nextPage": "→ Next page",
+      "markPageDone": "Mark page {{page}} done",
+      "pageDone": "Page {{page}} done today",
+      "jumpTitle": "Jump to",
+      "tabSurah": "Surah",
+      "tabJuz": "Juz",
+      "tabPage": "Page",
+      "pageInputLabel": "Page number (1–604)",
+      "pageInputPlaceholder": "e.g. 42",
+      "pageInputInvalid": "Enter a number from 1 to 604.",
+      "goToPage": "Go to page",
+      "juzLabel": "Juz {{juz}}",
+      "loadingPage": "Loading page..."
+    },
     "empty": {
       "bookmarksTitle": "No saved verses yet",
       "bookmarksDesc": "Open the menu on any verse while reading to save it here.",
