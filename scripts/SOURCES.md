@@ -20,7 +20,7 @@ The compiler checks calendar coverage, time formatting, daily prayer order, and 
 
 ## Adhan notification audio
 
-`assets/audio/adhan_short.mp3` is a temporary project-generated 2.0 s 528 Hz soft sine-tone placeholder (CC0 / self-generated via `ffmpeg`, mono 44.1 kHz 64 kbps MP3, <= 30 s) copied to `android/app/src/main/res/raw/adhan_short.mp3` by `plugins/with-adhan-sound.ts`. Replace it before public release with an authorized Masjid Al-Falah IWKZ muadzin recording or a verified CC0 audio clip (<= 30 s, lowercase filename).
+`assets/audio/adhan_short.mp3` is a commercial-safe Adhan opening Takbir clip (`28.4 s`, `00:01.10–00:29.50` — 4× *Allahu Akbar*, stopping before the Subuh-only *Tatswib* so it is valid for all 5 obligatory prayers; normalized via `loudnorm`, `0.12 s` fade-in / `0.5 s` fade-out, mono 44.1 kHz 64 kbps MP3, `227,831` bytes, `<= 30 s`, metadata stripped), provided by the project owner as cleared for commercial use and copied to `android/app/src/main/res/raw/adhan_short.mp3` by `plugins/with-adhan-sound.ts`.
 
 ## App icon, splash screen & monochrome notification icon
 
