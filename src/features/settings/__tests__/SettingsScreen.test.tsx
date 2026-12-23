@@ -5,6 +5,7 @@ import notifee, { AuthorizationStatus } from 'react-native-notify-kit';
 
 import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
 import { useNotificationStatusStore } from '@/features/prayer/notifications/controller';
+import { useQuranStore } from '@/features/quran/useQuranStore';
 import { TANZIL_COPYRIGHT_NOTICE } from '@/features/quran/tanzilLicense';
 import { FONT_OFL_NOTICE } from '@/shared/theme';
 import {
@@ -18,6 +19,8 @@ import SettingsScreen from '../../../../app/settings';
 
 // The first render transforms React Native lazily, which exceeds 5 s on a cold cache.
 jest.setTimeout(30_000);
+
+jest.mock('react-native-notify-kit');
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -33,6 +36,7 @@ jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 beforeEach(async () => {
   jest.requireMock('react-native-notify-kit').__resetNotifyKitMock();
   jest.clearAllMocks();
+  useQuranStore.getState().reset();
   useSettingsStore.getState().resetSettings();
   useNotificationStatusStore.getState().reset();
   useAutoGpsStore.getState().reset();
@@ -226,4 +230,39 @@ it.each([
   await waitFor(() => expect(useNotificationStatusStore.getState().hasLoadedPermissions).toBe(true));
   expect(within(view.getByTestId('permission-row-battery')).getByText(badge)).toBeTruthy();
   expect(Boolean(view.queryByTestId('battery-guide-note'))).toBe(optimized !== false);
+});
+
+it('renders tracker controls and applies a 10-page goal through the Quran store', async () => {
+  const setDailyPageGoal = jest.spyOn(useQuranStore.getState(), 'setDailyPageGoal').mockResolvedValue();
+  const view = await render(<SettingsScreen />);
+  expect(view.getByText('Quran Tracker')).toBeTruthy();
+  await fireEvent.press(view.getByTestId('settings-tracker-toggle'));
+  expect(useSettingsStore.getState().quranTrackerEnabled).toBe(false);
+  await fireEvent.press(view.getByTestId('settings-tracker-toggle'));
+  await fireEvent.press(view.getByTestId('settings-quran-goal-10'));
+  expect(setDailyPageGoal).toHaveBeenCalledWith(10);
+});
+
+it('opts into the daily reminder and adjusts the local time', async () => {
+  const view = await render(<SettingsScreen />);
+  await fireEvent.press(view.getByTestId('settings-quran-reminder-toggle'));
+  await waitFor(() => expect(useSettingsStore.getState().quranReminderEnabled).toBe(true));
+  await waitFor(() => expect(notifee.createTriggerNotification).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'iwkz-quran:daily' }),
+    expect.anything(),
+  ));
+  await fireEvent.press(view.getByRole('radio', { name: '21:30' }));
+  await fireEvent.press(view.getByTestId('settings-quran-reminder-later'));
+  expect(useSettingsStore.getState().quranReminderTime).toBe('21:45');
+});
+
+it('shows Quran reminder permission denial independently of exact alarms', async () => {
+  const granted = await notifee.getNotificationSettings();
+  jest.mocked(notifee.getNotificationSettings).mockResolvedValue({
+    ...granted, authorizationStatus: AuthorizationStatus.DENIED,
+  });
+  const view = await render(<SettingsScreen />);
+  await fireEvent.press(view.getByTestId('settings-quran-reminder-toggle'));
+  expect(await view.findByTestId('quran-reminder-denied-note')).toBeTruthy();
+  expect(view.queryByTestId('exact-alarm-denied-banner')).toBeNull();
 });
