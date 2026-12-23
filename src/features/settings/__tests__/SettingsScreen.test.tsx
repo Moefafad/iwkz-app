@@ -380,6 +380,16 @@ it('enables Quran translation in the app locale when given a different language'
   expect(useSettingsStore.getState()).toMatchObject({ locale: 'id', quranTranslation: 'id' });
 });
 
+it.each([
+  { raw: { locale: 'invalid', quranTranslation: 'en' } },
+  { raw: { quranTranslation: 'en' } },
+])('falls back quranTranslation to current.locale when persisted locale is missing or invalid ($raw)', ({ raw }) => {
+  useSettingsStore.getState().setLocale('id');
+  const hydrated = sanitizePersistedSettings(raw, useSettingsStore.getState());
+
+  expect(hydrated).toMatchObject({ locale: 'id', quranTranslation: 'id' });
+});
+
 it('repairs a stale Quran translation when reselecting the active language', async () => {
   useSettingsStore.setState({ locale: 'id', quranTranslation: 'en' });
   const view = await render(<SettingsScreen />);

@@ -421,7 +421,7 @@ export default function QuranReaderScreen() {
   );
 
   const optionsBadge =
-    quranTranslation === 'none'
+    effectiveTranslation === 'none'
       ? t('quran.reader.arabicOnlyBadge')
       : locale.toUpperCase();
 

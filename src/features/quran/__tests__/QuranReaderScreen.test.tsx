@@ -393,6 +393,7 @@ describe('QuranReaderScreen', () => {
     expect(view.getByText(/^Die Kuh ·/)).toBeTruthy();
 
     await fireEvent.press(view.getByTestId('reading-opt-trans-show'));
+    expect(view.getByTestId('reading-opt-trans-show').props.accessibilityState?.checked).toBe(true);
     expect(view.getByText('Übersetzung anzeigen')).toBeTruthy();
     expect(view.getByText('Alif-Lam-Mim.')).toBeTruthy();
     expect(view.queryByText('Alif, Lam, Meem.')).toBeNull();

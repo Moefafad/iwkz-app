@@ -726,6 +726,7 @@ export default function QuranScreen() {
           <FlashList<SearchListItem>
             data={searchItems}
             keyExtractor={(item) => item.id}
+            extraData={{ locale, tokens }}
             ListHeaderComponent={listHeader}
             ListFooterComponent={searchFooter}
             ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
@@ -868,6 +869,7 @@ export default function QuranScreen() {
           <FlashList<Surah>
             data={surahs}
             keyExtractor={(item) => String(item.id)}
+            extraData={{ locale, tokens }}
             ListHeaderComponent={listHeader}
             ListFooterComponent={surahFooter}
             ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
@@ -884,6 +886,7 @@ export default function QuranScreen() {
           <FlashList<BookmarkItem>
             data={bookmarkItems}
             keyExtractor={(item) => makeAyahKey(item.ayah.surahId, item.ayah.ayahNumber)}
+            extraData={{ effectiveTranslation, locale, quranFontSize, tokens }}
             ListHeaderComponent={listHeader}
             ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
             contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 }}
