@@ -16,6 +16,55 @@
     "tbd": "TBD",
     "version": "Version"
   },
+  "home": {
+    "moments": {
+      "ayyamul_bidh_eve": {
+        "title": "Morgen beginnen die Weißen Tage",
+        "body": "Die Weißen Tage beginnen morgen. Wenn du kannst, faste freiwillig vom 13. bis 15. dieses islamischen Monats."
+      },
+      "ayyamul_bidh": {
+        "title": "Weiße Tage",
+        "body": "Wenn du kannst, faste freiwillig vom 13. bis 15. dieses islamischen Monats.",
+        "dhulHijjahBody": "Wenn du kannst, faste freiwillig am 14. und 15. Dhu l-Hiddscha."
+      },
+      "rajab_start": {
+        "title": "Beginn des Radschab",
+        "body": "Beginne den Radschab mit Bittgebeten, Gedenken an Allah, Spenden und anderen guten Taten."
+      },
+      "ramadan_countdown": {
+        "title": "Ramadan in {{daysRemaining}} Tagen",
+        "title_one": "Ramadan in {{daysRemaining}} Tag",
+        "body": "Nimm dir für den Ramadan Zeit für Anbetung und das Lesen des Korans."
+      },
+      "ramadan_active": {
+        "title": "Ramadan, Tag {{day}}",
+        "body": "Nutze den {{day}}. Tag des Ramadan für Anbetung, das Lesen des Korans und gute Taten."
+      },
+      "ramadan_last_ten": {
+        "title": "Die letzten zehn Tage des Ramadan",
+        "body": "Eid al-Fitr beginnt in {{daysToEid}} Tagen. Bereite die Zakat al-Fitr vor und entrichte die Zakat al-Mal, falls sie fällig ist.",
+        "body_one": "Eid al-Fitr beginnt in {{daysToEid}} Tag. Bereite die Zakat al-Fitr vor und entrichte die Zakat al-Mal, falls sie fällig ist.",
+        "bodyWithoutEidDate": "Bereite vor Eid al-Fitr die Zakat al-Fitr vor und entrichte die Zakat al-Mal, falls sie fällig ist."
+      },
+      "dhul_hijjah_first_nine": {
+        "title": "Beginn des Dhu l-Hiddscha",
+        "body": "Nutze die ersten Tage des Dhu l-Hiddscha für das Gedenken an Allah, Spenden und andere gute Taten."
+      },
+      "arafah_day": {
+        "title": "Tag von Arafa",
+        "body": "Nimm dir am Tag von Arafa Zeit für Bittgebete. Wer nicht am Haddsch teilnimmt, kann freiwillig fasten."
+      },
+      "tasua_eve": {
+        "title": "Morgen ist Tasua",
+        "body": "Morgen ist der 9. Muharram. Wenn du kannst, bereite dich auf das freiwillige Fasten am 9. und 10. Muharram vor."
+      },
+      "tasua_ashura": {
+        "title": "Tasua und Aschura",
+        "body": "Wenn du kannst, faste freiwillig an Tasua und Aschura am 9. und 10. Muharram."
+      },
+      "donationCta": "An IWKZ spenden"
+    }
+  },
   "prayer": {
     "sourceBerlin": "Berlin · IWKZ Al-Falah",
     "sourceAutoCity": "Auto · {{city}}",

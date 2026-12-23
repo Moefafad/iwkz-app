@@ -16,6 +16,55 @@
     "tbd": "TBD",
     "version": "Version"
   },
+  "home": {
+    "moments": {
+      "ayyamul_bidh_eve": {
+        "title": "White Days begin tomorrow",
+        "body": "The White Days begin tomorrow. If you are able, consider voluntary fasting on days 13–15 of this Hijri month."
+      },
+      "ayyamul_bidh": {
+        "title": "White Days",
+        "body": "If you are able, consider voluntary fasting on days 13–15 of this Hijri month.",
+        "dhulHijjahBody": "If you are able, consider voluntary fasting on 14–15 Dhu al-Hijjah."
+      },
+      "rajab_start": {
+        "title": "Start of Rajab",
+        "body": "Welcome Rajab with prayer, remembrance, charity, and other good deeds."
+      },
+      "ramadan_countdown": {
+        "title": "Ramadan in {{daysRemaining}} days",
+        "title_one": "Ramadan in {{daysRemaining}} day",
+        "body": "Prepare for Ramadan by making time for worship and Quran reading."
+      },
+      "ramadan_active": {
+        "title": "Ramadan, day {{day}}",
+        "body": "Spend day {{day}} of Ramadan in worship, reading the Quran, and giving to others."
+      },
+      "ramadan_last_ten": {
+        "title": "The last ten days of Ramadan",
+        "body": "Eid al-Fitr arrives in {{daysToEid}} days. Prepare Zakat al-Fitr and pay Zakat al-Mal if it is due.",
+        "body_one": "Eid al-Fitr arrives in {{daysToEid}} day. Prepare Zakat al-Fitr and pay Zakat al-Mal if it is due.",
+        "bodyWithoutEidDate": "Prepare Zakat al-Fitr before Eid al-Fitr and pay Zakat al-Mal if it is due."
+      },
+      "dhul_hijjah_first_nine": {
+        "title": "Start of Dhu al-Hijjah",
+        "body": "Spend the first days of Dhu al-Hijjah in remembrance, charity, and other good deeds."
+      },
+      "arafah_day": {
+        "title": "Day of Arafah",
+        "body": "Make time for supplication on the Day of Arafah. Voluntary fasting is encouraged for those who are not performing Hajj."
+      },
+      "tasua_eve": {
+        "title": "Tasua is tomorrow",
+        "body": "Tomorrow is 9 Muharram. If you are able, prepare to fast voluntarily on 9–10 Muharram for Tasua and Ashura."
+      },
+      "tasua_ashura": {
+        "title": "Tasua and Ashura",
+        "body": "If you are able, consider voluntary fasting for Tasua and Ashura on 9–10 Muharram."
+      },
+      "donationCta": "Donate to IWKZ"
+    }
+  },
   "prayer": {
     "sourceBerlin": "Berlin · IWKZ Al-Falah",
     "sourceAutoCity": "Auto · {{city}}",

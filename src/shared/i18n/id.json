@@ -16,6 +16,55 @@
     "tbd": "TBD",
     "version": "Versi"
   },
+  "home": {
+    "moments": {
+      "ayyamul_bidh_eve": {
+        "title": "Besok Ayyamul Bidh",
+        "body": "Ayyamul Bidh dimulai besok. Jika mampu, niatkan puasa sunah pada tanggal 13–15 bulan Hijriah ini."
+      },
+      "ayyamul_bidh": {
+        "title": "Ayyamul Bidh",
+        "body": "Jika mampu, amalkan puasa sunah Ayyamul Bidh pada tanggal 13–15 bulan Hijriah ini.",
+        "dhulHijjahBody": "Jika mampu, amalkan puasa sunah pada 14–15 Dzulhijjah."
+      },
+      "rajab_start": {
+        "title": "Awal Rajab",
+        "body": "Sambut awal Rajab dengan memperbanyak doa, zikir, sedekah, dan amal baik."
+      },
+      "ramadan_countdown": {
+        "title": "Ramadan H-{{daysRemaining}}",
+        "title_one": "Ramadan H-{{daysRemaining}}",
+        "body": "Siapkan diri menyambut Ramadan dengan menata waktu untuk ibadah dan membaca Al-Qur’an."
+      },
+      "ramadan_active": {
+        "title": "Ramadan, hari ke-{{day}}",
+        "body": "Isi hari ke-{{day}} Ramadan dengan ibadah, membaca Al-Qur’an, dan berbagi."
+      },
+      "ramadan_last_ten": {
+        "title": "Sepuluh hari terakhir Ramadan",
+        "body": "Idulfitri tiba dalam {{daysToEid}} hari. Siapkan Zakat Fitrah dan tunaikan Zakat Mal jika sudah wajib.",
+        "body_one": "Idulfitri tiba dalam {{daysToEid}} hari. Siapkan Zakat Fitrah dan tunaikan Zakat Mal jika sudah wajib.",
+        "bodyWithoutEidDate": "Siapkan Zakat Fitrah menjelang Idulfitri dan tunaikan Zakat Mal jika sudah wajib."
+      },
+      "dhul_hijjah_first_nine": {
+        "title": "Awal Dzulhijjah",
+        "body": "Isi hari-hari awal Dzulhijjah dengan zikir, sedekah, dan amal saleh."
+      },
+      "arafah_day": {
+        "title": "Hari Arafah",
+        "body": "Perbanyak doa pada hari Arafah. Bagi yang tidak berhaji, puasa Arafah adalah amalan sunah."
+      },
+      "tasua_eve": {
+        "title": "Besok Tasua",
+        "body": "Besok 9 Muharam. Jika mampu, siapkan puasa sunah Tasua dan Asyura pada 9–10 Muharam."
+      },
+      "tasua_ashura": {
+        "title": "Tasua dan Asyura",
+        "body": "Jika mampu, amalkan puasa sunah Tasua dan Asyura pada 9–10 Muharam."
+      },
+      "donationCta": "Donasi ke IWKZ"
+    }
+  },
   "prayer": {
     "sourceBerlin": "Berlin · IWKZ Al-Falah",
     "sourceAutoCity": "Auto · {{city}}",
