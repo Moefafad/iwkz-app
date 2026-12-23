@@ -71,7 +71,7 @@ it('shows live Berlin times and restores bundled times and notes when live sync 
   const entry = parseIwkzLivePrayerPayload({
     date: '22.12', year: 2026, month: 12, day: 22,
     subuh: '6:12', terbit: '8:14', dzuhur: '12:19', ashr: '13:48', maghrib: '16:06', isya: '17:53',
-    hijriahDate: 5, hijriahMonth: 'Ramadan', hijriahYear: 1448,
+    hijriahDate: 12, hijriahMonth: 'Rajab', hijriahYear: 1448,
   }, Date.now())!;
   const bootstrapNote = i18n.t('prayer.bootstrapDataNote');
 
@@ -82,8 +82,8 @@ it('shows live Berlin times and restores bundled times and notes when live sync 
   }
   expect(view.getByTestId('hero-source-meta').props.children).toBe(i18n.t('prayer.sourceMeta', { tz: 'CET' }));
   expect(view.queryByText(bootstrapNote)).toBeNull();
-  expect(view.getByText(/5 Ramadan 1448/)).toBeTruthy();
-  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Ramadan, hari ke-5')).toBeTruthy();
+  expect(view.getByText(/12 Rajab 1448/)).toBeTruthy();
+  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Besok Ayyamul Bidh')).toBeTruthy();
 
   await act(async () => { useSettingsStore.getState().setHomeLiveSyncEnabled(false); });
   expect(view.getByText('06:07')).toBeTruthy();

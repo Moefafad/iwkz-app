@@ -188,7 +188,7 @@ Anatomi baris standar: `minHeight: 56dp`, label kiri (`15sp` SemiBold, `flex: 1`
    - Status Izin & Alarm: baris status (`Izin Notifikasi: Aktif/Ditolak`, `Alarm Tepat Waktu: Aktif/Ditolak`, `Optimalisasi Baterai: Panduan OEM`) + tombol `Tes Notifikasi`.
 4. **Al-Qur'an:** Bahasa Terjemahan Default (radio list/chips wrap 4 opsi — aman untuk `"Nur Arabisch"`) & Ukuran Huruf.
 5. **Tentang, Impressum (§ 5 DDG) & Privasi (DSGVO):**
-   - Badge `Zero-Telemetry · 100% Data Lokal` + tautan `Kebijakan Privasi (iwkz.de/app-privacy)`.
+   - Badge `Tanpa Pelacakan · Tanpa Akun` / `Zero Telemetry · No Account` + tautan `Kebijakan Privasi (iwkz.de/app-privacy)`.
    - Impressum lengkap IWKZ e.V. (`Vorstand`, `Registergericht`, `VR-Nummer`, alamat, email).
    - Blok copyright penuh **Tanzil Project (`tanzil.net`, CC BY 3.0)**, catatan sumber terjemahan & audio, lisensi SIL OFL, dan versi aplikasi.
 

@@ -31,6 +31,7 @@ const payload = {
 const summerPayload = {
   ...payload,
   date: '21.06', month: 6, day: 21,
+  hijriahDate: 5, hijriahMonth: 'Muharram',
   subuh: '3:15', terbit: '4:43', dzuhur: '13:09', ashr: '17:29', maghrib: '21:34', isya: '23:03',
 };
 const internet = jest.mocked(checkInternetReachable);
@@ -51,15 +52,15 @@ afterEach(() => {
 });
 
 it.each([
-  [summerPayload, '03:15', Date.UTC(2026, 5, 21, 1, 15), 'CEST'],
-  [payload, '06:08', Date.UTC(2026, 11, 23, 5, 8), 'CET'],
-])('resolves %p as Berlin wall-clock times', (raw, displayTime, epochMs, timezoneAbbr) => {
+  [summerPayload, '03:15', Date.UTC(2026, 5, 21, 1, 15), 'CEST', 'MUHARRAM'],
+  [payload, '06:08', Date.UTC(2026, 11, 23, 5, 8), 'CET', 'RAJAB'],
+])('resolves %p as Berlin wall-clock times', (raw, displayTime, epochMs, timezoneAbbr, hijriMonth) => {
   const entry = parseIwkzLivePrayerPayload(raw, nowMs)!;
   const live = resolveIwkzBerlinDay(entry, dataset, { [entry.dateKey]: entry });
   expect(live).toMatchObject({
     timezoneAbbr, isLiveOnline: true,
     prayers: { subuh: { displayTime, epochMs } },
-    hijri: { day: 14, month: 'RAJAB', year: 1448, source: 'iwkz-override' },
+    hijri: { day: raw.hijriahDate, month: hijriMonth, year: 1448, source: 'iwkz-override' },
   });
   const hour = Number(displayTime.slice(0, 2));
   expect(berlinWallClockToEpochMs(raw.year, raw.month, raw.day, hour, Number(displayTime.slice(3)))).toBe(epochMs);
@@ -99,7 +100,29 @@ it.each([
   ['شَوَّال', 'SHAWWAL'], ['ذُو الْقَـعْدَة', 'DHU_AL_QADAH'], ['ذو الحجه', 'DHU_AL_HIJJAH'],
 ])('maps Hijri month %s to %s', (name, key) => {
   expect(mapHijriMonthName(name)).toBe(key);
-  expect(parseIwkzLivePrayerPayload({ ...payload, hijriahMonth: name }, nowMs)?.hijri?.month).toBe(key);
+});
+
+it('drops an implausible Hijri date and keeps all six live prayer times', () => {
+  const entry = parseIwkzLivePrayerPayload({ ...payload, hijriahDate: 28 }, nowMs);
+  expect(entry).toMatchObject({
+    dateKey,
+    times: { subuh: '06:08', terbit: '08:09', dzuhur: '12:10', ashr: '13:43', maghrib: '16:02', isya: '17:49' },
+  });
+  expect(entry).not.toHaveProperty('hijri');
+});
+
+it.each([
+  [2026, 12, 23, 'Rajab', 11, 1448, 'RAJAB'],
+  [2026, 12, 23, 'Rajab', 15, 1448, 'RAJAB'],
+  [2026, 2, 18, 'Syaban', 30, 1447, 'SHABAN'],
+  [2027, 6, 6, 'Dzulhijjah', 30, 1448, 'DHU_AL_HIJJAH'],
+])('keeps plausible live Hijri dates on %i/%i/%i (%s %i)', (
+  year, month, day, hijriahMonth, hijriahDate, hijriahYear, hijriMonth,
+) => {
+  const entry = parseIwkzLivePrayerPayload({
+    ...payload, year, month, day, hijriahMonth, hijriahDate, hijriahYear,
+  }, nowMs);
+  expect(entry?.hijri).toEqual({ day: hijriahDate, month: hijriMonth, year: hijriahYear });
 });
 
 it.each([
@@ -202,6 +225,8 @@ it.each([
 it.each([
   [2, 17, 'Ramadan', 1, 'RAMADAN', 2, 1],
   [2, 17, 'Syaban', 30, 'RAMADAN', 1, 0],
+  [2, 18, 'Syaban', 30, 'RAMADAN', 1, -1],
+  [2, 19, 'Syaban', 30, 'RAMADAN', 1, -2],
   [3, 21, 'Syawal', 1, 'SHAWWAL', 2, -1],
   [5, 27, 'Dzulhijjah', 9, 'DHU_AL_HIJJAH', 10, -1],
   [5, 26, 'Dzulhijjah', 10, 'DHU_AL_HIJJAH', 11, 1],
@@ -219,6 +244,19 @@ it.each([
   expect(computeLiveHijriDeltaDays(days, entry.dateKey)).toBe(delta);
   expect(resolveIwkzBerlinDay(Date.UTC(entry.year, month - 1, day + 1), dataset, days).hijri)
     .toMatchObject({ month: nextMonth, day: nextDay, year: 1447, source: 'tabular-offline' });
+});
+
+it('keeps the calendar consecutive after an observed 30 Dzulhijjah in a tabular non-leap year', () => {
+  expect(gregorianToHijri(2027, 6, 6)).toMatchObject({ day: 1, month: 'MUHARRAM', year: 1449 });
+  const entry = parseIwkzLivePrayerPayload({
+    ...payload, year: 2027, month: 6, day: 6, hijriahMonth: 'Dzulhijjah', hijriahDate: 30, hijriahYear: 1448,
+  }, nowMs)!;
+  const days = { [entry.dateKey]: entry };
+  expect(resolveIwkzBerlinDay(entry, dataset, days).hijri)
+    .toEqual({ day: 30, month: 'DHU_AL_HIJJAH', year: 1448, source: 'iwkz-override' });
+  expect(computeLiveHijriDeltaDays(days, entry.dateKey)).toBe(-1);
+  expect(resolveIwkzBerlinDay(Date.UTC(2027, 5, 7), dataset, days).hijri)
+    .toEqual({ day: 1, month: 'MUHARRAM', year: 1449, source: 'tabular-offline' });
 });
 
 it('uses bundled times for an uncached Berlin date while offline', async () => {

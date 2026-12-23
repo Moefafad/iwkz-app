@@ -9,19 +9,34 @@ export function resolveShiftedTabularHijri(year: number, month: number, day: num
   return gregorianToHijri(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 }
 
-export function computeHijriDeltaDays(entry: {
+type HijriDeltaEntry = {
   year: number;
   month: number;
   day: number;
   hijri: Omit<HijriDate, 'source'>;
-}): number {
+};
+
+export function findHijriDeltaDays(entry: HijriDeltaEntry): number | null {
   for (const delta of [0, 1, -1, 2, -2]) {
     const candidate = resolveShiftedTabularHijri(entry.year, entry.month, entry.day, delta);
     if (candidate.year === entry.hijri.year && candidate.month === entry.hijri.month && candidate.day === entry.hijri.day) {
       return delta;
     }
   }
-  return 0;
+  // Align an observed 30th with the end of a 29-day tabular month.
+  if (entry.hijri.day === 30) {
+    for (const delta of [0, -1, 1, -2, 2]) {
+      const candidate = resolveShiftedTabularHijri(entry.year, entry.month, entry.day, delta);
+      if (candidate.year === entry.hijri.year && candidate.month === entry.hijri.month && candidate.day === 29) {
+        return delta;
+      }
+    }
+  }
+  return null;
+}
+
+export function computeHijriDeltaDays(entry: HijriDeltaEntry): number {
+  return findHijriDeltaDays(entry) ?? 0;
 }
 
 export function gregorianToHijri(year: number, month: number, day: number): HijriDate {

@@ -2,7 +2,7 @@ import { createMMKV } from 'react-native-mmkv';
 import { z } from 'zod';
 import { create } from 'zustand';
 
-import { computeHijriDeltaDays } from './hijri';
+import { computeHijriDeltaDays, findHijriDeltaDays } from './hijri';
 import { ALL_PRAYER_KEYS } from './scheduleResolver';
 import { HIJRI_MONTH_KEYS, type HijriDate, type HijriMonthKey, type RawPrayerDay } from './types';
 
@@ -138,7 +138,8 @@ export function parseIwkzLivePrayerPayload(raw: unknown, fetchedAtMs: number): L
     month: typeof hijriahMonth === 'string' ? mapHijriMonthName(hijriahMonth) : null,
     year: hijriahYear,
   });
-  return { dateKey, year, month, day, times, fetchedAtMs, ...(hijri.success ? { hijri: hijri.data } : {}) };
+  const hasPlausibleHijri = hijri.success && findHijriDeltaDays({ year, month, day, hijri: hijri.data }) !== null;
+  return { dateKey, year, month, day, times, fetchedAtMs, ...(hasPlausibleHijri ? { hijri: hijri.data } : {}) };
 }
 
 function openCacheStorage() {

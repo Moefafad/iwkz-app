@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { Linking } from 'react-native';
 import { useReducedMotion, withTiming } from 'react-native-reanimated';
 
+import { computeLiveHijriDeltaDays, parseIwkzLivePrayerPayload } from '@/features/prayer/iwkzPrayerCache';
 import type { HijriDate, HijriMonthKey } from '@/features/prayer/types';
 import i18n from '@/shared/i18n';
 
@@ -73,11 +74,20 @@ describe('resolveIslamicMoment', () => {
     expect(item?.upcomingMilestones).not.toContainEqual(expect.objectContaining({ id: 'eid_al_fitr_countdown' }));
   });
 
-  it('honors a 30th day of Shaban followed by Ramadan on a shifted calendar', () => {
-    const item = resolveIslamicMoment({
-      year: 2026, month: 2, day: 18, hijri: hijri('SHABAN', 30), hijriDeltaDays: -1,
-    });
-    expect(item).toMatchObject({ id: 'ramadan_countdown', params: { daysRemaining: 1 } });
+  it.each([
+    [2026, 2, 18, 'Syaban', 1447, 'ramadan_countdown', '2026-02-19'],
+    [2027, 6, 6, 'Dzulhijjah', 1448, 'islamic_new_year_countdown', '2027-06-07'],
+  ])('finds the next month tomorrow after live %i/%i/%i (30 %s)', (
+    year, month, day, hijriahMonth, hijriahYear, id, targetDateKey,
+  ) => {
+    const entry = parseIwkzLivePrayerPayload({
+      year, month, day, hijriahMonth, hijriahYear, hijriahDate: 30,
+      subuh: '05:00', terbit: '06:00', dzuhur: '12:00', ashr: '15:00', maghrib: '18:00', isya: '20:00',
+    }, Date.UTC(year, month - 1, day))!;
+    const hijriDeltaDays = computeLiveHijriDeltaDays({ [entry.dateKey]: entry }, entry.dateKey);
+    const item = resolveIslamicMoment({ year, month, day, hijri: entry.hijri!, hijriDeltaDays });
+    expect(item).toMatchObject({ id, params: { daysRemaining: 1 } });
+    expect(item?.upcomingMilestones[0]).toMatchObject({ id, daysRemaining: 1, targetDateKey });
   });
 
   it('finds Eid tomorrow when live Arafah is one day behind the tabular calendar', () => {
