@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -149,7 +148,6 @@ export default function QuranScreen() {
     [surahs, trimmedQuery],
   );
 
-  const featuredTopics = useMemo(() => topics.filter((topic) => topic.featured), [topics]);
   const matchingTopics = useMemo(
     () => (trimmedQuery ? searchTopicsLocal(topics, trimmedQuery) : []),
     [topics, trimmedQuery],
@@ -494,10 +492,6 @@ export default function QuranScreen() {
       {!trimmedQuery && quranTrackerEnabled ? (
         <QuranTrackerCard
           summary={trackerSummary}
-          onTogglePause={() => {
-            const { quranStreakPaused: paused } = useSettingsStore.getState();
-            void useQuranStore.getState().setStreakPaused(!paused).catch(() => {});
-          }}
           onPressShare={() => {
             useQuranStore.getState().refreshTrackerSummary();
             setShareOpen(true);
@@ -564,54 +558,6 @@ export default function QuranScreen() {
         <AppText testID="search-expanded-note" size={12} lineHeight={16} color={tokens.textSecondary}>
           {t('quran.searchExpandedLabel', { terms: expandedTerms.join(', ') })}
         </AppText>
-      ) : null}
-
-      {!trimmedQuery && featuredTopics.length > 0 ? (
-        <View style={{ gap: 8 }}>
-          <AppText font="sansSemiBold" size={13} lineHeight={18} accessibilityRole="header">
-            {t('quran.topics.popularTitle')}
-          </AppText>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 8 }}
-          >
-            {featuredTopics.map((topic) => (
-              <Pressable
-                key={topic.id}
-                testID={`topic-chip-${topic.id}`}
-                accessibilityRole="button"
-                onPress={() => openTopic(topic.id)}
-                android_ripple={{ color: tokens.border }}
-                style={{
-                  minHeight: 48,
-                  minWidth: 48,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingHorizontal: 16,
-                  paddingVertical: 8,
-                  borderRadius: 9999,
-                  borderWidth: 1,
-                  borderColor: tokens.primary,
-                  backgroundColor: tokens.primarySubtle,
-                }}
-              >
-                <AppText
-                  font="sansSemiBold"
-                  size={13}
-                  lineHeight={18}
-                  color={tokens.primaryTextOnSubtle}
-                >
-                  {getTopicTitle(topic, locale)}
-                </AppText>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <AppText testID="topic-discovery-ai-note" size={12} lineHeight={16} color={tokens.textSecondary}>
-            {t('quran.topics.navigationAiNote')}
-          </AppText>
-        </View>
       ) : null}
 
       {!trimmedQuery ? (

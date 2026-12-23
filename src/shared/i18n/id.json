@@ -325,8 +325,6 @@
       "streakDays": "{{count}} hari berturut-turut",
       "streakZero": "Belum ada streak",
       "pausedBadge": "Mode Jeda aktif",
-      "pauseCta": "Mode Jeda",
-      "resumeCta": "Akhiri Jeda",
       "shareCta": "Bagikan",
       "goalSettingsA11y": "Buka pengaturan target baca",
       "reminderChannelName": "Pengingat baca Al-Qur'an",
@@ -428,7 +426,6 @@
       "editNoteA11y": "Edit catatan {{surah}} ayat {{ayah}}"
     },
     "topics": {
-      "popularTitle": "Topik Populer",
       "navigationAiNote": "Topik disusun dengan bantuan AI untuk memandu pencarian ayat. Bukan fatwa atau tafsir.",
       "aiNote": "Daftar ayat topik ini disusun dengan bantuan AI dan belum diverifikasi. Bukan fatwa atau tafsir.",
       "categories": {

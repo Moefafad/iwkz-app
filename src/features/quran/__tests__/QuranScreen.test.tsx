@@ -13,6 +13,7 @@ import {
   getBookmarks,
   getReadingLogs,
   getReadingProgress,
+  getStreakPauses,
   removeBookmark as removeBookmarkRepo,
   toggleBookmark as toggleBookmarkRepo,
 } from '../userQuranRepository';
@@ -213,12 +214,14 @@ describe('QuranScreen', () => {
     expect(view.queryByTestId('share-card-progress')).toBeNull();
   });
 
-  it('toggles Mode Jeda', async () => {
+  it('opens Settings from the paused badge', async () => {
+    jest.mocked(getStreakPauses).mockResolvedValueOnce([
+      { id: 1, startDate: '2026-01-01', endDate: null, createdAt: 1 },
+    ]);
     const view = await render(<QuranScreen />);
-    await fireEvent.press(await view.findByTestId('tracker-pause-toggle'));
-    await waitFor(() => expect(useSettingsStore.getState().quranStreakPaused).toBe(true));
-    await fireEvent.press(view.getByTestId('tracker-pause-toggle'));
-    await waitFor(() => expect(useSettingsStore.getState().quranStreakPaused).toBe(false));
+    await view.findByTestId('surah-row-1');
+    await fireEvent.press(view.getByTestId('tracker-paused-badge'));
+    expect(mockPush).toHaveBeenCalledWith('/settings');
   });
 
   it('performs paginated FTS5 search, navigates to hits, and shows empty state with clear button', async () => {
@@ -372,34 +375,14 @@ describe('QuranScreen', () => {
     expect(view.queryByText(SAMPLE_AYAH.transId)).toBeNull();
   });
 
-  it('shows featured topic chips only while the query is empty and opens the topic', async () => {
-    jest.mocked(getAllTopics).mockResolvedValue([
-      SAMPLE_TOPIC,
-      { ...SAMPLE_TOPIC, id: 'hidden-topic', featured: false },
-    ]);
+  it('omits featured topic chips and their disclosure when the query is empty', async () => {
+    jest.mocked(getAllTopics).mockResolvedValue([SAMPLE_TOPIC]);
     const view = await render(<QuranScreen />);
-    await waitFor(() => expect(view.getByTestId('topic-chip-larangan-khamr')).toBeTruthy());
+    await view.findByTestId('surah-row-1');
 
-    expect(view.getByTestId('topic-discovery-ai-note').props.children).toMatch(/AI.*fatwa.*tafsir/i);
+    expect(view.queryAllByTestId(/^topic-chip-/)).toHaveLength(0);
+    expect(view.queryByTestId('topic-discovery-ai-note')).toBeNull();
     expect(view.queryByTestId('search-topics-ai-note')).toBeNull();
-    expect(view.queryByTestId('topic-chip-hidden-topic')).toBeNull();
-    expect(view.getByText('Larangan Khamr')).toBeTruthy();
-    expect(
-      StyleSheet.flatten(view.getByTestId('topic-chip-larangan-khamr').props.style),
-    ).toMatchObject({ minHeight: 48 });
-
-    await fireEvent.press(view.getByTestId('topic-chip-larangan-khamr'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/quran/topic/[topicId]',
-      params: { topicId: 'larangan-khamr' },
-    });
-
-    expect(
-      StyleSheet.flatten(view.getByTestId('topic-chip-larangan-khamr').props.style),
-    ).toMatchObject({ borderColor: LIGHT_TOKENS.primary });
-
-    await fireEvent.changeText(view.getByTestId('quran-search-input'), 'sabar');
-    expect(view.queryByTestId('topic-chip-larangan-khamr')).toBeNull();
   });
 
   it('orders topic, surah, then ayah matches and discloses expanded search terms', async () => {
@@ -418,8 +401,9 @@ describe('QuranScreen', () => {
     await fireEvent.changeText(view.getByTestId('quran-search-input'), 'alkohol');
     await waitFor(() => expect(view.getByTestId('hdr-ayahs')).toBeTruthy());
 
-    const headers = view.getAllByTestId(/^hdr-/).map((node) => node.props.testID);
-    expect(headers).toEqual(['hdr-topics', 'hdr-surahs', 'hdr-ayahs']);
+    const sectionIds = view.getAllByTestId(/^(hdr-|search-topics-ai-note$)/)
+      .map((node) => node.props.testID);
+    expect(sectionIds).toEqual(['hdr-topics', 'search-topics-ai-note', 'hdr-surahs', 'hdr-ayahs']);
     expect(view.getByText('Topik Cocok (1)')).toBeTruthy();
     expect(view.getByTestId('search-topics-ai-note').props.children).toMatch(/AI.*fatwa.*tafsir/i);
     expect(view.queryByTestId('topic-discovery-ai-note')).toBeNull();

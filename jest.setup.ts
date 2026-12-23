@@ -232,3 +232,11 @@ jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => {}),
 }));
+
+jest.mock('lottie-react-native', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createElement: h } = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native');
+  return { __esModule: true, default: (props: object) => h(View, props) };
+});

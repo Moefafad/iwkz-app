@@ -325,8 +325,6 @@
       "streakDays": "{{count}} days in a row",
       "streakZero": "No streak yet",
       "pausedBadge": "Paused",
-      "pauseCta": "Pause streak",
-      "resumeCta": "Resume streak",
       "shareCta": "Share",
       "goalSettingsA11y": "Open reading goal settings",
       "reminderChannelName": "Quran reading reminders",
@@ -428,7 +426,6 @@
       "editNoteA11y": "Edit note for {{surah}} verse {{ayah}}"
     },
     "topics": {
-      "popularTitle": "Popular Topics",
       "navigationAiNote": "AI-assisted topics help you find verses. They are not fatwa or tafsir.",
       "aiNote": "This topic’s verse list was compiled with AI assistance and has not been verified. It is not a fatwa or tafsir.",
       "categories": {

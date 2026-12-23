@@ -325,8 +325,6 @@
       "streakDays": "{{count}} Tage in Folge",
       "streakZero": "Noch keine Leseserie",
       "pausedBadge": "Pausiert",
-      "pauseCta": "Leseserie pausieren",
-      "resumeCta": "Leseserie fortsetzen",
       "shareCta": "Teilen",
       "goalSettingsA11y": "Einstellungen zum Leseziel öffnen",
       "reminderChannelName": "Erinnerungen zum Koranlesen",
@@ -428,7 +426,6 @@
       "editNoteA11y": "Notiz zu {{surah}} Vers {{ayah}} bearbeiten"
     },
     "topics": {
-      "popularTitle": "Beliebte Themen",
       "navigationAiNote": "Mit KI-Unterstützung erstellte Themen helfen bei der Verssuche. Sie sind keine Fatwa und kein Tafsir.",
       "aiNote": "Die Versliste zu diesem Thema wurde mit KI-Unterstützung erstellt und ist noch nicht geprüft. Sie ist keine Fatwa und kein Tafsir.",
       "categories": {
