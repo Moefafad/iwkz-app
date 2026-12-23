@@ -41,7 +41,7 @@ export function QuranTrackerCard({ summary, onTogglePause, onPressShare, onPress
             borderRadius: 12, borderWidth: 1, borderColor: tokens.iconMuted,
           }}
         >
-          <Settings2 size={20} color={tokens.iconMuted} />
+          <Settings2 size={20} color={tokens.iconMuted} strokeWidth={1.75} />
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>

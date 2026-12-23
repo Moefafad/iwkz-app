@@ -1,6 +1,6 @@
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Circle, ExternalLink, ShieldCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
@@ -184,33 +184,38 @@ function GpsStatusLine() {
   );
 }
 
-function TrackerControl({ label, testID, role = 'button', checked, disabled = false, onPress }: {
+function TrackerSwitch({ label, testID, checked, disabled = false, onPress }: {
   label: string;
-  testID?: string;
-  role?: 'button' | 'radio' | 'switch';
-  checked?: boolean;
+  testID: string;
+  checked: boolean;
   disabled?: boolean;
   onPress: () => void;
 }) {
   const { tokens } = useAppTheme();
+  const [pressed, setPressed] = useState(false);
   const color = disabled ? tokens.disabledText : checked ? tokens.onPrimary : tokens.textPrimary;
+  let backgroundColor = checked ? tokens.primary : tokens.surface;
+  if (pressed) backgroundColor = checked ? tokens.primaryPressed : tokens.surfaceElevated;
+  if (disabled) backgroundColor = tokens.disabledBg;
   return (
     <Pressable
       testID={testID}
-      accessibilityRole={role}
+      accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
       onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       style={{
         minHeight: 48, minWidth: 48, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 8,
         flexDirection: 'row', alignItems: 'center', gap: 8,
         justifyContent: 'center', borderRadius: 12, borderWidth: 1,
         borderColor: disabled ? tokens.disabledBg : checked ? tokens.primary : tokens.iconMuted,
-        backgroundColor: disabled ? tokens.disabledBg : checked ? tokens.primary : tokens.surface,
+        backgroundColor,
       }}
     >
-      {checked ? <Check size={16} color={color} /> : null}
+      {checked ? <Check size={16} color={color} strokeWidth={1.75} /> : null}
       <AppText font="sansSemiBold" color={color} style={{ flexShrink: 1 }}>
         {label}
       </AppText>
@@ -263,9 +268,8 @@ function QuranTrackerSettings() {
 
   return (
     <Section title={t('settings.sections.quranTracker')}>
-      <TrackerControl
+      <TrackerSwitch
         testID="settings-tracker-toggle"
-        role="switch"
         label={t('settings.quranTracker.enabled')}
         checked={quranTrackerEnabled}
         onPress={() => settings.setQuranTrackerEnabled(!useSettingsStore.getState().quranTrackerEnabled)}
@@ -273,12 +277,12 @@ function QuranTrackerSettings() {
       <AppText font="sansSemiBold">{t('settings.quranTracker.goalLabel')}</AppText>
       <Chips>
         {QURAN_GOALS.map((goal) => (
-          <TrackerControl
+          <ActionButton
             key={goal}
             testID={'settings-quran-goal-' + goal}
-            role="radio"
             label={t('settings.quranTracker.goal' + goal)}
-            checked={quranDailyPageGoal === goal}
+            selected={quranDailyPageGoal === goal}
+            icon={Circle}
             onPress={() => {
               setGoalError(false);
               void useQuranStore.getState().setDailyPageGoal(goal).catch(() => setGoalError(true));
@@ -289,9 +293,8 @@ function QuranTrackerSettings() {
       {goalError ? (
         <AppText accessibilityLiveRegion="polite">{t('quran.errors.saveFailed')}</AppText>
       ) : null}
-      <TrackerControl
+      <TrackerSwitch
         testID="settings-quran-reminder-toggle"
-        role="switch"
         label={t('settings.quranTracker.reminderToggle')}
         checked={quranReminderEnabled}
         disabled={togglePending}
@@ -304,12 +307,18 @@ function QuranTrackerSettings() {
           </AppText>
           <Chips>
             {QURAN_REMINDER_PRESETS.map((time) => (
-              <TrackerControl key={time} role="radio" label={time} checked={quranReminderTime === time} onPress={() => selectTime(time)} />
+              <ActionButton
+                key={time}
+                label={time}
+                selected={quranReminderTime === time}
+                icon={Circle}
+                onPress={() => selectTime(time)}
+              />
             ))}
           </Chips>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <TrackerControl testID="settings-quran-reminder-earlier" label={t('settings.quranTracker.earlier')} onPress={() => stepTime(-15)} />
-            <TrackerControl testID="settings-quran-reminder-later" label={t('settings.quranTracker.later')} onPress={() => stepTime(15)} />
+            <ActionButton variant="primary" testID="settings-quran-reminder-earlier" label={t('settings.quranTracker.earlier')} onPress={() => stepTime(-15)} />
+            <ActionButton variant="primary" testID="settings-quran-reminder-later" label={t('settings.quranTracker.later')} onPress={() => stepTime(15)} />
           </View>
           {permissionDenied ? (
             <AppText testID="quran-reminder-denied-note" accessibilityLiveRegion="polite">
