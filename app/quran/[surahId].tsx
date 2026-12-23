@@ -16,6 +16,7 @@ import {
   makeAyahKey,
   resolveSearchLanguage,
   useQuranStore,
+  useTrackerDayRefresh,
   type Ayah,
   type JuzStart,
   type Surah,
@@ -78,7 +79,7 @@ export default function QuranReaderScreen() {
   const retryHydrate = useQuranStore((s) => s.retry);
   const todayPages = useQuranStore((s) => s.trackerSummary.todayPages);
   const togglePageCompleted = useQuranStore((s) => s.togglePageCompleted);
-  const refreshTrackerSummary = useQuranStore((s) => s.refreshTrackerSummary);
+  useTrackerDayRefresh();
 
   const [loaded, setLoaded] = useState<{
     surahId: number;
@@ -97,7 +98,7 @@ export default function QuranReaderScreen() {
 
   // Page and scroll positions belong to one route; new params start over.
   const routeKey = `${validSurahId}:${targetAyah ?? ''}`;
-  const [mushafAt, setMushafAt] = useState<{ routeKey: string; page: number } | null>(null);
+  const [mushafAt, setMushafAt] = useState<{ routeKey: string; page: number; juzAnchor?: JuzStart } | null>(null);
   const [returnTo, setReturnTo] = useState<{ routeKey: string; ayahNumber: number } | null>(null);
   const [listSession, setListSession] = useState(0);
   const [visibleAt, setVisibleAt] = useState<Pick<Ayah, 'surahId' | 'page' | 'juz'> | null>(null);
@@ -131,8 +132,9 @@ export default function QuranReaderScreen() {
   }, [scrollAyah, ayahs]);
 
   const anchorAyah = ayahs[targetIndex ?? 0];
-  const activePage =
-    mushafAt?.routeKey === routeKey ? mushafAt.page : (anchorAyah?.page ?? null);
+  const currentMushaf = mushafAt?.routeKey === routeKey ? mushafAt : null;
+  const activePage = currentMushaf?.page ?? anchorAyah?.page ?? null;
+  const juzAnchor = currentMushaf?.juzAnchor;
   const showMushaf = readerMode === 'mushaf' && activePage !== null;
   const pageAyahs = activePage !== null ? pages[activePage] : undefined;
 
@@ -172,11 +174,6 @@ export default function QuranReaderScreen() {
       }
     }
   }, [showMushaf, activePage, loadAttempt, loadPage]);
-
-  // Keeps the "done today" state right after the date rolls over.
-  useEffect(() => {
-    if (showMushaf) refreshTrackerSummary();
-  }, [showMushaf, activePage, refreshTrackerSummary]);
 
   useEffect(() => {
     if (!jumpOpen || juzStarts.length > 0) return;
@@ -220,9 +217,9 @@ export default function QuranReaderScreen() {
   );
 
   const showMushafPage = useCallback(
-    (page: number) => {
+    (page: number, anchor?: JuzStart) => {
       navigationRef.current += 1;
-      setMushafAt({ routeKey, page: clampMushafPage(page) });
+      setMushafAt({ routeKey, page: clampMushafPage(page), juzAnchor: anchor });
     },
     [routeKey],
   );
@@ -239,12 +236,14 @@ export default function QuranReaderScreen() {
           if (!current) return;
           cardAyahRef.current = { routeKey, ayah: current };
           showMushafPage(current.page);
+        } else if (juzAnchor) {
+          showInCards(juzAnchor);
         } else if (activePage !== null) {
           const saved = cardAyahRef.current;
           showPageInCards(activePage, saved?.routeKey === routeKey ? saved.ayah : anchorAyah);
         }
       }),
-    [validSurahId, routeKey, anchorAyah, activePage, showMushafPage, showPageInCards],
+    [validSurahId, routeKey, anchorAyah, activePage, juzAnchor, showInCards, showMushafPage, showPageInCards],
   );
 
   // Leaving the reader, or new route params, abandons any lookup still pending.
@@ -430,7 +429,8 @@ export default function QuranReaderScreen() {
   const headerSurah = pageSurah ?? surah;
   const visible = visibleAt?.surahId === validSurahId ? visibleAt : null;
   const currentPage = showMushaf ? activePage : (visible?.page ?? anchorAyah?.page ?? null);
-  const currentJuz = (showMushaf ? pageAyahs?.[0] : (visible ?? anchorAyah))?.juz ?? 1;
+  const currentJuz = (showMushaf ? (juzAnchor ?? pageAyahs?.[0]) : (visible ?? anchorAyah))?.juz ?? 1;
+  const highlightedAyah = actionAyah ?? juzAnchor;
 
   const goBack = () => {
     // The screen stays mounted while it animates out.
@@ -525,7 +525,7 @@ export default function QuranReaderScreen() {
           paddingHorizontal: 12,
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: tokens.border,
+          borderColor: tokens.iconMuted,
           backgroundColor: tokens.surface,
         }}
       >
@@ -589,10 +589,25 @@ export default function QuranReaderScreen() {
     setLoadAttempt((attempt) => attempt + 1);
   };
 
+  const jumpToJuz = (start: JuzStart) => {
+    setJumpOpen(false);
+    if (readerMode === 'mushaf') {
+      showMushafPage(start.page, start);
+    } else {
+      navigationRef.current += 1;
+      showInCards(start);
+    }
+  };
+
   const jumpToPage = (page: number) => {
     setJumpOpen(false);
-    if (readerMode === 'mushaf') showMushafPage(page);
-    else showPageInCards(page);
+    if (readerMode === 'mushaf' && page === activePage) {
+      navigationRef.current += 1;
+    } else if (readerMode === 'mushaf') {
+      showMushafPage(page);
+    } else {
+      showPageInCards(page);
+    }
   };
 
   const jumpToSurah = (nextSurahId: number) => {
@@ -670,7 +685,7 @@ export default function QuranReaderScreen() {
               fontSize={quranFontSize}
               isPageCompletedToday={todayPages.includes(activePage)}
               selectedAyahKey={
-                actionAyah ? makeAyahKey(actionAyah.surahId, actionAyah.ayahNumber) : null
+                highlightedAyah ? makeAyahKey(highlightedAyah.surahId, highlightedAyah.ayahNumber) : null
               }
               onPressAyah={setActionAyah}
               onChangePage={showMushafPage}
@@ -796,11 +811,12 @@ export default function QuranReaderScreen() {
       <ReadingOptionsSheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} />
       <JumpSheet
         visible={jumpOpen}
-        currentSurahId={headerSurah?.id ?? surah.id}
+        currentSurahId={showMushaf ? (juzAnchor?.surahId ?? headerSurah?.id ?? surah.id) : surah.id}
         currentJuz={currentJuz}
         currentPage={currentPage ?? MUSHAF_MIN_PAGE}
         surahs={[...surahById.values()]}
         juzStarts={juzStarts}
+        onJumpToJuz={jumpToJuz}
         onJumpToPage={jumpToPage}
         onJumpToSurah={jumpToSurah}
         onClose={() => setJumpOpen(false)}

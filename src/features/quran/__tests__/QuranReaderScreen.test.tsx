@@ -6,7 +6,7 @@ import { FlatList, StyleSheet } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
 import i18n from '@/shared/i18n';
-import { LIGHT_TOKENS } from '@/shared/theme';
+import { DARK_TOKENS, LIGHT_TOKENS } from '@/shared/theme';
 
 import QuranReaderScreen from '../../../../app/quran/[surahId]';
 import {
@@ -26,6 +26,7 @@ import type { Ayah, Surah } from '../types';
 import { useQuranStore } from '../useQuranStore';
 import {
   getBookmarks,
+  getReadingLogs,
   getReadingProgress,
   logReadingPage,
   removeBookmark,
@@ -43,6 +44,7 @@ let mockParams: { surahId?: string; ayah?: string } = { surahId: '1' };
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, replace: mockReplace, push: jest.fn() }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -429,6 +431,26 @@ describe('QuranReaderScreen', () => {
     expect(view.queryByTestId('ayah-bookmarked-2-1')).toBeNull();
   });
 
+  it.each([['light', LIGHT_TOKENS], ['dark', DARK_TOKENS]] as const)(
+    'uses the high-contrast outline on enabled reader controls in %s', async (theme, tokens) => {
+      useSettingsStore.getState().setThemePreference(theme);
+      const view = await render(<QuranReaderScreen />);
+      const assertOutline = (id: string) => {
+        expect(StyleSheet.flatten(view.getByTestId(id).props.style).borderColor).toBe(tokens.iconMuted);
+      };
+      await view.findByTestId('ayah-card-1-1');
+      assertOutline('ayah-card-1-1');
+      assertOutline('reading-options-button');
+      await fireEvent.press(view.getByTestId('reading-options-button'));
+      assertOutline('reading-opt-mode-mushaf');
+      await fireEvent.press(view.getByLabelText(i18n.t('common.close')));
+      await fireEvent.press(view.getByTestId('ayah-card-1-1'));
+      assertOutline('action-mark-last-read');
+      assertOutline('action-bookmark-note-input');
+      assertOutline('action-bookmark-save');
+    },
+  );
+
   it('gives the note field a boundary with non-text contrast', async () => {
     mockParams = { surahId: '2' };
     const view = await render(<QuranReaderScreen />);
@@ -688,6 +710,53 @@ describe('Quran reader Mushaf mode', () => {
     waitFor(() =>
       expect(view.getByTestId('reader-page-badge').props.accessibilityLabel).toBe(`Hal. ${page}`),
     );
+
+  it.each(['cards', 'mushaf'] as const)('opens exact Juz 26 ayah from %s', async (mode) => {
+    useSettingsStore.getState().setQuranReaderMode(mode);
+    const start = { juz: 26, surahId: 46, ayahNumber: 1, page: 502 };
+    jest.mocked(getAllJuzStarts).mockResolvedValue([start]);
+    jest.mocked(getAyahsByPage).mockImplementation(async (page) => page === 502
+      ? [{ ...pageAyah(45, 33, 502, 'End of Juz 25'), juz: 25 }, { ...pageAyah(46, 1, 502, 'Start of 26'), juz: 26 }]
+      : PAGE_MAP[page] ?? []);
+    const surahs = Object.values(SURAH_MAP);
+    jest.mocked(getAllSurahs).mockResolvedValue([
+      ...surahs,
+      { ...SURAH_MAP[2]!, id: 45, ayahCount: 37, nameLatin: 'Al-Jathiyah' },
+      { ...SURAH_MAP[2]!, id: 46, nameLatin: 'Al-Ahqaf' },
+    ]);
+    const view = await renderReader({ surahId: '2' });
+    await fireEvent.press(view.getByTestId('reader-page-badge'));
+    await fireEvent.press(view.getByTestId('jump-tab-juz'));
+    await fireEvent.press(await view.findByTestId('jump-juz-26'));
+
+    if (mode === 'mushaf') {
+      const ayah = await view.findByTestId('mushaf-ayah-46-1');
+      expect(StyleSheet.flatten(ayah.props.style)).toMatchObject({ backgroundColor: LIGHT_TOKENS.primarySubtle });
+      expect(ayah.props.accessibilityState.selected).toBe(true);
+      await fireEvent.press(view.getByTestId('reader-page-badge'));
+      await fireEvent.press(view.getByTestId('jump-tab-juz'));
+      expect(view.getByTestId('jump-juz-26').props.accessibilityState.selected).toBe(true);
+      await fireEvent.press(view.getByLabelText(i18n.t('common.close')));
+      await switchMode(view, 'cards');
+    }
+    expect(mockReplace).toHaveBeenLastCalledWith({
+      pathname: '/quran/[surahId]', params: { surahId: '46', ayah: '1' },
+    });
+  });
+
+  it('clears the completed-page indicator at Berlin midnight on the same page', async () => {
+    jest.useFakeTimers({ now: Date.parse('2026-12-22T22:59:58Z') });
+    try {
+      useMushaf();
+      jest.mocked(getReadingLogs).mockResolvedValueOnce([{ dateKey: '2026-12-22', pageNumber: 2, loggedAt: 1 }]);
+      const view = await renderReader({ surahId: '2' });
+      expect(await view.findByText('Hal. 2 selesai hari ini')).toBeTruthy();
+      await act(() => jest.advanceTimersByTimeAsync(2000));
+      expect(view.getByText('Tandai Hal. 2 Selesai')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   it('opens the Mushaf on the target ayah page, not page 1, and prefetches neighbors', async () => {
     const view = await renderReader({ surahId: '2', ayah: '282' });

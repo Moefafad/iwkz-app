@@ -387,7 +387,7 @@
     },
     "topics": {
       "popularTitle": "Popular Topics",
-      "discoveryHint": "You can also search by theme, e.g. patience or parents.",
+      "navigationAiNote": "AI-assisted topics help you find verses. They are not fatwa or tafsir.",
       "aiNote": "This topic’s verse list was compiled with AI assistance and has not been verified. It is not a fatwa or tafsir.",
       "categories": {
         "prophets": "Prophets",
@@ -411,13 +411,15 @@
       "about": "About, Impressum & Privacy"
     },
     "quranTracker": {
-      "enabled": "Enable Quran Tracker",
+      "enabled": "Show tracker card in Qur'an tab",
       "goalLabel": "Daily page goal",
       "goal1": "1 page/day",
       "goal2": "2 pages/day",
       "goal4": "4 pages/day (~1 Juz / 5 days)",
       "goal10": "10 pages/day (~15 Juz / month)",
       "goal20": "20 pages/day (finish in 30 days)",
+      "pauseToggle": "Pause streak",
+      "reminderPausedNote": "The daily reminder is paused while the streak is paused.",
       "reminderToggle": "Daily reminder",
       "timeLabel": "Reminder time: {{time}}",
       "earlier": "-15 min",

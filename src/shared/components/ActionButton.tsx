@@ -12,7 +12,7 @@ export type ActionButtonProps = {
   selected?: boolean;
   disabled?: boolean;
   icon?: LucideIcon;
-  /** Outline with `iconMuted` where the border must reach 3:1 contrast. */
+  /** @deprecated Enabled outlines already use the high-contrast color. */
   strongBorder?: boolean;
   testID?: string;
 };
@@ -24,7 +24,6 @@ export function ActionButton({
   selected,
   disabled = false,
   icon,
-  strongBorder = false,
   testID,
 }: ActionButtonProps) {
   const { tokens } = useAppTheme();
@@ -62,7 +61,7 @@ export function ActionButton({
         paddingVertical: 12,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: filled && !disabled ? background : strongBorder ? tokens.iconMuted : tokens.border,
+        borderColor: disabled ? tokens.border : filled ? background : tokens.iconMuted,
         backgroundColor: background,
       }}
     >

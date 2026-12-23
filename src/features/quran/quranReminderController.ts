@@ -12,6 +12,7 @@ export const QURAN_DAILY_TRIGGER_ID = 'iwkz-quran:daily';
 
 interface SyncOptions {
   nowMs?: number;
+  preserveIfUnchanged?: boolean;
 }
 
 interface SyncResult {
@@ -28,8 +29,35 @@ export function computeNextLocalReminderMs(timeHHmm: string, nowMs = Date.now())
   return reminder.getTime();
 }
 
-async function applyReminder({ nowMs }: SyncOptions): Promise<SyncResult> {
+let scheduledSignature: string | undefined;
+
+async function cancelDailyReminder(): Promise<void> {
+  await notifee.cancelTriggerNotifications([QURAN_DAILY_TRIGGER_ID]);
+  scheduledSignature = undefined;
+}
+
+async function applyReminder({ nowMs, preserveIfUnchanged }: SyncOptions): Promise<SyncResult> {
   const { locale, quranReminderEnabled, quranReminderTime, quranStreakPaused } = useSettingsStore.getState();
+  if (!quranReminderEnabled || quranStreakPaused) {
+    await cancelDailyReminder();
+    return { scheduled: false, permissionDenied: false };
+  }
+
+  const { authorizationStatus } = await notifee.getNotificationSettings();
+  if (authorizationStatus !== AuthorizationStatus.AUTHORIZED && authorizationStatus !== AuthorizationStatus.PROVISIONAL) {
+    await cancelDailyReminder();
+    return { scheduled: false, permissionDenied: true };
+  }
+
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || new Date(nowMs ?? Date.now()).getTimezoneOffset();
+  const signature = JSON.stringify([quranReminderTime, locale, timeZone]);
+  if (preserveIfUnchanged && scheduledSignature === signature) {
+    const triggerIds = await notifee.getTriggerNotificationIds();
+    if (triggerIds.includes(QURAN_DAILY_TRIGGER_ID)) {
+      return { scheduled: true, permissionDenied: false };
+    }
+  }
+
   const t = i18n.getFixedT(locale);
   await notifee.createChannel({
     id: QURAN_REMINDER_CHANNEL_ID,
@@ -39,17 +67,6 @@ async function applyReminder({ nowMs }: SyncOptions): Promise<SyncResult> {
     bypassDnd: false,
     sound: 'default',
   });
-
-  if (!quranReminderEnabled || quranStreakPaused) {
-    await notifee.cancelTriggerNotifications([QURAN_DAILY_TRIGGER_ID]);
-    return { scheduled: false, permissionDenied: false };
-  }
-
-  const { authorizationStatus } = await notifee.getNotificationSettings();
-  if (authorizationStatus !== AuthorizationStatus.AUTHORIZED && authorizationStatus !== AuthorizationStatus.PROVISIONAL) {
-    await notifee.cancelTriggerNotifications([QURAN_DAILY_TRIGGER_ID]);
-    return { scheduled: false, permissionDenied: true };
-  }
 
   await notifee.createTriggerNotification({
     id: QURAN_DAILY_TRIGGER_ID,
@@ -68,6 +85,7 @@ async function applyReminder({ nowMs }: SyncOptions): Promise<SyncResult> {
     repeatFrequency: RepeatFrequency.DAILY,
     alarmManager: { type: AlarmType.SET_AND_ALLOW_WHILE_IDLE },
   });
+  scheduledSignature = signature;
   return { scheduled: true, permissionDenied: false };
 }
 
@@ -117,7 +135,7 @@ export function useQuranReminderSync(): void {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void syncQuranDailyReminder().catch(() => {});
+      if (state === 'active') void syncQuranDailyReminder({ preserveIfUnchanged: true }).catch(() => {});
     });
     return () => subscription.remove();
   }, []);

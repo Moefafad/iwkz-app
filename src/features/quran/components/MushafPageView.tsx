@@ -39,7 +39,6 @@ export interface MushafPageViewProps {
   onTogglePageCompleted: (page: number, firstAyah: Ayah) => void;
 }
 
-// Not the shared ActionButton: its outlined border is below 3:1 against the surface.
 function FooterButton({
   testID,
   label,
@@ -217,24 +216,28 @@ export function MushafPageView({
                     allowFontScaling={false}
                     style={[ARABIC_TEXT_BASE_STYLE, preset, { color: tokens.textPrimary }]}
                   >
-                    {surahAyahs.map((ayah) => (
-                      <Text
-                        key={ayah.ayahNumber}
-                        testID={`mushaf-ayah-${ayah.surahId}-${ayah.ayahNumber}`}
-                        allowFontScaling={false}
-                        onPress={() => onPressAyah(ayah)}
-                        style={
-                          selectedAyahKey === makeAyahKey(ayah.surahId, ayah.ayahNumber)
-                            ? {
-                                backgroundColor: tokens.primarySubtle,
-                                color: tokens.primaryTextOnSubtle,
-                              }
-                            : undefined
-                        }
-                      >
-                        {`${getAyahDisplayText(ayah.textUthmani, ayah.bismillahPrefixLen)} ﴿${toArabicIndicDigits(ayah.ayahNumber)}﴾ `}
-                      </Text>
-                    ))}
+                    {surahAyahs.map((ayah) => {
+                      const selected = selectedAyahKey === makeAyahKey(ayah.surahId, ayah.ayahNumber);
+                      return (
+                        <Text
+                          key={ayah.ayahNumber}
+                          testID={`mushaf-ayah-${ayah.surahId}-${ayah.ayahNumber}`}
+                          allowFontScaling={false}
+                          accessibilityState={selected ? { selected } : undefined}
+                          onPress={() => onPressAyah(ayah)}
+                          style={
+                            selected
+                              ? {
+                                  backgroundColor: tokens.primarySubtle,
+                                  color: tokens.primaryTextOnSubtle,
+                                }
+                              : undefined
+                          }
+                        >
+                          {`${getAyahDisplayText(ayah.textUthmani, ayah.bismillahPrefixLen)} ﴿${toArabicIndicDigits(ayah.ayahNumber)}﴾ `}
+                        </Text>
+                      );
+                    })}
                   </Text>
                 </View>
               ))}

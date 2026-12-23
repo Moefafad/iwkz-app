@@ -126,3 +126,16 @@ test('includes both boundaries of a closed pause', () => {
   expect(isDatePaused('2026-12-19', pauses)).toBe(true);
   expect(isDatePaused('2026-12-20', pauses)).toBe(false);
 });
+
+test('protects the resume day without reporting an active pause', () => {
+  const inputs = {
+    logs: pagesOn('2026-12-17'),
+    pauses: [{ ...openPause, startDate: '2026-12-18', endDate: '2026-12-22' }],
+  };
+  expect(summarize({ ...inputs, todayDateKey: '2026-12-22' })).toMatchObject({
+    activePause: null, isPausedToday: false, todayStatus: 'paused', currentStreak: 1,
+  });
+  expect(summarize({ ...inputs, todayDateKey: '2026-12-23' })).toMatchObject({
+    todayStatus: 'pending', currentStreak: 1,
+  });
+});

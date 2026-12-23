@@ -1,3 +1,5 @@
+import { act, renderHook } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import notifee, {
   AlarmType, AndroidImportance, AndroidNotificationSetting, AndroidVisibility,
   AuthorizationStatus, RepeatFrequency, TriggerType,
@@ -7,7 +9,7 @@ import { syncPrayerNotifications, useNotificationStatusStore } from '@/features/
 import { useSettingsStore } from '@/features/settings/store';
 
 import {
-  computeNextLocalReminderMs, handleQuranReminderToggle, syncQuranDailyReminder,
+  computeNextLocalReminderMs, handleQuranReminderToggle, syncQuranDailyReminder, useQuranReminderSync,
 } from '../quranReminderController';
 
 jest.mock('react-native-notify-kit');
@@ -118,4 +120,47 @@ it('coalesces overlapping syncs and applies the latest pause after an in-flight 
   release();
   await expect(third).resolves.toEqual({ scheduled: false, permissionDenied: false });
   expect(notifee.cancelTriggerNotifications).toHaveBeenCalledTimes(1);
+});
+
+it('keeps an overdue alarm on foreground and reschedules when settings or trigger availability change', async () => {
+  const dateNow = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 23, 19, 59).getTime());
+  const triggerId = 'iwkz-quran:daily';
+  let onStateChange!: (state: AppStateStatus) => void;
+  const remove = jest.fn();
+  const subscribe = jest.spyOn(AppState, 'addEventListener').mockImplementation((_, onChange) => {
+    onStateChange = onChange;
+    return { remove };
+  });
+  const create = jest.mocked(notifee.createTriggerNotification);
+  const ids = jest.mocked(notifee.getTriggerNotificationIds);
+
+  try {
+    const view = await renderHook(useQuranReminderSync);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]?.[1]).toMatchObject({ timestamp: new Date(2026, 11, 23, 20).getTime() });
+
+    ids.mockResolvedValue([triggerId]);
+    dateNow.mockReturnValue(new Date(2026, 11, 23, 20, 5).getTime());
+    await act(async () => onStateChange('active'));
+    expect(create).toHaveBeenCalledTimes(1);
+
+    await act(async () => useSettingsStore.getState().setQuranReminderTime('21:00'));
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[1]?.[1]).toMatchObject({ timestamp: new Date(2026, 11, 23, 21).getTime() });
+
+    await act(async () => useSettingsStore.getState().setQuranStreakPaused(true));
+    expect(notifee.cancelTriggerNotifications).toHaveBeenLastCalledWith([triggerId]);
+    expect(create).toHaveBeenCalledTimes(2);
+    await act(async () => useSettingsStore.getState().setQuranStreakPaused(false));
+    expect(create).toHaveBeenCalledTimes(3);
+
+    ids.mockResolvedValue([]);
+    await act(async () => onStateChange('active'));
+    expect(create).toHaveBeenCalledTimes(4);
+    await view.unmount();
+    expect(remove).toHaveBeenCalledTimes(1);
+  } finally {
+    subscribe.mockRestore();
+    dateNow.mockRestore();
+  }
 });

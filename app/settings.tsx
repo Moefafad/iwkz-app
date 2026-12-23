@@ -226,10 +226,10 @@ function SettingsSwitch({ label, testID, checked, disabled = false, onPress }: {
 function QuranTrackerSettings() {
   const { t } = useTranslation();
   const settings = useSettingsStore();
-  const { quranTrackerEnabled, quranDailyPageGoal, quranReminderEnabled, quranReminderTime } = settings;
+  const { quranTrackerEnabled, quranDailyPageGoal, quranStreakPaused, quranReminderEnabled, quranReminderTime } = settings;
   const notificationPermission = useNotificationStatusStore((s) => s.permissions.notifications);
   const permissionsLoaded = useNotificationStatusStore((s) => s.hasLoadedPermissions);
-  const [goalError, setGoalError] = useState(false);
+  const [trackerError, setTrackerError] = useState(false);
   const [togglePending, setTogglePending] = useState(false);
   const [reminderError, setReminderError] = useState(false);
   const permissionDenied = permissionsLoaded && notificationPermission !== 'granted';
@@ -284,13 +284,23 @@ function QuranTrackerSettings() {
             selected={quranDailyPageGoal === goal}
             icon={Circle}
             onPress={() => {
-              setGoalError(false);
-              void useQuranStore.getState().setDailyPageGoal(goal).catch(() => setGoalError(true));
+              setTrackerError(false);
+              void useQuranStore.getState().setDailyPageGoal(goal).catch(() => setTrackerError(true));
             }}
           />
         ))}
       </Chips>
-      {goalError ? (
+      <SettingsSwitch
+        testID="settings-tracker-pause-toggle"
+        label={t('settings.quranTracker.pauseToggle')}
+        checked={quranStreakPaused}
+        onPress={() => {
+          setTrackerError(false);
+          const { quranStreakPaused: paused } = useSettingsStore.getState();
+          void useQuranStore.getState().setStreakPaused(!paused).catch(() => setTrackerError(true));
+        }}
+      />
+      {trackerError ? (
         <AppText accessibilityLiveRegion="polite">{t('quran.errors.saveFailed')}</AppText>
       ) : null}
       <SettingsSwitch
@@ -302,6 +312,11 @@ function QuranTrackerSettings() {
       />
       {quranReminderEnabled ? (
         <>
+          {quranStreakPaused ? (
+            <AppText testID="quran-reminder-paused-note" accessibilityLiveRegion="polite">
+              {t('settings.quranTracker.reminderPausedNote')}
+            </AppText>
+          ) : null}
           <AppText font="sansSemiBold">
             {t('settings.quranTracker.timeLabel', { time: quranReminderTime })}
           </AppText>

@@ -4,15 +4,15 @@ describe('expandSearchQuery', () => {
   it('expands intoxicants only to terms for the selected translation', () => {
     expect(expandSearchQuery('alkohol', 'id')).toEqual({
       originalTokens: ['alkohol'],
-      termGroups: [['alkohol', 'khamr', 'memabukkan', 'minuman keras']],
-      expandedTerms: ['khamr', 'memabukkan', 'minuman keras'],
+      termGroups: [['alkohol', 'khamar', 'memabukkan']],
+      expandedTerms: ['khamar', 'memabukkan'],
     });
     expect(expandSearchQuery('alkohol', 'de').expandedTerms).toEqual(['berauschend', 'wein']);
     expect(expandSearchQuery('alkohol', 'en').expandedTerms).toEqual(['intoxicant', 'wine']);
   });
 
   it('expands prophet names and Indonesian affixes', () => {
-    expect(expandSearchQuery('ibrahim', 'de').expandedTerms).toEqual(['abraham']);
+    expect(expandSearchQuery('abraham', 'de').expandedTerms).toEqual(['ibrahim']);
     expect(expandSearchQuery('sabar', 'id').expandedTerms).toEqual(['bersabar', 'kesabaran']);
     expect(expandSearchQuery('sabar', 'en').expandedTerms).toEqual([]);
   });
@@ -21,11 +21,11 @@ describe('expandSearchQuery', () => {
     expect(expandSearchQuery('Minuman keras alkohol KHAMR', 'id')).toEqual({
       originalTokens: ['minuman keras', 'alkohol', 'khamr'],
       termGroups: [
-        ['minuman keras', 'khamr', 'memabukkan'],
-        ['alkohol', 'khamr', 'memabukkan', 'minuman keras'],
-        ['khamr', 'memabukkan', 'minuman keras'],
+        ['minuman keras', 'khamar', 'memabukkan'],
+        ['alkohol', 'khamar', 'memabukkan'],
+        ['khamr', 'khamar', 'memabukkan'],
       ],
-      expandedTerms: ['memabukkan'],
+      expandedTerms: ['khamar', 'memabukkan'],
     });
   });
 

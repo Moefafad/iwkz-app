@@ -387,7 +387,7 @@
     },
     "topics": {
       "popularTitle": "Topik Populer",
-      "discoveryHint": "Cari juga berdasarkan tema, mis. sabar atau orang tua.",
+      "navigationAiNote": "Topik disusun dengan bantuan AI untuk memandu pencarian ayat. Bukan fatwa atau tafsir.",
       "aiNote": "Daftar ayat topik ini disusun dengan bantuan AI dan belum diverifikasi. Bukan fatwa atau tafsir.",
       "categories": {
         "prophets": "Para Nabi",
@@ -411,13 +411,15 @@
       "about": "Tentang, Impressum & Privasi"
     },
     "quranTracker": {
-      "enabled": "Aktifkan Quran Tracker",
+      "enabled": "Tampilkan kartu tracker di tab Al-Qur'an",
       "goalLabel": "Target halaman harian",
       "goal1": "1 hal/hari",
       "goal2": "2 hal/hari",
       "goal4": "4 hal/hari (~1 Juz / 5 hari)",
       "goal10": "10 hal/hari (~15 Juz / bln)",
       "goal20": "20 hal/hari (Khatam 30 hari)",
+      "pauseToggle": "Mode Jeda",
+      "reminderPausedNote": "Pengingat harian dijeda selama Mode Jeda aktif.",
       "reminderToggle": "Pengingat harian",
       "timeLabel": "Waktu pengingat: {{time}}",
       "earlier": "-15 mnt",

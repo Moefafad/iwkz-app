@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { useSettingsStore } from '@/features/settings/store';
@@ -11,6 +11,7 @@ import type { Ayah, QuranSearchHit, QuranTopic, Surah } from '../types';
 import { useQuranStore } from '../useQuranStore';
 import {
   getBookmarks,
+  getReadingLogs,
   getReadingProgress,
   removeBookmark as removeBookmarkRepo,
   toggleBookmark as toggleBookmarkRepo,
@@ -20,6 +21,7 @@ jest.setTimeout(30_000);
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
 }));
 jest.mock('react-native-safe-area-context', () =>
@@ -329,6 +331,47 @@ describe('QuranScreen', () => {
     expect(toggleBookmarkRepo).not.toHaveBeenCalled();
   });
 
+  it('refreshes the tracker card and open share card at Berlin midnight', async () => {
+    jest.useFakeTimers({ now: Date.parse('2026-12-22T22:59:58Z') });
+    try {
+      jest.mocked(getReadingLogs).mockResolvedValueOnce(
+        [1, 2].map((pageNumber) => ({ dateKey: '2026-12-22', pageNumber, loggedAt: 1 })),
+      );
+      const view = await render(<QuranScreen />);
+      const getProgress = () => view.getByRole('progressbar').props.accessibilityValue.now;
+      await view.findByTestId('tracker-share-button');
+      expect(getProgress()).toBe(2);
+
+      await fireEvent.press(view.getByTestId('tracker-share-button'));
+      expect(view.getByText('22 Desember 2026')).toBeTruthy();
+      expect(view.getByText('2 halaman hari ini')).toBeTruthy();
+      await act(() => jest.advanceTimersByTimeAsync(2000));
+
+      expect(getProgress()).toBe(0);
+      expect(view.getByText('23 Desember 2026')).toBeTruthy();
+      expect(view.getByText('0 halaman hari ini')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows Uthmani text and omits the translation in Arabic-only bookmarks', async () => {
+    useSettingsStore.getState().setQuranTranslation('none');
+    jest.mocked(getBookmarks).mockResolvedValue([
+      { surahId: 2, ayahNumber: 255, createdAt: 5000, note: null },
+    ]);
+    jest.mocked(getAyahsByKeys).mockResolvedValue([SAMPLE_AYAH]);
+    const view = await render(<QuranScreen />);
+    await fireEvent.press(await view.findByTestId('segment-bookmarks'));
+    await view.findByTestId('bookmark-item-2-255');
+    const arabic = view.getByText(SAMPLE_AYAH.textUthmani);
+    expect(arabic.props.allowFontScaling).toBe(false);
+    expect(StyleSheet.flatten(arabic.props.style)).toMatchObject({
+      writingDirection: 'rtl', includeFontPadding: true, paddingVertical: 8,
+    });
+    expect(view.queryByText(SAMPLE_AYAH.transId)).toBeNull();
+  });
+
   it('shows featured topic chips only while the query is empty and opens the topic', async () => {
     jest.mocked(getAllTopics).mockResolvedValue([
       SAMPLE_TOPIC,
@@ -337,6 +380,8 @@ describe('QuranScreen', () => {
     const view = await render(<QuranScreen />);
     await waitFor(() => expect(view.getByTestId('topic-chip-larangan-khamr')).toBeTruthy());
 
+    expect(view.getByTestId('topic-discovery-ai-note').props.children).toMatch(/AI.*fatwa.*tafsir/i);
+    expect(view.queryByTestId('search-topics-ai-note')).toBeNull();
     expect(view.queryByTestId('topic-chip-hidden-topic')).toBeNull();
     expect(view.getByText('Larangan Khamr')).toBeTruthy();
     expect(
@@ -376,6 +421,8 @@ describe('QuranScreen', () => {
     const headers = view.getAllByTestId(/^hdr-/).map((node) => node.props.testID);
     expect(headers).toEqual(['hdr-topics', 'hdr-surahs', 'hdr-ayahs']);
     expect(view.getByText('Topik Cocok (1)')).toBeTruthy();
+    expect(view.getByTestId('search-topics-ai-note').props.children).toMatch(/AI.*fatwa.*tafsir/i);
+    expect(view.queryByTestId('topic-discovery-ai-note')).toBeNull();
     expect(view.getByTestId('search-expanded-note').props.children).toContain('khamr, memabukkan');
 
     expect(

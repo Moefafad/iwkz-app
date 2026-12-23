@@ -317,7 +317,6 @@ export async function getStreakPauses(database?: SqlDatabase): Promise<QuranStre
 export async function setStreakPauseState(
   paused: boolean,
   todayDateKey: string,
-  previousDateKey: string,
   nowMs = Date.now(),
   database?: SqlDatabase,
 ): Promise<QuranStreakPauseRecord[]> {
@@ -338,7 +337,7 @@ export async function setStreakPauseState(
         );
         await db.runAsync(
           'UPDATE quran_streak_pauses SET end_date = ? WHERE end_date IS NULL',
-          [previousDateKey],
+          [todayDateKey],
         );
       });
     }

@@ -24,6 +24,7 @@ export interface JumpSheetProps {
   currentPage: number;
   surahs: readonly Surah[];
   juzStarts: readonly JuzStart[];
+  onJumpToJuz: (juzStart: JuzStart) => void;
   onJumpToPage: (page: number) => void;
   onJumpToSurah: (surahId: number) => void;
   onClose: () => void;
@@ -98,6 +99,7 @@ function JumpContent({
   currentPage,
   surahs,
   juzStarts,
+  onJumpToJuz,
   onJumpToPage,
   onJumpToSurah,
 }: Omit<JumpSheetProps, 'visible' | 'onClose'>) {
@@ -172,7 +174,7 @@ function JumpContent({
                 ayah: start.ayahNumber,
               })} · ${t('quran.mushaf.pageBadge', { page: start.page })}`}
               current={start.juz === currentJuz}
-              onPress={() => onJumpToPage(start.page)}
+              onPress={() => onJumpToJuz(start)}
             />
           ))
         : null}

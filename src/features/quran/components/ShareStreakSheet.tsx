@@ -9,11 +9,11 @@ import { useSettingsStore } from '@/features/settings/store';
 import type { QuranShareStyle } from '@/features/settings/types';
 import { ActionButton, AppText, BottomSheet, useAppTheme, type AppTextProps } from '@/shared/components';
 
-import type { TrackerSummary } from '../trackerEngine';
+import { useTrackerDayRollover } from '../useTrackerDayRefresh';
+import { useQuranStore } from '../useQuranStore';
 
 export interface ShareStreakSheetProps {
   visible: boolean;
-  summary: TrackerSummary;
   onClose: () => void;
 }
 
@@ -63,7 +63,9 @@ function ShareCard({ testID, children }: { testID: string; children: ReactNode }
   );
 }
 
-export function ShareStreakSheet({ visible, summary, onClose }: ShareStreakSheetProps) {
+export function ShareStreakSheet({ visible, onClose }: ShareStreakSheetProps) {
+  useTrackerDayRollover(visible);
+  const summary = useQuranStore((s) => s.trackerSummary);
   const { t, i18n } = useTranslation();
   const { tokens } = useAppTheme();
   const shareStyle = useSettingsStore((s) => s.quranShareStyle);
@@ -136,7 +138,6 @@ export function ShareStreakSheet({ visible, summary, onClose }: ShareStreakSheet
             testID={`share-style-${style}`}
             label={t(labelKey)}
             selected={shareStyle === style}
-            strongBorder
             onPress={() => setShareStyle(style)}
           />
         ))}

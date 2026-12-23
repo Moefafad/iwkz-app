@@ -10,26 +10,26 @@ export interface SynonymExpansionResult {
 type LocalizedTerms = Readonly<Record<QuranTranslationLang, readonly string[]>>;
 
 const INTOXICANT_TERMS: LocalizedTerms = {
-  id: ['khamr', 'memabukkan', 'minuman keras'],
+  id: ['khamar', 'memabukkan'],
   en: ['intoxicant', 'wine'],
   de: ['berauschend', 'wein'],
 };
 
 const LOCALIZED_SYNONYMS: readonly LocalizedTerms[] = [
-  { id: ['ibrahim'], en: ['abraham'], de: ['abraham'] },
-  { id: ['musa'], en: ['moses'], de: ['moses'] },
-  { id: ['isa'], en: ['jesus'], de: ['jesus'] },
-  { id: ['maryam'], en: ['mary'], de: ['maria'] },
-  { id: ['nuh'], en: ['noah'], de: ['noah'] },
-  { id: ['yusuf'], en: ['joseph'], de: ['joseph'] },
-  { id: ['sulaiman'], en: ['solomon'], de: ['solomon'] },
-  { id: ['daud'], en: ['david'], de: ['david'] },
-  { id: ['yunus'], en: ['jonah'], de: ['jonah'] },
-  { id: ['riba', 'bunga bank'], en: ['usury'], de: ['zinsen', 'wucher'] },
+  { id: ['ibrahim'], en: ['abraham'], de: ['ibrahim'] },
+  { id: ['musa'], en: ['moses'], de: ['musa'] },
+  { id: ['isa'], en: ['jesus'], de: ['isa'] },
+  { id: ['maryam'], en: ['mary'], de: ['maryam'] },
+  { id: ['nuh'], en: ['noah'], de: ['nuh'] },
+  { id: ['yusuf'], en: ['joseph'], de: ['yusuf'] },
+  { id: ['sulaiman'], en: ['solomon'], de: ['sulaiman'] },
+  { id: ['daud'], en: ['david'], de: ['dawud'] },
+  { id: ['yunus'], en: ['jonah'], de: ['yunus'] },
+  { id: ['riba'], en: ['usury', 'interest'], de: ['zins'] },
   { id: ['orang tua', 'ibu', 'ayah'], en: ['parents'], de: ['eltern'] },
   { id: ['zakat', 'sedekah'], en: ['charity'], de: ['almosen'] },
   { id: ['puasa'], en: ['fasting'], de: ['fasten'] },
-  { id: ['shalat', 'salat'], en: ['prayer'], de: ['gebet'] },
+  { id: ['shalat'], en: ['prayer'], de: ['gebet'] },
 ];
 
 const SYNONYMS_BY_TOKEN = new Map<string, LocalizedTerms>([
@@ -39,7 +39,8 @@ const SYNONYMS_BY_TOKEN = new Map<string, LocalizedTerms>([
   ['takwa', { id: ['bertakwa'], en: [], de: [] }],
 ]);
 
-for (const token of ['alkohol', 'alcohol', 'miras', 'minuman keras', 'wein', 'berauschendes', 'khamr']) {
+for (const token of ['alkohol', 'alcohol', 'miras', 'minuman keras', 'berauschendes', 'khamr',
+  ...INTOXICANT_TERMS.id, ...INTOXICANT_TERMS.en, ...INTOXICANT_TERMS.de]) {
   SYNONYMS_BY_TOKEN.set(token, INTOXICANT_TERMS);
 }
 
@@ -47,6 +48,14 @@ for (const terms of LOCALIZED_SYNONYMS) {
   for (const token of [...terms.id, ...terms.en, ...terms.de]) {
     SYNONYMS_BY_TOKEN.set(token, terms);
   }
+}
+
+// Keep accepted query spellings even when they are absent from the bundled translations.
+for (const [alias, corpusTerm] of [
+  ['maria', 'maryam'], ['bunga bank', 'riba'], ['zinsen', 'zins'], ['wucher', 'zins'], ['salat', 'shalat'],
+] as const) {
+  const terms = SYNONYMS_BY_TOKEN.get(corpusTerm);
+  if (terms) SYNONYMS_BY_TOKEN.set(alias, terms);
 }
 
 export function expandSearchQuery(

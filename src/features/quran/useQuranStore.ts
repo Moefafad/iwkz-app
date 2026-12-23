@@ -6,7 +6,6 @@ import { getAllSurahs, getAllTopics, getAyahsByKeys } from './quranRepository';
 import {
   computeTrackerSummary,
   resolveTrackerDateKey,
-  shiftDateKey,
   type TrackerSummary,
 } from './trackerEngine';
 import type {
@@ -269,8 +268,7 @@ export const useQuranStore = create<QuranStoreState>()((set, get) => {
     setStreakPaused: (paused) =>
       mutate(async (publish) => {
         const todayDateKey = trackerDateKey();
-        const previousDateKey = shiftDateKey(todayDateKey, -1);
-        const streakPauses = await setStreakPauseState(paused, todayDateKey, previousDateKey);
+        const streakPauses = await setStreakPauseState(paused, todayDateKey);
         useSettingsStore.getState().setQuranStreakPaused(paused);
         publish({ streakPauses });
       }),

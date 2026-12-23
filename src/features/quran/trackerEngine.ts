@@ -25,20 +25,28 @@ export function shiftDateKey(dateKey: string, deltaDays: number): string {
   return utcDate.toISOString().slice(0, 10);
 }
 
+type TrackerDaySettings = {
+  locationMode: LocationMode;
+  effectivePrayerSource: EffectivePrayerSource;
+  hasLastKnownLocation: boolean;
+};
+
+export function usesDeviceTrackerDay({
+  locationMode,
+  effectivePrayerSource,
+  hasLastKnownLocation,
+}: TrackerDaySettings): boolean {
+  return locationMode === 'auto' && effectivePrayerSource === 'adhan-fallback' && hasLastKnownLocation;
+}
+
 export function resolveTrackerDateKey({
   nowMs,
   locationMode,
   effectivePrayerSource,
   hasLastKnownLocation,
   deviceTimeZone,
-}: {
-  nowMs: number;
-  locationMode: LocationMode;
-  effectivePrayerSource: EffectivePrayerSource;
-  hasLastKnownLocation: boolean;
-  deviceTimeZone?: string;
-}): string {
-  if (locationMode === 'auto' && effectivePrayerSource === 'adhan-fallback' && hasLastKnownLocation) {
+}: TrackerDaySettings & { nowMs: number; deviceTimeZone?: string }): string {
+  if (usesDeviceTrackerDay({ locationMode, effectivePrayerSource, hasLastKnownLocation })) {
     return formatEpochInTimeZone(nowMs, deviceTimeZone ?? getDeviceTimeZone()).dateKey;
   }
   return getBerlinCalendarParts(nowMs).dateKey;
@@ -80,9 +88,10 @@ export function computeTrackerSummary({
   const goalByDate = new Map(goals.map(({ dateKey, pageGoal }) => [dateKey, pageGoal]));
   const todayPages = [...(pagesByDate.get(todayDateKey) ?? [])].sort((a, b) => a - b);
   const todayGoal = goalByDate.get(todayDateKey) ?? fallbackGoal;
-  const activePause = pauses.find((pause) => coversDate(todayDateKey, pause)) ?? null;
+  const activePause = pauses.find((pause) => pause.endDate === null && coversDate(todayDateKey, pause)) ?? null;
   const isPausedToday = activePause !== null;
-  const todayStatus = todayPages.length >= todayGoal ? 'completed' : isPausedToday ? 'paused' : 'pending';
+  const isTodayProtectedByPause = isDatePaused(todayDateKey, pauses);
+  const todayStatus = todayPages.length >= todayGoal ? 'completed' : isTodayProtectedByPause ? 'paused' : 'pending';
 
   const summary: TrackerSummary = {
     todayDateKey,

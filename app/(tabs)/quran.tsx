@@ -13,7 +13,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  AppState,
   Pressable,
   ScrollView,
   Text,
@@ -32,6 +31,7 @@ import {
   searchSurahsLocal,
   searchTopicsLocal,
   useQuranStore,
+  useTrackerDayRefresh,
   type Ayah,
   type QuranSearchHit,
   type QuranTopic,
@@ -44,6 +44,7 @@ import { SurahRow } from '@/features/quran/components/SurahRow';
 import { useSettingsStore } from '@/features/settings/store';
 import { ActionButton, AppText, Badge, Card, useAppTheme } from '@/shared/components';
 import {
+  ARABIC_PRESETS,
   ARABIC_TEXT_BASE_STYLE,
   FONT_FAMILIES,
   MAX_FONT_SIZE_MULTIPLIER,
@@ -90,10 +91,8 @@ export default function QuranScreen() {
   const locale = useSettingsStore((s) => s.locale);
   const quranTranslation = useSettingsStore((s) => s.quranTranslation);
   const quranTrackerEnabled = useSettingsStore((s) => s.quranTrackerEnabled);
-  const quranDailyPageGoal = useSettingsStore((s) => s.quranDailyPageGoal);
-  const quranStreakPaused = useSettingsStore((s) => s.quranStreakPaused);
-  const locationMode = useSettingsStore((s) => s.locationMode);
-  const effectivePrayerSource = useSettingsStore((s) => s.effectivePrayerSource);
+  const quranFontSize = useSettingsStore((s) => s.quranFontSize);
+  useTrackerDayRefresh();
   const trackerSummary = useQuranStore((s) => s.trackerSummary);
   const activeLang = resolveSearchLanguage(quranTranslation, locale);
 
@@ -133,17 +132,6 @@ export default function QuranScreen() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
-
-  useEffect(() => {
-    useQuranStore.getState().refreshTrackerSummary();
-  }, [quranDailyPageGoal, quranStreakPaused, locationMode, effectivePrayerSource]);
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') useQuranStore.getState().refreshTrackerSummary();
-    });
-    return () => subscription.remove();
-  }, []);
 
   const trimmedQuery = query.trim();
   const searchKey = `${activeLang}|${trimmedQuery}|${searchRetryNonce}`;
@@ -510,7 +498,10 @@ export default function QuranScreen() {
             const { quranStreakPaused: paused } = useSettingsStore.getState();
             void useQuranStore.getState().setStreakPaused(!paused).catch(() => {});
           }}
-          onPressShare={() => setShareOpen(true)}
+          onPressShare={() => {
+            useQuranStore.getState().refreshTrackerSummary();
+            setShareOpen(true);
+          }}
           onPressSettings={() => router.push('/settings')}
         />
       ) : null}
@@ -617,8 +608,8 @@ export default function QuranScreen() {
               </Pressable>
             ))}
           </ScrollView>
-          <AppText size={12} lineHeight={16} color={tokens.textSecondary}>
-            {t('quran.topics.discoveryHint')}
+          <AppText testID="topic-discovery-ai-note" size={12} lineHeight={16} color={tokens.textSecondary}>
+            {t('quran.topics.navigationAiNote')}
           </AppText>
         </View>
       ) : null}
@@ -796,16 +787,22 @@ export default function QuranScreen() {
             renderItem={({ item }) => {
               if (item.kind === 'header') {
                 return (
-                  <AppText
-                    testID={item.id}
-                    font="lexendSemiBold"
-                    size={13}
-                    lineHeight={18}
-                    color={tokens.textSecondary}
-                    style={{ paddingTop: 8 }}
-                  >
-                    {item.label}
-                  </AppText>
+                  <View style={{ paddingTop: 8, gap: 4 }}>
+                    <AppText
+                      testID={item.id}
+                      font="lexendSemiBold"
+                      size={13}
+                      lineHeight={18}
+                      color={tokens.textSecondary}
+                    >
+                      {item.label}
+                    </AppText>
+                    {item.id === 'hdr-topics' ? (
+                      <AppText testID="search-topics-ai-note" size={12} lineHeight={16} color={tokens.textSecondary}>
+                        {t('quran.topics.navigationAiNote')}
+                      </AppText>
+                    ) : null}
+                  </View>
                 );
               }
               if (item.kind === 'topic') {
@@ -968,9 +965,21 @@ export default function QuranScreen() {
                       variant="primary"
                       label={`${surahNameLatin} · ${ayah.surahId}:${ayah.ayahNumber}`}
                     />
-                    <AppText color={tokens.textSecondary}>
-                      {getAyahTranslationText(ayah, activeLang)}
-                    </AppText>
+                    <Text
+                      allowFontScaling={false}
+                      style={[
+                        ARABIC_TEXT_BASE_STYLE,
+                        ARABIC_PRESETS[quranFontSize],
+                        { color: tokens.textPrimary, paddingVertical: 8 },
+                      ]}
+                    >
+                      {ayah.textUthmani}
+                    </Text>
+                    {quranTranslation !== 'none' ? (
+                      <AppText color={tokens.textSecondary}>
+                        {getAyahTranslationText(ayah, quranTranslation)}
+                      </AppText>
+                    ) : null}
                     {note ? (
                       <AppText size={13} lineHeight={18} numberOfLines={3}>
                         {note}
@@ -1093,7 +1102,6 @@ export default function QuranScreen() {
       />
       <ShareStreakSheet
         visible={shareOpen}
-        summary={trackerSummary}
         onClose={() => setShareOpen(false)}
       />
     </SafeAreaView>

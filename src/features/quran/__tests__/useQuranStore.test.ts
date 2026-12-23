@@ -102,7 +102,7 @@ test.each([
   expect(useQuranStore.getState().trackerSummary.todayPages).toEqual([]);
 });
 
-test('sets and clears a streak pause with today and the previous calendar date', async () => {
+test('sets and clears a streak pause using the current date', async () => {
   const pause: QuranStreakPauseRecord = {
     id: 1,
     startDate: todayDateKey,
@@ -114,12 +114,12 @@ test('sets and clears a streak pause with today and the previous calendar date',
   await store.hydrate();
 
   await store.setStreakPaused(true);
-  expect(setStreakPauseState).toHaveBeenNthCalledWith(1, true, todayDateKey, '2026-12-31');
+  expect(setStreakPauseState).toHaveBeenNthCalledWith(1, true, todayDateKey);
   expect(useSettingsStore.getState().quranStreakPaused).toBe(true);
   expect(useQuranStore.getState().trackerSummary.todayStatus).toBe('paused');
 
   await store.setStreakPaused(false);
-  expect(setStreakPauseState).toHaveBeenNthCalledWith(2, false, todayDateKey, '2026-12-31');
+  expect(setStreakPauseState).toHaveBeenNthCalledWith(2, false, todayDateKey);
   expect(useSettingsStore.getState().quranStreakPaused).toBe(false);
   expect(useQuranStore.getState().trackerSummary.todayStatus).toBe('pending');
 });
@@ -154,4 +154,23 @@ test('saves a bookmark note and removes the bookmark and its key', async () => {
   expect(removeBookmark).toHaveBeenCalledWith(2, 1);
   expect(useQuranStore.getState().bookmarks).toEqual([]);
   expect(useQuranStore.getState().bookmarkKeys).toEqual({});
+});
+
+test('keeps a completed Dec 17 in the streak on Dec 23 after resuming Dec 22', async () => {
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-22T12:00:00Z'));
+  const open = { id: 1, startDate: '2026-12-18', endDate: null, createdAt: 0 };
+  useQuranStore.setState({
+    streakPauses: [open],
+    readingLogs: [1, 2].map((pageNumber) => ({ dateKey: '2026-12-17', pageNumber, loggedAt: 0 })),
+  });
+  useSettingsStore.getState().setQuranStreakPaused(true);
+  jest.mocked(setStreakPauseState).mockResolvedValueOnce([{ ...open, endDate: '2026-12-22' }]);
+
+  const store = useQuranStore.getState();
+  await store.setStreakPaused(false);
+  expect(useQuranStore.getState().trackerSummary).toMatchObject({
+    todayDateKey: '2026-12-22', activePause: null, isPausedToday: false, todayStatus: 'paused',
+  });
+  store.refreshTrackerSummary(Date.parse('2026-12-23T12:00:00Z'));
+  expect(useQuranStore.getState().trackerSummary.currentStreak).toBe(1);
 });

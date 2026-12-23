@@ -7,7 +7,10 @@ import i18n from '@/shared/i18n';
 import { DARK_TOKENS, LIGHT_TOKENS } from '@/shared/theme';
 
 import { ShareStreakSheet } from '../components/ShareStreakSheet';
-import type { TrackerSummary } from '../trackerEngine';
+import { useQuranStore } from '../useQuranStore';
+import { shiftDateKey, type TrackerSummary } from '../trackerEngine';
+
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -33,7 +36,7 @@ const SUMMARY: TrackerSummary = {
 const URI = 'file:///tmp/iwkz-streak.png';
 
 function sheet(props: Partial<{ visible: boolean; onClose: () => void }> = {}) {
-  return <ShareStreakSheet visible summary={SUMMARY} onClose={() => {}} {...props} />;
+  return <ShareStreakSheet visible onClose={() => {}} {...props} />;
 }
 
 function deferredCapture() {
@@ -63,13 +66,41 @@ function contrast(a: string, b: string): number {
 }
 
 beforeEach(async () => {
+  jest.useFakeTimers({ now: Date.parse('2026-12-23T12:00:00Z') });
   jest.clearAllMocks();
+  useQuranStore.getState().reset();
+  useQuranStore.setState({
+    trackerSummary: SUMMARY,
+    readingLogs: Array.from({ length: 7 }, (_, index) =>
+      [1, 2].map((pageNumber) => ({
+        dateKey: shiftDateKey(SUMMARY.todayDateKey, -index), pageNumber, loggedAt: 1,
+      })),
+    ).flat(),
+  });
   useSettingsStore.getState().resetSettings();
   useSettingsStore.getState().setThemePreference('light');
   await i18n.changeLanguage('id');
 });
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe('ShareStreakSheet', () => {
+  it('refreshes stale totals on open and updates them at the next Berlin midnight', async () => {
+    jest.setSystemTime(new Date('2026-12-24T22:59:58Z'));
+    const view = await render(sheet({ visible: false }));
+    expect(useQuranStore.getState().trackerSummary.todayDateKey).toBe('2026-12-23');
+
+    await view.rerender(sheet());
+    expect(view.getByText('24 Desember 2026')).toBeTruthy();
+    expect(view.getByText('0 halaman hari ini')).toBeTruthy();
+
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+    expect(view.getByText('25 Desember 2026')).toBeTruthy();
+    expect(view.getByText('0 halaman hari ini')).toBeTruthy();
+  });
+
   it('renders the progress card with streak, pages today, date and brand in a 4:5 frame', async () => {
     const view = await render(sheet());
     const card = view.getByTestId('share-card-progress');
@@ -239,6 +270,7 @@ describe('ShareStreakSheet', () => {
     }
     for (const tokens of [LIGHT_TOKENS, DARK_TOKENS]) {
       expect(contrast(tokens.iconMuted, tokens.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(tokens.iconMuted, tokens.surfaceElevated)).toBeGreaterThanOrEqual(3);
     }
   });
 

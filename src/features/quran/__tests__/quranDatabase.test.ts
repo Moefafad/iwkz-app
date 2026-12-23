@@ -45,9 +45,12 @@ import {
   searchSurahsLocal,
   searchTopicsLocal,
 } from '../quranRepository';
+import { computeTrackerSummary } from '../trackerEngine';
 import {
   getBookmarks,
   getReadingProgress,
+  getDailyGoals,
+  getReadingLogs,
   getStreakPauses,
   logReadingPage,
   removeBookmark,
@@ -334,6 +337,20 @@ describe('quran_v2.db integrity & FTS5 queries', () => {
     }
   });
 
+  it.each([
+    ['abraham', 'de', '2:124'], ['moses', 'de', '2:51'], ['jesus', 'de', '2:87'],
+    ['joseph', 'de', '12:4'], ['noah', 'de', '3:33'], ['mary', 'de', '3:36'],
+    ['maria', 'de', '3:36'], ['solomon', 'de', '2:102'], ['david', 'de', '2:251'],
+    ['jonah', 'de', '10:98'], ['riba', 'de', '2:275'], ['zinsen', 'de', '2:278'],
+    ['wucher', 'de', '2:276'], ['berauschendes', 'de', '5:90'], ['wein', 'de', '2:219'],
+    ['khamr', 'en', '5:90'], ['minuman keras', 'id', '5:91'], ['khamar', 'en', '2:219'],
+    ['ibrahim', 'en', '2:124'], ['riba', 'en', '2:278'], ['interest', 'id', '2:275'],
+  ] as const)('finds %s in %s at %s', async (query, lang, ref) => {
+    const { hits } = await searchAyahsFtsPage(query, lang, { limit: 200 }, db);
+    expect(hits.map(({ surahId, ayahNumber }) => surahId + ':' + ayahNumber)).toContain(ref);
+    expect(hits.every((hit) => hit.language === lang)).toBe(true);
+  });
+
   it('keeps original search counts when synonym expansion is disabled', async () => {
     const options = { expandSynonyms: false, limit: 200 };
     const en = await searchAyahsFtsPage('patience', 'en', options, db);
@@ -345,9 +362,10 @@ describe('quran_v2.db integrity & FTS5 queries', () => {
 
   it('expands searches within the selected translation and tolerates malformed input', async () => {
     const alcohol = await searchAyahsFtsPage('alkohol', 'id', { limit: 50 }, db);
-    expect(alcohol.hits.length).toBeGreaterThan(0);
+    expect(alcohol.hits.map(({ surahId, ayahNumber }) => surahId + ':' + ayahNumber))
+      .toEqual(expect.arrayContaining(['2:219', '5:90', '5:91']));
     expect(alcohol.hits.every((hit) => hit.language === 'id')).toBe(true);
-    expect(alcohol.expandedTerms).toEqual(['khamr', 'memabukkan', 'minuman keras']);
+    expect(alcohol.expandedTerms).toEqual(['khamar', 'memabukkan']);
 
     const abraham = await searchAyahsFtsPage('ibrahim', 'de', { limit: 50 }, db);
     expect(abraham.hits.length).toBeGreaterThan(0);
@@ -601,7 +619,6 @@ describe('user.db migration and tracker repository', () => {
     await expect(removeBookmark(2, 255, db)).resolves.toEqual([]);
 
     const today = '2026-12-22';
-    const yesterday = '2026-12-21';
     for (const invalidPage of [0, 605]) {
       await expect(logReadingPage(today, invalidPage, 2, 1000, db)).rejects.toThrow(RangeError);
       await expect(db.runAsync('INSERT INTO quran_reading_logs VALUES (?, ?, 1000)', [today, invalidPage]))
@@ -625,18 +642,33 @@ describe('user.db migration and tracker repository', () => {
     ]);
     await expect(removeReadingPage(today, 604, db)).resolves.toEqual(firstLog.logs);
 
-    const open = await setStreakPauseState(true, today, yesterday, 1000, db);
+    const open = await setStreakPauseState(true, today, 1000, db);
     expect(open).toEqual([{ id: expect.any(Number), startDate: today, endDate: null, createdAt: 1000 }]);
-    await expect(setStreakPauseState(true, today, yesterday, 2000, db)).resolves.toEqual(open);
-    await expect(setStreakPauseState(false, today, yesterday, 3000, db)).resolves.toEqual([]);
+    await expect(setStreakPauseState(true, today, 2000, db)).resolves.toEqual(open);
+    await expect(setStreakPauseState(false, today, 3000, db)).resolves.toEqual([]);
 
-    await setStreakPauseState(true, '2026-12-18', '2026-12-17', 4000, db);
-    const closed = await setStreakPauseState(false, today, yesterday, 5000, db);
+    await logReadingPage('2026-12-17', 2, 2, 3500, db);
+    await logReadingPage('2026-12-17', 3, 2, 3600, db);
+    await setStreakPauseState(true, '2026-12-18', 4000, db);
+    const closed = await setStreakPauseState(false, today, 5000, db);
     expect(closed).toEqual([
-      { id: expect.any(Number), startDate: '2026-12-18', endDate: yesterday, createdAt: 4000 },
+      { id: expect.any(Number), startDate: '2026-12-18', endDate: today, createdAt: 4000 },
     ]);
-    await setStreakPauseState(true, '2026-12-23', today, 6000, db);
-    await expect(setStreakPauseState(false, today, yesterday, 7000, db)).resolves.toEqual(closed);
+    await setStreakPauseState(true, '2026-12-23', 6000, db);
+    await expect(setStreakPauseState(false, today, 7000, db)).resolves.toEqual(closed);
     await expect(getStreakPauses(db)).resolves.toEqual(closed);
+
+    // Keep Dec 22 uncompleted so the Dec 23 scan only reaches Dec 17 if the resume day is protected.
+    await removeReadingPage(today, 1, db);
+    const trackerData = {
+      logs: await getReadingLogs(db),
+      goals: await getDailyGoals(db),
+      pauses: await getStreakPauses(db),
+      fallbackGoal: 2 as const,
+    };
+    expect(computeTrackerSummary({ ...trackerData, todayDateKey: today })).toMatchObject({
+      activePause: null, isPausedToday: false, todayStatus: 'paused', currentStreak: 1,
+    });
+    expect(computeTrackerSummary({ ...trackerData, todayDateKey: '2026-12-23' }).currentStreak).toBe(1);
   });
 });

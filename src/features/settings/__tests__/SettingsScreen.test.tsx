@@ -1,13 +1,13 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import notifee, { AuthorizationStatus } from 'react-native-notify-kit';
 
 import { useAutoGpsStore } from '@/features/prayer/location/autoGpsController';
 import { useNotificationStatusStore } from '@/features/prayer/notifications/controller';
 import { useQuranStore } from '@/features/quran/useQuranStore';
 import { TANZIL_COPYRIGHT_NOTICE } from '@/features/quran/tanzilLicense';
-import { FONT_OFL_NOTICE } from '@/shared/theme';
+import { DARK_TOKENS, FONT_OFL_NOTICE, LIGHT_TOKENS } from '@/shared/theme';
 import {
   DEFAULT_PRAYER_ALERTS,
   sanitizePersistedSettings,
@@ -236,12 +236,40 @@ it('renders tracker controls and applies a 10-page goal through the Quran store'
   const setDailyPageGoal = jest.spyOn(useQuranStore.getState(), 'setDailyPageGoal').mockResolvedValue();
   const view = await render(<SettingsScreen />);
   expect(view.getByText('Quran Tracker')).toBeTruthy();
+  expect(view.getByText("Tampilkan kartu tracker di tab Al-Qur'an")).toBeTruthy();
   await fireEvent.press(view.getByTestId('settings-tracker-toggle'));
   expect(useSettingsStore.getState().quranTrackerEnabled).toBe(false);
   await fireEvent.press(view.getByTestId('settings-tracker-toggle'));
   await fireEvent.press(view.getByTestId('settings-quran-goal-10'));
   expect(setDailyPageGoal).toHaveBeenCalledWith(10);
 });
+
+it('pauses and resumes the streak in Settings and shows the reminder notice only during a pause', async () => {
+  const setStreakPaused = jest.spyOn(useQuranStore.getState(), 'setStreakPaused').mockImplementation(async (paused) => {
+    useSettingsStore.getState().setQuranStreakPaused(paused);
+  });
+  useSettingsStore.getState().setQuranReminderEnabled(true);
+  const view = await render(<SettingsScreen />);
+  expect(view.queryByTestId('quran-reminder-paused-note')).toBeNull();
+
+  await fireEvent.press(view.getByTestId('settings-tracker-pause-toggle'));
+  expect(setStreakPaused).toHaveBeenLastCalledWith(true);
+  expect(view.getByTestId('settings-tracker-pause-toggle').props.accessibilityState.checked).toBe(true);
+  expect(view.getByTestId('quran-reminder-paused-note')).toBeTruthy();
+
+  await fireEvent.press(view.getByTestId('settings-tracker-pause-toggle'));
+  expect(setStreakPaused).toHaveBeenLastCalledWith(false);
+  expect(view.queryByTestId('quran-reminder-paused-note')).toBeNull();
+});
+
+it.each([['light', LIGHT_TOKENS], ['dark', DARK_TOKENS]] as const)(
+  'uses the high-contrast outline for unselected tracker goal chips in %s', async (theme, tokens) => {
+    useSettingsStore.getState().setThemePreference(theme);
+    const view = await render(<SettingsScreen />);
+    const goal = view.getByTestId('settings-quran-goal-10');
+    expect(StyleSheet.flatten(goal.props.style).borderColor).toBe(tokens.iconMuted);
+  },
+);
 
 it('opts into the daily reminder and adjusts the local time', async () => {
   const view = await render(<SettingsScreen />);

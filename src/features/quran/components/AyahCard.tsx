@@ -56,7 +56,7 @@ export const AyahCard = memo(function AyahCard({
       onPress={() => onOpenActions(ayah)}
       style={{
         backgroundColor: tokens.surface,
-        borderColor: isLastRead ? tokens.primary : tokens.border,
+        borderColor: isLastRead ? tokens.primary : tokens.iconMuted,
         borderWidth: 1,
         borderRadius: 16,
         padding: 16,
