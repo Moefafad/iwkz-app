@@ -83,7 +83,7 @@ it('shows live Berlin times and restores bundled times and notes when live sync 
   expect(view.getByTestId('hero-source-meta').props.children).toBe(i18n.t('prayer.sourceMeta', { tz: 'CET' }));
   expect(view.queryByText(bootstrapNote)).toBeNull();
   expect(view.getByText(/12 Rajab 1448/)).toBeTruthy();
-  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Besok Ayyamul Bidh · Hari ini (22/12)')).toBeTruthy();
+  expect(within(view.getByTestId('islamic-moment-strip')).getByText('Besok Ayyamul Bidh (23/12)')).toBeTruthy();
 
   await act(async () => { useSettingsStore.getState().setHomeLiveSyncEnabled(false); });
   expect(view.getByText('06:07')).toBeTruthy();

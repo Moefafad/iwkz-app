@@ -111,6 +111,8 @@ function formatDayMonth(dateKey: string) {
 function milestoneOn({ month, day }: HijriCalendarDate) {
   const major = MAJOR_DATES.find((entry) => entry.month === month && entry.day === day);
   if (major) return { id: major.id };
+  // Ramadan is fasted in full, so it has no White Days to count down to.
+  if (month === 'RAMADAN') return null;
   // 13 Dhu al-Hijjah is a day of Tashriq, so that month's White Days start on the 14th.
   if (month === 'DHU_AL_HIJJAH') {
     return day === 14 ? { id: 'ayyamul_bidh_countdown' as const, body: 'dhulHijjahBody' } : null;
@@ -141,15 +143,17 @@ function findUpcomingMilestones(input: MomentInput): UpcomingIslamicMilestone[] 
   const found: UpcomingIslamicMilestone[] = [];
   const today = input.hijri;
   const inWhiteDays = today.day >= 12 && today.day <= 15;
+  // From Eid al-Adha through Tashriq (10 to 13 Dhu al-Hijjah) no fasting may be previewed.
+  const hideWhiteDays = inWhiteDays
+    || (today.month === 'DHU_AL_HIJJAH' && today.day >= 10 && today.day <= 15);
   for (let offset = 1; offset <= 365 && found.length < MAX_UPCOMING; offset += 1) {
     const { dateKey, hijri } = hijriAfter(input, offset);
     const event = milestoneOn(hijri);
     if (!event || found.some((milestone) => milestone.id === event.id
       && milestone.hijriMonth === hijri.month && milestone.hijriYear === hijri.year)) continue;
-    // Never repeat today's own date, nor this month's White Days once they are here
-    // (which also keeps them out of sight on 12 and 13 Dhu al-Hijjah).
+    // Never repeat today's own date, nor this month's White Days once they are hidden.
     if (offset < 300 && hijri.month === today.month
-      && (hijri.day === today.day || (inWhiteDays && event.id === 'ayyamul_bidh_countdown'))) continue;
+      && (hijri.day === today.day || (hideWhiteDays && event.id === 'ayyamul_bidh_countdown'))) continue;
     const { titleKey, bodyKey } = moment(event.id, undefined, event.body);
     found.push({
       id: event.id,
@@ -224,6 +228,13 @@ function countdownTo(milestone: UpcomingIslamicMilestone): MomentDetails {
   return { ...moment(id, { daysRemaining, date: dateShort }), ...(bodyKey && { bodyKey }) };
 }
 
+/** Eve titles announce tomorrow, so they carry tomorrow's date; everything else today's. */
+function dated(input: MomentInput, details: MomentDetails): MomentDetails {
+  const isEve = details.id === 'ayyamul_bidh_eve' || details.id === 'tasua_eve';
+  const date = formatDayMonth(hijriAfter(input, isEve ? 1 : 0).dateKey);
+  return { ...details, params: { ...details.params, date } };
+}
+
 export function resolveIslamicMoment(input: MomentInput): OfflineMomentBannerItem | null {
   const upcomingMilestones = findUpcomingMilestones(input);
   const nearest = upcomingMilestones[0];
@@ -232,15 +243,12 @@ export function resolveIslamicMoment(input: MomentInput): OfflineMomentBannerIte
     return nearest ? { kind: 'offline-moment', ...countdownTo(nearest), upcomingMilestones } : null;
   }
 
-  const date = formatDayMonth(hijriAfter(input, 0).dateKey);
   const { secondaryMoment } = active;
   return {
     kind: 'offline-moment',
     ...active,
-    params: { ...active.params, date },
-    ...(secondaryMoment && {
-      secondaryMoment: { ...secondaryMoment, params: { ...secondaryMoment.params, date } },
-    }),
+    ...dated(input, active),
+    ...(secondaryMoment && { secondaryMoment: dated(input, secondaryMoment) }),
     upcomingMilestones,
   };
 }

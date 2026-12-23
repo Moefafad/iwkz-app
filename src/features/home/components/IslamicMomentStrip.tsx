@@ -31,13 +31,17 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
   }));
   const { daysRemaining, daysToEid, date } = item.params ?? {};
   const { secondaryMoment, donationCtaUrl, upcomingMilestones } = item;
-  // Only countdowns carry `daysRemaining`; everything else is happening today.
+  // Only countdowns carry `daysRemaining`; everything else is active today.
   const isActiveToday = typeof daysRemaining !== 'number';
   const name = t(item.titleKey, {
     ...item.params,
     count: typeof daysRemaining === 'number' ? daysRemaining : undefined,
   });
-  const title = isActiveToday ? `${name} · ${t('home.moments.todayTag', { date })}` : name;
+  // An eve title already says "tomorrow" and carries tomorrow's date.
+  const isEve = item.id === 'ayyamul_bidh_eve' || item.id === 'tasua_eve';
+  let title = name;
+  if (isEve) title = `${name} (${date})`;
+  else if (isActiveToday) title = `${name} · ${t('home.moments.todayTag', { date })}`;
   const next = isActiveToday ? upcomingMilestones[0] : undefined;
   const preview = next && t('home.moments.nextPreview', {
     event: t(next.titleKey, {
@@ -65,7 +69,7 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
         style={styles.header}
       >
         <View style={styles.titles}>
-          <AppText font="sansSemiBold" numberOfLines={expanded ? undefined : 1}>
+          <AppText font="sansSemiBold" numberOfLines={expanded ? undefined : 2}>
             {title}
           </AppText>
           {preview && (
@@ -73,7 +77,7 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
               testID="islamic-moment-next-preview"
               size={12}
               color={tokens.textSecondary}
-              numberOfLines={expanded ? undefined : 1}
+              numberOfLines={expanded ? undefined : 2}
             >
               {preview}
             </AppText>
