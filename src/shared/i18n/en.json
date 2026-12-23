@@ -19,7 +19,7 @@
   "home": {
     "moments": {
       "ayyamul_bidh_eve": {
-        "title": "White Days begin tomorrow",
+        "title": "White Days Tomorrow",
         "body": "The White Days begin tomorrow. If you are able, consider voluntary fasting on days 13–15 of this Hijri month."
       },
       "ayyamul_bidh": {
@@ -41,7 +41,7 @@
         "body": "Spend day {{day}} of Ramadan in worship, reading the Quran, and giving to others."
       },
       "ramadan_last_ten": {
-        "title": "The last ten days of Ramadan",
+        "title": "Ramadan · Last 10 Days",
         "body": "Eid al-Fitr arrives in {{daysToEid}} days. Prepare Zakat al-Fitr and pay Zakat al-Mal if it is due.",
         "body_one": "Eid al-Fitr arrives in {{daysToEid}} day. Prepare Zakat al-Fitr and pay Zakat al-Mal if it is due.",
         "bodyWithoutEidDate": "Prepare Zakat al-Fitr before Eid al-Fitr and pay Zakat al-Mal if it is due."

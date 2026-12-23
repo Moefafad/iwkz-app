@@ -19,7 +19,7 @@
   "home": {
     "moments": {
       "ayyamul_bidh_eve": {
-        "title": "Morgen beginnen die Weißen Tage",
+        "title": "Morgen Weiße Tage",
         "body": "Die Weißen Tage beginnen morgen. Wenn du kannst, faste freiwillig vom 13. bis 15. dieses islamischen Monats."
       },
       "ayyamul_bidh": {
@@ -41,13 +41,13 @@
         "body": "Nutze den {{day}}. Tag des Ramadan für Anbetung, das Lesen des Korans und gute Taten."
       },
       "ramadan_last_ten": {
-        "title": "Die letzten zehn Tage des Ramadan",
+        "title": "Ramadan · Letzte 10 Tage",
         "body": "Eid al-Fitr beginnt in {{daysToEid}} Tagen. Bereite die Zakat al-Fitr vor und entrichte die Zakat al-Mal, falls sie fällig ist.",
         "body_one": "Eid al-Fitr beginnt in {{daysToEid}} Tag. Bereite die Zakat al-Fitr vor und entrichte die Zakat al-Mal, falls sie fällig ist.",
         "bodyWithoutEidDate": "Bereite vor Eid al-Fitr die Zakat al-Fitr vor und entrichte die Zakat al-Mal, falls sie fällig ist."
       },
       "dhul_hijjah_first_nine": {
-        "title": "Beginn des Dhu l-Hiddscha",
+        "title": "Dhu l-Hiddscha beginnt",
         "body": "Nutze die ersten Tage des Dhu l-Hiddscha für das Gedenken an Allah, Spenden und andere gute Taten."
       },
       "arafah_day": {

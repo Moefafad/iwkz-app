@@ -41,7 +41,7 @@
         "body": "Isi hari ke-{{day}} Ramadan dengan ibadah, membaca Al-Qur’an, dan berbagi."
       },
       "ramadan_last_ten": {
-        "title": "Sepuluh hari terakhir Ramadan",
+        "title": "10 Hari Akhir Ramadan",
         "body": "Idulfitri tiba dalam {{daysToEid}} hari. Siapkan Zakat Fitrah dan tunaikan Zakat Mal jika sudah wajib.",
         "body_one": "Idulfitri tiba dalam {{daysToEid}} hari. Siapkan Zakat Fitrah dan tunaikan Zakat Mal jika sudah wajib.",
         "bodyWithoutEidDate": "Siapkan Zakat Fitrah menjelang Idulfitri dan tunaikan Zakat Mal jika sudah wajib."

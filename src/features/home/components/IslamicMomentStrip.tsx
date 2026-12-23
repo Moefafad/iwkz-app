@@ -55,7 +55,7 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
         onPress={toggle}
         style={styles.header}
       >
-        <AppText font="sansSemiBold" numberOfLines={1} style={styles.title}>
+        <AppText font="sansSemiBold" numberOfLines={expanded ? undefined : 1} style={styles.title}>
           {title}
         </AppText>
         <Animated.View style={chevronStyle}>

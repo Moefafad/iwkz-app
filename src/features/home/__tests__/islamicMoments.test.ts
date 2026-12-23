@@ -127,8 +127,10 @@ describe('IslamicMomentStrip', () => {
     const header = screen.getByRole('button', { name: title, expanded: false });
     expect(screen.queryByTestId(expandedBody)).toBeNull();
     expect(screen.queryByText('Ayyamul Bidh')).toBeNull();
+    expect(screen.getByText(title).props.numberOfLines).toBe(1);
 
     await fireEvent.press(header);
+    expect(screen.getByText(title).props.numberOfLines).toBeUndefined();
     expect(screen.getByTestId(expandedBody)).toBeOnTheScreen();
     expect(screen.getByText('Ayyamul Bidh')).toBeOnTheScreen();
     expect(screen.getByText('Dapat berbeda ±1 hari dari hasil rukyat.')).toBeOnTheScreen();
@@ -152,7 +154,7 @@ describe('IslamicMomentStrip', () => {
     jest.mocked(withTiming).mockClear();
     try {
       const view = await render(strip(resolve('RAMADAN', 25)));
-      await fireEvent.press(screen.getByRole('button', { name: 'Sepuluh hari terakhir Ramadan' }));
+      await fireEvent.press(screen.getByRole('button', { name: '10 Hari Akhir Ramadan' }));
       await fireEvent.press(screen.getByRole('button', { name: 'Donasi ke IWKZ' }));
       expect(openURL).toHaveBeenCalledWith(donationUrl);
       expect(withTiming).not.toHaveBeenCalled();
