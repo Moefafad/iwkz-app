@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { AlertTriangle, MapPin, RefreshCw, Settings } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, ScrollView, View } from 'react-native';
+import { AppState, Image, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -248,6 +248,13 @@ export function PrayerScreenContent() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 16 }}>
         <View style={{ alignSelf: 'center', width: '100%', maxWidth: 640, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+            <Image
+              testID="home-iwkz-logo"
+              source={require('../../assets/splash-icon.png')}
+              accessibilityLabel="IWKZ"
+              resizeMode="contain"
+              style={{ width: 36, height: 36 }}
+            />
             <View style={{ flex: 1, gap: 6 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                 <Badge variant="primary" icon={MapPin} label={sourceLabel} />

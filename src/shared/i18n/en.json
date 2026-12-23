@@ -62,11 +62,53 @@
         "title": "Tasua and Ashura",
         "body": "If you are able, consider voluntary fasting for Tasua and Ashura on 9–10 Muharram."
       },
+      "ayyamul_bidh_countdown": {
+        "title": "Ayyamul Bidh in {{daysRemaining}} days",
+        "body": "The White Days (13–15 of the Hijri month) are approaching. If you are able, prepare to fast voluntarily."
+      },
+      "eid_al_fitr": {
+        "title": "Eid al-Fitr",
+        "body": "Taqabbalallahu minna wa minkum. Celebrate with gratitude and reconnect with family and friends."
+      },
+      "eid_al_adha": {
+        "title": "Eid al-Adha",
+        "body": "Make takbir, give thanks for the festival, and share with others."
+      },
+      "islamic_new_year": {
+        "title": "Islamic New Year",
+        "body": "Begin the new Hijri year with prayer, reflection, and good deeds."
+      },
+      "eid_al_fitr_countdown": {
+        "title": "Eid al-Fitr in {{daysRemaining}} days",
+        "title_one": "Eid al-Fitr in {{daysRemaining}} day",
+        "body": "Eid al-Fitr is approaching. Prepare your Zakat al-Fitr in time."
+      },
+      "arafah_countdown": {
+        "title": "Arafah in {{daysRemaining}} days",
+        "title_one": "Arafah in {{daysRemaining}} day",
+        "body": "The Day of Arafah (9 Dhu al-Hijjah) is approaching. Make time for supplication."
+      },
+      "eid_al_adha_countdown": {
+        "title": "Eid al-Adha in {{daysRemaining}} days",
+        "title_one": "Eid al-Adha in {{daysRemaining}} day",
+        "body": "Eid al-Adha is approaching. Plan your Qurbani offering if you are able."
+      },
+      "islamic_new_year_countdown": {
+        "title": "Hijri New Year in {{daysRemaining}} days",
+        "title_one": "Hijri New Year in {{daysRemaining}} day",
+        "body": "1 Muharram is approaching. Make time for prayer and reflection."
+      },
+      "ashura_countdown": {
+        "title": "Ashura in {{daysRemaining}} days",
+        "title_one": "Ashura in {{daysRemaining}} day",
+        "body": "10 Muharram is approaching. Mark the date in your calendar."
+      },
+      "upcomingTitle": "Upcoming Important Dates",
       "donationCta": "Donate to IWKZ"
     },
     "donation": {
-      "title": "Support IWKZ Berlin",
-      "subtitle": "Support Masjid Al-Falah operations via iwkz.de/donation."
+      "title": "Give Infaq & Zakat",
+      "subtitle": "Share goodness through Masjid Al-Falah IWKZ Berlin"
     },
     "portal": {
       "title": "IWKZ Portal",

@@ -62,11 +62,53 @@
         "title": "Tasua und Aschura",
         "body": "Wenn du kannst, faste freiwillig an Tasua und Aschura am 9. und 10. Muharram."
       },
+      "ayyamul_bidh_countdown": {
+        "title": "Weiße Tage in {{daysRemaining}} Tagen",
+        "body": "Die Weißen Tage (13.–15. des islamischen Monats) rücken näher. Wenn du kannst, bereite dich auf das freiwillige Fasten vor."
+      },
+      "eid_al_fitr": {
+        "title": "Eid al-Fitr",
+        "body": "Taqabbalallahu minna wa minkum. Feiere mit Dankbarkeit und pflege die Verbindung zu Familie und Freunden."
+      },
+      "eid_al_adha": {
+        "title": "Opferfest",
+        "body": "Sprich den Takbir, sei dankbar für das Fest und teile mit anderen."
+      },
+      "islamic_new_year": {
+        "title": "Islamisches Neujahr",
+        "body": "Beginne das neue Hidschra-Jahr mit Bittgebeten, Besinnung und guten Taten."
+      },
+      "eid_al_fitr_countdown": {
+        "title": "Eid al-Fitr in {{daysRemaining}} Tagen",
+        "title_one": "Eid al-Fitr in {{daysRemaining}} Tag",
+        "body": "Eid al-Fitr rückt näher. Bereite die Zakat al-Fitr rechtzeitig vor."
+      },
+      "arafah_countdown": {
+        "title": "Arafa-Tag in {{daysRemaining}} Tagen",
+        "title_one": "Arafa-Tag in {{daysRemaining}} Tag",
+        "body": "Der Tag von Arafa (9. Dhu l-Hiddscha) rückt näher. Nimm dir Zeit für Bittgebete."
+      },
+      "eid_al_adha_countdown": {
+        "title": "Opferfest in {{daysRemaining}} Tagen",
+        "title_one": "Opferfest in {{daysRemaining}} Tag",
+        "body": "Das Opferfest rückt näher. Plane dein Opfer, wenn du kannst."
+      },
+      "islamic_new_year_countdown": {
+        "title": "Hidschra-Neujahr in {{daysRemaining}} Tagen",
+        "title_one": "Hidschra-Neujahr in {{daysRemaining}} Tag",
+        "body": "Der 1. Muharram rückt näher. Nimm dir Zeit für Bittgebete und Besinnung."
+      },
+      "ashura_countdown": {
+        "title": "Aschura in {{daysRemaining}} Tagen",
+        "title_one": "Aschura in {{daysRemaining}} Tag",
+        "body": "Der 10. Muharram rückt näher. Merke dir den Termin vor."
+      },
+      "upcomingTitle": "Nächste wichtige Termine",
       "donationCta": "An IWKZ spenden"
     },
     "donation": {
-      "title": "IWKZ Berlin unterstützen",
-      "subtitle": "Unterstütze den Betrieb der Al-Falah-Moschee über iwkz.de/donation."
+      "title": "Infaq & Zakat spenden",
+      "subtitle": "Gutes weitergeben über die Al-Falah-Moschee IWKZ Berlin"
     },
     "portal": {
       "title": "IWKZ-Portal",

@@ -308,3 +308,28 @@ it('toggles the Islamic moments strip setting', async () => {
   await fireEvent.press(view.getByTestId('settings-home-moments-toggle'));
   expect(useSettingsStore.getState().homeMomentsBannerEnabled).toBe(true);
 });
+
+it.each([
+  ['en', 'Indonesia', 'id'],
+  ['id', 'Deutsch', 'de'],
+] as const)('syncs the Quran translation when switching %s to %s', async (from, label, expected) => {
+  useSettingsStore.getState().setLocale(from);
+  await i18n.changeLanguage(from);
+  expect(useSettingsStore.getState().quranTranslation).toBe(from);
+  const view = await render(<SettingsScreen />);
+
+  await fireEvent.press(view.getByText(label));
+
+  expect(useSettingsStore.getState().locale).toBe(expected);
+  expect(useSettingsStore.getState().quranTranslation).toBe(expected);
+});
+
+it('keeps an explicit Arabic-only Quran choice when the app language changes', async () => {
+  useSettingsStore.getState().setQuranTranslation('none');
+  const view = await render(<SettingsScreen />);
+
+  await fireEvent.press(view.getByText('Deutsch'));
+
+  expect(useSettingsStore.getState().locale).toBe('de');
+  expect(useSettingsStore.getState().quranTranslation).toBe('none');
+});

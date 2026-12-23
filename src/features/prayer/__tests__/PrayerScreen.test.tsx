@@ -105,7 +105,8 @@ it('renders German labels', async () => {
   expect(view.getByText('Sonnenaufgang')).toBeTruthy();
   expect(view.getByText('Freitagsgebet Al-Falah')).toBeTruthy();
   expect(view.getByText('10 Min. vorher')).toBeTruthy();
-  expect(view.getByText('IWKZ Berlin unterstützen')).toBeTruthy();
+  expect(view.getByText('Infaq & Zakat spenden')).toBeTruthy();
+  expect(view.getByText('Gutes weitergeben über die Al-Falah-Moschee IWKZ Berlin')).toBeTruthy();
   expect(view.getByText('IWKZ-Portal')).toBeTruthy();
   expect(view.getByText('Veranstaltungen')).toBeTruthy();
   expect(view.getByText('Programme & Infos')).toBeTruthy();
@@ -213,4 +214,28 @@ it('opens the static donation bar and IWKZ portal links externally', async () =>
 
   await fireEvent.press(view.getByTestId('portal-link-programs'));
   expect(Linking.openURL).toHaveBeenCalledWith('https://iwkz.de');
+});
+
+it('shows the IWKZ emblem in the header without a filled container', async () => {
+  const view = await render(<PrayerScreen />);
+  const logo = view.getByTestId('home-iwkz-logo');
+  expect(StyleSheet.flatten(logo.props.style)).toEqual({ width: 36, height: 36 });
+  expect(logo.props.resizeMode).toBe('contain');
+});
+
+it.each([
+  ['id', 'Salurkan Infaq & Zakat', 'Tebar kebaikan bersama Masjid Al-Falah IWKZ Berlin'],
+  ['en', 'Give Infaq & Zakat', 'Share goodness through Masjid Al-Falah IWKZ Berlin'],
+] as const)('shows the %s Infaq and Zakat invitation', async (lng, title, subtitle) => {
+  await i18n.changeLanguage(lng);
+  const view = await render(<PrayerScreen />);
+  expect(view.getByText(title)).toBeTruthy();
+  expect(view.getByText(subtitle)).toBeTruthy();
+});
+
+it('expands the moment strip to the upcoming important dates', async () => {
+  const view = await render(<PrayerScreen />);
+  await fireEvent.press(within(view.getByTestId('islamic-moment-strip')).getByRole('button'));
+  const list = within(view.getByTestId('islamic-moment-upcoming-list'));
+  expect(list.getByText('Ramadan H-48')).toBeTruthy();
 });

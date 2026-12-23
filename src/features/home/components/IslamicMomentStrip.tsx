@@ -8,7 +8,7 @@ import Animated, {
 
 import { ActionButton, AppText, useAppTheme } from '@/shared/components';
 
-import type { OfflineMomentBannerItem } from '../islamicMoments';
+import type { OfflineMomentBannerItem, UpcomingIslamicMilestone } from '../islamicMoments';
 
 export interface IslamicMomentStripProps {
   item: OfflineMomentBannerItem | null;
@@ -34,7 +34,7 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
     ...item.params,
     count: typeof daysRemaining === 'number' ? daysRemaining : undefined,
   });
-  const { secondaryMoment, donationCtaUrl } = item;
+  const { secondaryMoment, donationCtaUrl, upcomingMilestones } = item;
 
   function toggle() {
     const next = !expanded;
@@ -73,6 +73,7 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
           {secondaryMoment && (
             <AppText font="sansSemiBold">{t(secondaryMoment.titleKey, { ...secondaryMoment.params })}</AppText>
           )}
+          {upcomingMilestones.length > 0 && <UpcomingList milestones={upcomingMilestones} />}
           <AppText size={13} color={tokens.textSecondary}>{t('prayer.rukyatNote')}</AppText>
           {donationCtaUrl && (
             <ActionButton
@@ -83,6 +84,36 @@ function MomentContent({ item }: { item: OfflineMomentBannerItem }) {
           )}
         </View>
       )}
+    </View>
+  );
+}
+
+function UpcomingList({ milestones }: { milestones: UpcomingIslamicMilestone[] }) {
+  const { t } = useTranslation();
+  const { tokens } = useAppTheme();
+
+  return (
+    <View testID="islamic-moment-upcoming-list" style={styles.upcoming}>
+      <AppText font="sansSemiBold" size={13} color={tokens.textSecondary}>
+        {t('home.moments.upcomingTitle')}
+      </AppText>
+      {milestones.map((milestone) => {
+        const [year, month = 1, day] = milestone.targetDateKey.split('-').map(Number);
+        const hijriMonth = t(`prayer.hijriMonths.${milestone.hijriMonth}`);
+        return (
+          <View key={milestone.id}>
+            <AppText>
+              {t(milestone.titleKey, {
+                daysRemaining: milestone.daysRemaining,
+                count: milestone.daysRemaining,
+              })}
+            </AppText>
+            <AppText size={13} color={tokens.textSecondary}>
+              {`${milestone.hijriDay} ${hijriMonth} ${milestone.hijriYear} · ${day} ${t(`prayer.monthsShort.${month - 1}`)} ${year}`}
+            </AppText>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -99,4 +130,5 @@ const styles = StyleSheet.create({
   },
   title: { flex: 1 },
   body: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
+  upcoming: { gap: 6 },
 });
