@@ -197,6 +197,20 @@
     }
   },
   "quran": {
+    "tracker": {
+      "title": "Quran Tracker",
+      "progressPages": "{{pages}} / {{goal}} pages",
+      "streakDays": "{{count}} days in a row",
+      "streakZero": "No streak yet",
+      "pausedBadge": "Paused",
+      "pauseCta": "Pause streak",
+      "resumeCta": "Resume streak",
+      "shareCta": "Share",
+      "goalSettingsA11y": "Open reading goal settings",
+      "reminderChannelName": "Quran reading reminders",
+      "reminderTitle": "Time to read the Quran",
+      "reminderBody": "Take a moment to read the Quran today."
+    },
     "title": "Qur'an",
     "subtitle": "Read 114 surahs offline with ID, EN, and DE translations.",
     "attributionShort": "Uthmani text: Tanzil Project (CC BY 3.0)",
@@ -310,10 +324,26 @@
   "settings": {
     "title": "Settings",
     "sections": {
+      "quranTracker": "Quran Tracker",
       "language": "App Language",
       "appearance": "Appearance",
       "prayer": "Prayer & Notifications",
       "about": "About, Impressum & Privacy"
+    },
+    "quranTracker": {
+      "enabled": "Enable Quran Tracker",
+      "goalLabel": "Daily page goal",
+      "goal1": "1 page/day",
+      "goal2": "2 pages/day",
+      "goal4": "4 pages/day (~1 Juz / 5 days)",
+      "goal10": "10 pages/day (~15 Juz / month)",
+      "goal20": "20 pages/day (finish in 30 days)",
+      "reminderToggle": "Daily reminder",
+      "timeLabel": "Reminder time: {{time}}",
+      "earlier": "-15 min",
+      "later": "+15 min",
+      "deniedNote": "Allow notifications in your device settings to receive Quran reminders.",
+      "reminderError": "Could not update the reminder. Try again."
     },
     "languageOptions": {
       "id": "Indonesia",

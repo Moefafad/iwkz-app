@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+import { Check, ChevronLeft, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,12 +18,15 @@ import {
   syncPrayerNotifications,
   useNotificationStatusStore,
 } from '@/features/prayer/notifications/controller';
+import { handleQuranReminderToggle, syncQuranDailyReminder } from '@/features/quran/quranReminderController';
 import { TANZIL_COPYRIGHT_NOTICE } from '@/features/quran/tanzilLicense';
+import { useQuranStore } from '@/features/quran/useQuranStore';
 import { useSettingsStore } from '@/features/settings/store';
 import type {
   AppLocale,
   LocationMode,
   PreReminderMinutes,
+  QuranDailyPageGoal,
   ThemePreference,
 } from '@/features/settings/types';
 import { ActionButton, AppText, Badge, Card, IconButton, useAppTheme } from '@/shared/components';
@@ -37,6 +40,8 @@ const PRE_REMINDERS = [
   { value: 10, key: 'm10' },
   { value: 15, key: 'm15' },
 ] as const satisfies readonly { value: PreReminderMinutes; key: string }[];
+const QURAN_GOALS: readonly QuranDailyPageGoal[] = [1, 2, 4, 10, 20];
+const QURAN_REMINDER_PRESETS = ['18:00', '19:00', '20:00', '21:00', '21:30'];
 const IMPRESSUM_FIELDS = ['vorstand', 'registerCourt', 'vrNumber'] as const;
 
 function Heading({ children }: { children: string }) {
@@ -176,6 +181,147 @@ function GpsStatusLine() {
       </AppText>
       {action ? <ActionButton label={action.label} onPress={action.onPress} /> : null}
     </View>
+  );
+}
+
+function TrackerControl({ label, testID, role = 'button', checked, disabled = false, onPress }: {
+  label: string;
+  testID?: string;
+  role?: 'button' | 'radio' | 'switch';
+  checked?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const { tokens } = useAppTheme();
+  const color = disabled ? tokens.disabledText : checked ? tokens.onPrimary : tokens.textPrimary;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{
+        minHeight: 48, minWidth: 48, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 8,
+        flexDirection: 'row', alignItems: 'center', gap: 8,
+        justifyContent: 'center', borderRadius: 12, borderWidth: 1,
+        borderColor: disabled ? tokens.disabledBg : checked ? tokens.primary : tokens.iconMuted,
+        backgroundColor: disabled ? tokens.disabledBg : checked ? tokens.primary : tokens.surface,
+      }}
+    >
+      {checked ? <Check size={16} color={color} /> : null}
+      <AppText font="sansSemiBold" color={color} style={{ flexShrink: 1 }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+function QuranTrackerSettings() {
+  const { t } = useTranslation();
+  const settings = useSettingsStore();
+  const { quranTrackerEnabled, quranDailyPageGoal, quranReminderEnabled, quranReminderTime } = settings;
+  const notificationPermission = useNotificationStatusStore((s) => s.permissions.notifications);
+  const permissionsLoaded = useNotificationStatusStore((s) => s.hasLoadedPermissions);
+  const [goalError, setGoalError] = useState(false);
+  const [togglePending, setTogglePending] = useState(false);
+  const [reminderError, setReminderError] = useState(false);
+  const permissionDenied = permissionsLoaded && notificationPermission !== 'granted';
+  const toggling = useRef(false);
+
+  async function toggleReminder() {
+    if (toggling.current) return;
+    toggling.current = true;
+    setTogglePending(true);
+    setReminderError(false);
+    try {
+      await handleQuranReminderToggle(!useSettingsStore.getState().quranReminderEnabled);
+      await refreshNotificationPermissions();
+    } catch {
+      setReminderError(true);
+    } finally {
+      toggling.current = false;
+      setTogglePending(false);
+    }
+  }
+
+  function selectTime(time: string) {
+    settings.setQuranReminderTime(time);
+    setReminderError(false);
+    void syncQuranDailyReminder().catch(() => setReminderError(true));
+  }
+
+  function stepTime(delta: number) {
+    const time = useSettingsStore.getState().quranReminderTime;
+    const total = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+    const next = (total + delta + 1440) % 1440;
+    const hour = String(Math.floor(next / 60)).padStart(2, '0');
+    const minute = String(next % 60).padStart(2, '0');
+    selectTime(hour + ':' + minute);
+  }
+
+  return (
+    <Section title={t('settings.sections.quranTracker')}>
+      <TrackerControl
+        testID="settings-tracker-toggle"
+        role="switch"
+        label={t('settings.quranTracker.enabled')}
+        checked={quranTrackerEnabled}
+        onPress={() => settings.setQuranTrackerEnabled(!useSettingsStore.getState().quranTrackerEnabled)}
+      />
+      <AppText font="sansSemiBold">{t('settings.quranTracker.goalLabel')}</AppText>
+      <Chips>
+        {QURAN_GOALS.map((goal) => (
+          <TrackerControl
+            key={goal}
+            testID={'settings-quran-goal-' + goal}
+            role="radio"
+            label={t('settings.quranTracker.goal' + goal)}
+            checked={quranDailyPageGoal === goal}
+            onPress={() => {
+              setGoalError(false);
+              void useQuranStore.getState().setDailyPageGoal(goal).catch(() => setGoalError(true));
+            }}
+          />
+        ))}
+      </Chips>
+      {goalError ? (
+        <AppText accessibilityLiveRegion="polite">{t('quran.errors.saveFailed')}</AppText>
+      ) : null}
+      <TrackerControl
+        testID="settings-quran-reminder-toggle"
+        role="switch"
+        label={t('settings.quranTracker.reminderToggle')}
+        checked={quranReminderEnabled}
+        disabled={togglePending}
+        onPress={() => { void toggleReminder(); }}
+      />
+      {quranReminderEnabled ? (
+        <>
+          <AppText font="sansSemiBold">
+            {t('settings.quranTracker.timeLabel', { time: quranReminderTime })}
+          </AppText>
+          <Chips>
+            {QURAN_REMINDER_PRESETS.map((time) => (
+              <TrackerControl key={time} role="radio" label={time} checked={quranReminderTime === time} onPress={() => selectTime(time)} />
+            ))}
+          </Chips>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <TrackerControl testID="settings-quran-reminder-earlier" label={t('settings.quranTracker.earlier')} onPress={() => stepTime(-15)} />
+            <TrackerControl testID="settings-quran-reminder-later" label={t('settings.quranTracker.later')} onPress={() => stepTime(15)} />
+          </View>
+          {permissionDenied ? (
+            <AppText testID="quran-reminder-denied-note" accessibilityLiveRegion="polite">
+              {t('settings.quranTracker.deniedNote')}
+            </AppText>
+          ) : null}
+        </>
+      ) : null}
+      {reminderError ? (
+        <AppText accessibilityLiveRegion="polite">{t('settings.quranTracker.reminderError')}</AppText>
+      ) : null}
+    </Section>
   );
 }
 
@@ -374,6 +520,8 @@ export default function SettingsScreen() {
             </AppText>
           ) : null}
         </Section>
+
+        <QuranTrackerSettings />
 
         <Section title={t('settings.sections.about')}>
           <Badge variant="primary" icon={ShieldCheck} label={t('settings.about.privacyBadge')} />

@@ -197,6 +197,20 @@
     }
   },
   "quran": {
+    "tracker": {
+      "title": "Koran-Tracker",
+      "progressPages": "{{pages}} / {{goal}} Seiten",
+      "streakDays": "{{count}} Tage in Folge",
+      "streakZero": "Noch keine Leseserie",
+      "pausedBadge": "Pausiert",
+      "pauseCta": "Leseserie pausieren",
+      "resumeCta": "Leseserie fortsetzen",
+      "shareCta": "Teilen",
+      "goalSettingsA11y": "Einstellungen zum Leseziel öffnen",
+      "reminderChannelName": "Erinnerungen zum Koranlesen",
+      "reminderTitle": "Zeit zum Koranlesen",
+      "reminderBody": "Nimm dir heute einen Moment zum Koranlesen."
+    },
     "title": "Koran",
     "subtitle": "114 Suren offline lesen mit ID-, EN- und DE-Übersetzung.",
     "attributionShort": "Uthmani-Text: Tanzil Project (CC BY 3.0)",
@@ -310,10 +324,26 @@
   "settings": {
     "title": "Einstellungen",
     "sections": {
+      "quranTracker": "Koran-Tracker",
       "language": "App-Sprache",
       "appearance": "Darstellung",
       "prayer": "Gebet & Hinweise",
       "about": "Info, Impressum & Datenschutz"
+    },
+    "quranTracker": {
+      "enabled": "Koran-Tracker aktivieren",
+      "goalLabel": "Tägliches Seitenziel",
+      "goal1": "1 Seite/Tag",
+      "goal2": "2 Seiten/Tag",
+      "goal4": "4 Seiten/Tag (~1 Dschuz / 5 Tage)",
+      "goal10": "10 Seiten/Tag (~15 Dschuz / Monat)",
+      "goal20": "20 Seiten/Tag (in 30 Tagen fertig)",
+      "reminderToggle": "Tägliche Erinnerung",
+      "timeLabel": "Erinnerungszeit: {{time}}",
+      "earlier": "-15 Min.",
+      "later": "+15 Min.",
+      "deniedNote": "Erlaube Benachrichtigungen in den Geräteeinstellungen, um Erinnerungen zum Koranlesen zu erhalten.",
+      "reminderError": "Die Erinnerung konnte nicht aktualisiert werden. Versuche es erneut."
     },
     "languageOptions": {
       "id": "Indonesia",

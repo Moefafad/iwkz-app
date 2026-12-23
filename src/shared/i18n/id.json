@@ -197,6 +197,20 @@
     }
   },
   "quran": {
+    "tracker": {
+      "title": "Quran Tracker",
+      "progressPages": "{{pages}} / {{goal}} hal",
+      "streakDays": "{{count}} hari berturut-turut",
+      "streakZero": "Belum ada streak",
+      "pausedBadge": "Mode Jeda aktif",
+      "pauseCta": "Mode Jeda",
+      "resumeCta": "Akhiri Jeda",
+      "shareCta": "Bagikan",
+      "goalSettingsA11y": "Buka pengaturan target baca",
+      "reminderChannelName": "Pengingat baca Al-Qur'an",
+      "reminderTitle": "Waktunya membaca Al-Qur'an",
+      "reminderBody": "Luangkan waktu untuk membaca Al-Qur'an hari ini."
+    },
     "title": "Al-Qur'an",
     "subtitle": "Baca offline 114 surah dengan terjemahan ID, EN, dan DE.",
     "attributionShort": "Teks Utsmani: Tanzil Project (CC BY 3.0)",
@@ -310,10 +324,26 @@
   "settings": {
     "title": "Pengaturan",
     "sections": {
+      "quranTracker": "Quran Tracker",
       "language": "Bahasa Aplikasi",
       "appearance": "Tampilan",
       "prayer": "Jadwal & Notifikasi",
       "about": "Tentang, Impressum & Privasi"
+    },
+    "quranTracker": {
+      "enabled": "Aktifkan Quran Tracker",
+      "goalLabel": "Target halaman harian",
+      "goal1": "1 hal/hari",
+      "goal2": "2 hal/hari",
+      "goal4": "4 hal/hari (~1 Juz / 5 hari)",
+      "goal10": "10 hal/hari (~15 Juz / bln)",
+      "goal20": "20 hal/hari (Khatam 30 hari)",
+      "reminderToggle": "Pengingat harian",
+      "timeLabel": "Waktu pengingat: {{time}}",
+      "earlier": "-15 mnt",
+      "later": "+15 mnt",
+      "deniedNote": "Izinkan notifikasi di pengaturan perangkat untuk menerima pengingat Al-Qur'an.",
+      "reminderError": "Gagal memperbarui pengingat. Coba lagi."
     },
     "languageOptions": {
       "id": "Indonesia",

@@ -185,6 +185,32 @@ describe('QuranScreen', () => {
     });
   });
 
+  it('places the tracker after last read and hides it during search', async () => {
+    jest.mocked(getReadingProgress).mockResolvedValue({ surahId: 2, ayahNumber: 255, updatedAt: 1000 });
+    const view = await render(<QuranScreen />);
+    await waitFor(() => expect(view.getAllByTestId(/^(last-read-banner|quran-tracker-card)$/)
+      .map((node) => node.props.testID)).toEqual(['last-read-banner', 'quran-tracker-card']));
+    await fireEvent.press(view.getByTestId('tracker-settings-button'));
+    expect(mockPush).toHaveBeenCalledWith('/settings');
+    await fireEvent.changeText(view.getByTestId('quran-search-input'), 'sabar');
+    expect(view.queryByTestId('quran-tracker-card')).toBeNull();
+  });
+
+  it('hides the tracker when disabled', async () => {
+    useSettingsStore.getState().setQuranTrackerEnabled(false);
+    const view = await render(<QuranScreen />);
+    await waitFor(() => expect(view.getByTestId('surah-row-1')).toBeTruthy());
+    expect(view.queryByTestId('quran-tracker-card')).toBeNull();
+  });
+
+  it('toggles Mode Jeda', async () => {
+    const view = await render(<QuranScreen />);
+    await fireEvent.press(await view.findByTestId('tracker-pause-toggle'));
+    await waitFor(() => expect(useSettingsStore.getState().quranStreakPaused).toBe(true));
+    await fireEvent.press(view.getByTestId('tracker-pause-toggle'));
+    await waitFor(() => expect(useSettingsStore.getState().quranStreakPaused).toBe(false));
+  });
+
   it('performs paginated FTS5 search, navigates to hits, and shows empty state with clear button', async () => {
     const secondHit: QuranSearchHit = {
       ...SAMPLE_HIT,

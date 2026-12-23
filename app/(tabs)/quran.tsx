@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   Text,
@@ -37,6 +38,7 @@ import {
   type Surah,
 } from '@/features/quran';
 import { AyahActionSheet } from '@/features/quran/components/AyahActionSheet';
+import { QuranTrackerCard } from '@/features/quran/components/QuranTrackerCard';
 import { SurahRow } from '@/features/quran/components/SurahRow';
 import { useSettingsStore } from '@/features/settings/store';
 import { ActionButton, AppText, Badge, Card, useAppTheme } from '@/shared/components';
@@ -86,6 +88,12 @@ export default function QuranScreen() {
 
   const locale = useSettingsStore((s) => s.locale);
   const quranTranslation = useSettingsStore((s) => s.quranTranslation);
+  const quranTrackerEnabled = useSettingsStore((s) => s.quranTrackerEnabled);
+  const quranDailyPageGoal = useSettingsStore((s) => s.quranDailyPageGoal);
+  const quranStreakPaused = useSettingsStore((s) => s.quranStreakPaused);
+  const locationMode = useSettingsStore((s) => s.locationMode);
+  const effectivePrayerSource = useSettingsStore((s) => s.effectivePrayerSource);
+  const trackerSummary = useQuranStore((s) => s.trackerSummary);
   const activeLang = resolveSearchLanguage(quranTranslation, locale);
 
   const status = useQuranStore((s) => s.status);
@@ -123,6 +131,17 @@ export default function QuranScreen() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    useQuranStore.getState().refreshTrackerSummary();
+  }, [quranDailyPageGoal, quranStreakPaused, locationMode, effectivePrayerSource]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') useQuranStore.getState().refreshTrackerSummary();
+    });
+    return () => subscription.remove();
+  }, []);
 
   const trimmedQuery = query.trim();
   const searchKey = `${activeLang}|${trimmedQuery}|${searchRetryNonce}`;
@@ -480,6 +499,20 @@ export default function QuranScreen() {
             <ChevronRight size={16} color={tokens.primaryTextOnSubtle} strokeWidth={1.75} />
           </View>
         </Pressable>
+      ) : null}
+
+      {!trimmedQuery && quranTrackerEnabled ? (
+        <QuranTrackerCard
+          summary={trackerSummary}
+          onTogglePause={() => {
+            const { quranStreakPaused: paused } = useSettingsStore.getState();
+            void useQuranStore.getState().setStreakPaused(!paused).catch(() => {});
+          }}
+          onPressShare={() => {
+            // Task 9 connects this action to ShareStreakSheet.
+          }}
+          onPressSettings={() => router.push('/settings')}
+        />
       ) : null}
 
       <View
