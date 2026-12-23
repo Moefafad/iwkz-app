@@ -197,6 +197,22 @@
     }
   },
   "quran": {
+    "share": {
+      "title": "Lesekarte teilen",
+      "styleProgress": "Fortschritt",
+      "styleInvite": "Einladung",
+      "progressStreakLine": "{{count}}-Tage-Serie",
+      "progressPagesLine": "Heute gelesene Seiten: {{count}}",
+      "inviteMessage": "Alhamdulillah, die heutige Rezitation ist abgeschlossen — lasst uns im Guten wetteifern!",
+      "inviteVerseRef": "QS. Al-Baqarah: 148",
+      "inviteVerseQuote": "\"Fastabiqul khairat\" — so wetteifert miteinander in guten Taten.",
+      "brandFooter": "IWKZ Berlin · Masjid Al-Falah",
+      "shareCta": "Bild teilen",
+      "sharing": "Bild wird vorbereitet...",
+      "dialogTitle": "Lesekarte teilen",
+      "unavailableError": "Teilen ist auf diesem Gerät nicht verfügbar.",
+      "captureError": "Die Karte konnte nicht geteilt werden. Bitte versuche es erneut."
+    },
     "tracker": {
       "title": "Koran-Tracker",
       "progressPages": "{{pages}} / {{goal}} Seiten",

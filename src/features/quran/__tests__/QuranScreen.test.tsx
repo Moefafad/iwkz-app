@@ -203,6 +203,14 @@ describe('QuranScreen', () => {
     expect(view.queryByTestId('quran-tracker-card')).toBeNull();
   });
 
+  it('opens the share sheet from the tracker card and closes it', async () => {
+    const view = await render(<QuranScreen />);
+    await fireEvent.press(await view.findByTestId('tracker-share-button'));
+    expect(view.getByTestId('share-card-progress')).toBeTruthy();
+    await fireEvent.press(view.getByLabelText(i18n.t('common.close')));
+    expect(view.queryByTestId('share-card-progress')).toBeNull();
+  });
+
   it('toggles Mode Jeda', async () => {
     const view = await render(<QuranScreen />);
     await fireEvent.press(await view.findByTestId('tracker-pause-toggle'));

@@ -39,6 +39,7 @@ import {
 } from '@/features/quran';
 import { AyahActionSheet } from '@/features/quran/components/AyahActionSheet';
 import { QuranTrackerCard } from '@/features/quran/components/QuranTrackerCard';
+import { ShareStreakSheet } from '@/features/quran/components/ShareStreakSheet';
 import { SurahRow } from '@/features/quran/components/SurahRow';
 import { useSettingsStore } from '@/features/settings/store';
 import { ActionButton, AppText, Badge, Card, useAppTheme } from '@/shared/components';
@@ -121,6 +122,7 @@ export default function QuranScreen() {
   });
   const [editing, setEditing] = useState<{ ayah: Ayah; surahNameLatin: string } | null>(null);
   const [bookmarksRetryNonce, setBookmarksRetryNonce] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
   const [bookmarkLoadState, setBookmarkLoadState] = useState<BookmarkLoadState>({
     key: '',
     ayahs: new Map(),
@@ -508,9 +510,7 @@ export default function QuranScreen() {
             const { quranStreakPaused: paused } = useSettingsStore.getState();
             void useQuranStore.getState().setStreakPaused(!paused).catch(() => {});
           }}
-          onPressShare={() => {
-            // Task 9 connects this action to ShareStreakSheet.
-          }}
+          onPressShare={() => setShareOpen(true)}
           onPressSettings={() => router.push('/settings')}
         />
       ) : null}
@@ -1090,6 +1090,11 @@ export default function QuranScreen() {
         surahNameLatin={editing?.surahNameLatin ?? ''}
         translation={quranTranslation}
         onClose={() => setEditing(null)}
+      />
+      <ShareStreakSheet
+        visible={shareOpen}
+        summary={trackerSummary}
+        onClose={() => setShareOpen(false)}
       />
     </SafeAreaView>
   );

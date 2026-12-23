@@ -208,3 +208,27 @@ jest.mock('expo-sqlite', () => ({
   })),
   deleteDatabaseAsync: jest.fn(async () => {}),
 }));
+
+// `mockCapture` is exported so tests can assert on and override the capture call.
+jest.mock('react-native-view-shot', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native');
+  // Aliased: NativeWind's babel plugin rewrites `React.createElement` out of mock scope.
+  const { createElement: h } = React;
+  const mockCapture = jest.fn(async () => 'file:///tmp/iwkz-streak.png');
+  const ViewShot = React.forwardRef(
+    ({ children, ...props }: { children?: unknown }, ref: unknown) => {
+      React.useImperativeHandle(ref, () => ({ capture: mockCapture }));
+      return h(View, props, children);
+    },
+  );
+  ViewShot.displayName = 'ViewShot';
+  return { __esModule: true, default: ViewShot, mockCapture };
+});
+
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => {}),
+}));

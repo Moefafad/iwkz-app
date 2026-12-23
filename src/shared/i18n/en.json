@@ -197,6 +197,22 @@
     }
   },
   "quran": {
+    "share": {
+      "title": "Share reading card",
+      "styleProgress": "Progress",
+      "styleInvite": "Invitation",
+      "progressStreakLine": "{{count}}-day streak",
+      "progressPagesLine": "Pages read today: {{count}}",
+      "inviteMessage": "Alhamdulillah, today's recitation is complete — let us race one another in doing good!",
+      "inviteVerseRef": "QS. Al-Baqarah: 148",
+      "inviteVerseQuote": "\"Fastabiqul khairat\" — so compete with one another in good deeds.",
+      "brandFooter": "IWKZ Berlin · Masjid Al-Falah",
+      "shareCta": "Share image",
+      "sharing": "Preparing image...",
+      "dialogTitle": "Share reading card",
+      "unavailableError": "Sharing is not available on this device.",
+      "captureError": "The card could not be shared. Please try again."
+    },
     "tracker": {
       "title": "Quran Tracker",
       "progressPages": "{{pages}} / {{goal}} pages",

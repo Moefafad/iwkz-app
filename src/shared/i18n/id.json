@@ -197,6 +197,22 @@
     }
   },
   "quran": {
+    "share": {
+      "title": "Bagikan kartu tilawah",
+      "styleProgress": "Progres",
+      "styleInvite": "Ajakan",
+      "progressStreakLine": "{{count}} hari berturut-turut",
+      "progressPagesLine": "{{count}} halaman hari ini",
+      "inviteMessage": "Alhamdulillah, tilawah hari ini selesai — yuk berlomba-lomba dalam kebaikan!",
+      "inviteVerseRef": "QS. Al-Baqarah: 148",
+      "inviteVerseQuote": "\"Fastabiqul khairat\" — berlomba-lombalah dalam kebaikan.",
+      "brandFooter": "IWKZ Berlin · Masjid Al-Falah",
+      "shareCta": "Bagikan gambar",
+      "sharing": "Menyiapkan gambar...",
+      "dialogTitle": "Bagikan kartu tilawah",
+      "unavailableError": "Fitur berbagi tidak tersedia di perangkat ini.",
+      "captureError": "Kartu gagal dibagikan. Silakan coba lagi."
+    },
     "tracker": {
       "title": "Quran Tracker",
       "progressPages": "{{pages}} / {{goal}} hal",
